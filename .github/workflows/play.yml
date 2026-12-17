@@ -32,7 +32,7 @@ jobs:
         working-directory: engine
         run: |
           set -euo pipefail
-          python3 ../Play/prepare.py
+          python3 -B ../Play/prepare.py
           git submodule status --recursive > ../revisions.txt
           curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 https://assets.angelauramc.dev/openjdk/ios-arm64/jre21-ios-aarch64.zip -o runtime.zip
           echo '64043966e5e67e47bd244bb1e27f52367895674699f46693703ebd9a120b73fa  runtime.zip' | shasum -a 256 -c -
@@ -50,6 +50,10 @@ jobs:
           app=Payload/AngelAuraAmethyst.app
           jre="$app/java_runtimes/java-21-openjdk"
           plutil -lint "$app/Info.plist"
+          cmp "$app/OXMark.png" ../../Play/Mark.png
+          cmp "$app/OXLandscape.png" ../../Play/Landscape.png
+          test -s "$app/Assets.car"
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 0.6.1
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = dev.obsidianx.play
           grep -Fx 'JAVA_VERSION="21.0.8"' "$jre/release"
           for f in "$app/AngelAuraAmethyst" "$jre/lib/libjli.dylib" "$jre/lib/server/libjvm.dylib" "$app"/Frameworks/{liblwjgl,libopenal,libmobileglues}.dylib; do

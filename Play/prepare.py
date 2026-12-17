@@ -23,10 +23,12 @@ def edit(file, before, after):
 
 info = Path("Natives/Info.plist")
 plist = plistlib.loads(info.read_bytes())
-plist.update(CFBundleDisplayName="ObsidianX Play", CFBundleIdentifier="dev.obsidianx.play",
-             CFBundleShortVersionString="0.6.0", CFBundleVersion="60")
+plist.update(CFBundleDisplayName="ObsidianX", CFBundleIdentifier="dev.obsidianx.play",
+             CFBundleShortVersionString="0.6.1", CFBundleVersion="61")
 plist["CFBundleURLTypes"][0].update(CFBundleURLName="dev.obsidianx.play", CFBundleURLSchemes=["obsidianxplay"])
 info.write_bytes(plistlib.dumps(plist, sort_keys=False))
+from customize import customize
+customize(edit)
 edit("Natives/PLProfiles.m", '@"lastVersionId": @"latest-release"', '@"lastVersionId": @"1.20.5"')
 for category, version in [("1_16_5_older", 8), ("1_17_newer", 17), ("execute_jar", 8)]:
     edit("Natives/PLPreferences.m", f'@"{category}": @"{version}"', f'@"{category}": @"21"')
