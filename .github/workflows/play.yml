@@ -1,0 +1,74 @@
+name: ObsidianX Play
+on:
+  push:
+    branches: [stage6]
+    paths: ['Play/**', '.github/workflows/play.yml', 'Native/stack.lock.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: macos-26-intel
+    timeout-minutes: 55
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: '3.5'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AngelAuraMC/Amethyst-iOS
+          ref: f98c4133c72d39e06ceac42b57cc4477c52105fc
+          submodules: recursive
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Prepare Amethyst and verified Java 21
+        working-directory: engine
+        run: |
+          set -euo pipefail
+          python3 ../Play/prepare.py
+          git submodule status --recursive > ../revisions.txt
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 https://assets.angelauramc.dev/openjdk/ios-arm64/jre21-ios-aarch64.zip -o runtime.zip
+          echo '64043966e5e67e47bd244bb1e27f52367895674699f46693703ebd9a120b73fa  runtime.zip' | shasum -a 256 -c -
+          unzip -p runtime.zip jre21-ios-arm64-20260708-release.tar.xz > runtime.tar.xz
+          command -v gmake || brew install make
+      - name: Build original launcher, game surface and input bridge
+        working-directory: engine
+        run: |
+          set -euo pipefail
+          gmake payload PLATFORM=2 RELEASE=1 JOBS=3 BOOTJDK="$JAVA_HOME/bin" BRANCH=stage6
+      - name: Verify and package Play
+        working-directory: engine/artifacts
+        run: |
+          set -euo pipefail
+          app=Payload/AngelAuraAmethyst.app
+          jre="$app/java_runtimes/java-21-openjdk"
+          plutil -lint "$app/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = dev.obsidianx.play
+          grep -Fx 'JAVA_VERSION="21.0.8"' "$jre/release"
+          for f in "$app/AngelAuraAmethyst" "$jre/lib/libjli.dylib" "$jre/lib/server/libjvm.dylib" "$app"/Frameworks/{liblwjgl,libopenal,libmobileglues}.dylib; do
+            xcrun lipo "$f" -verify_arch arm64
+          done
+          for jar in launcher lwjgl patchjna_agent; do unzip -tq "$app/libs/$jar.jar"; done
+          unzip -Z1 "$app/libs/lwjgl.jar" > classes.txt
+          grep -Fx org/lwjgl/glfw/GLFW.class classes.txt
+          cp ../LICENSE "$app/Amethyst-LICENSE.txt"
+          zip -qry ObsidianX-Play.ipa Payload
+          unzip -tq ObsidianX-Play.ipa
+          shasum -a 256 ObsidianX-Play.ipa > ObsidianX-Play.ipa.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ObsidianX-Play-arm64-unsigned
+          path: |
+            engine/artifacts/ObsidianX-Play.ipa*
+            engine/LICENSE
+            revisions.txt
+            Play/
+          if-no-files-found: error
+          retention-days: 7
