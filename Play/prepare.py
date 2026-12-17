@@ -24,7 +24,7 @@ def edit(file, before, after):
 info = Path("Natives/Info.plist")
 plist = plistlib.loads(info.read_bytes())
 plist.update(CFBundleDisplayName="ObsidianX", CFBundleIdentifier="dev.obsidianx.play",
-             CFBundleShortVersionString="0.6.1", CFBundleVersion="61")
+             CFBundleShortVersionString="0.6.2", CFBundleVersion="62")
 plist["CFBundleURLTypes"][0].update(CFBundleURLName="dev.obsidianx.play", CFBundleURLSchemes=["obsidianxplay"])
 info.write_bytes(plistlib.dumps(plist, sort_keys=False))
 from customize import customize

@@ -22,13 +22,29 @@ def customize(edit):
             if "filename" in row:
                 shutil.copyfile(src/"Mark.png", appicon/row["filename"])
     shutil.copyfile(src/"Mark.png", native/"resources/OXMark.png")
-    shutil.copyfile(src/"Landscape.png", native/"resources/OXLandscape.png")
+    shutil.copyfile(src/"Island.png", native/"resources/OXLandscape.png")
+    shutil.copyfile(src/"Landscape.png", native/"resources/OXMountains.png")
+    for filename in ("OXSettings.h", "OXSettings.m", "OXLocal.h"):
+        shutil.copyfile(src / filename, native / filename)
+    change("CMakeLists.txt", "  LauncherNewsViewController.m", "  LauncherNewsViewController.m\n  OXSettings.m")
+    change("LauncherPreferencesViewController.m", "Angel Aura Amethyst %@", "ObsidianX %@")
+    replace_range("LauncherPreferencesViewController.m", '            @{@"key": @"appicon",',
+                  '            @{@"key": @"hidden_sidebar",', "")
+    change("LauncherPreferencesViewController.m", 'self.title = localize(@"Settings", nil);', 'self.title = @"Расширенные настройки";')
+    for strings in (native / "resources").glob("*.lproj/Localizable.strings"):
+        data = strings.read_bytes()
+        for name in ("Angel Aura Amethyst", "AngelAura Amethyst", "Amethyst"):
+            data = data.replace(name.encode(), b"ObsidianX")
+        strings.write_bytes(data)
+
     shutil.copyfile(src/"Home.m", native/"LauncherNewsViewController.m")
     split = "LauncherSplitViewController.m"
     change(split, '#import "LauncherProfilesViewController.h"', '#import "LauncherNewsViewController.h"')
     change(split, '[[LauncherProfilesViewController alloc] init]', '[LauncherNewsViewController new]')
     change(split, 'detailVc.toolbarHidden = NO;', 'detailVc.toolbarHidden = YES;')
     menu = "LauncherMenuViewController.m"
+    change(menu, '#import "LauncherPreferencesViewController.h"', '#import "OXSettings.h"')
+    change(menu, 'vcClass:LauncherPreferencesViewController.class', 'vcClass:OXSettings.class')
     change(menu, 'indexPathForRow:1 inSection:0', 'indexPathForRow:0 inSection:0')
     change(menu, 'self.lastSelectedIndex = 1;', 'self.lastSelectedIndex = 0;')
     replace_range(menu, '    UIImageView *titleView =', '    self.options =', '''
@@ -84,21 +100,16 @@ def customize(edit):
     account = "authenticator/LocalAuthenticator.m"
     change("authenticator/BaseAuthenticator.h", "- (id)initWithInput:(NSString *)string;",
            "- (id)initWithData:(NSMutableDictionary *)data;\n- (id)initWithInput:(NSString *)string;")
-    change(account, '#import "BaseAuthenticator.h"', '''#import "BaseAuthenticator.h"
-#import <CommonCrypto/CommonDigest.h>
-static NSString *OXOfflineID(NSString *name) {
-    NSData *bytes = [[@"OfflinePlayer:" stringByAppendingString:name] dataUsingEncoding:NSUTF8StringEncoding];
-    unsigned char uuid[CC_MD5_DIGEST_LENGTH];
-    CC_MD5(bytes.bytes, (CC_LONG)bytes.length, uuid);
-    uuid[6] = (uuid[6] & 15) | 0x30;
-    uuid[8] = (uuid[8] & 63) | 0x80;
-    return [[[NSUUID alloc] initWithUUIDBytes:uuid] UUIDString].lowercaseString;
-}''')
+    change(account, '#import "BaseAuthenticator.h"', '#import "BaseAuthenticator.h"\n#import "../OXLocal.h"')
+    change("authenticator/BaseAuthenticator.m", '#import "BaseAuthenticator.h"', '#import "BaseAuthenticator.h"\n#import "../OXLocal.h"')
+    change("authenticator/BaseAuthenticator.m", '+ (id)loadSavedName:(NSString *)name {', '''
++ (id)loadSavedName:(NSString *)name {
+    if (!OXLocalRecord([NSString stringWithFormat:@"%s/accounts", getenv("AME_HOME")], name)) return nil;''')
     change(account, '@"00000000-0000-0000-0000-000000000000"', 'OXOfflineID(self.authData[@"username"])')
     change(account, '- (void)loginWithCallback:', '''
 - (id)initWithData:(NSMutableDictionary *)data {
     if ((self = [super initWithData:data]) &&
-        [data[@"profileId"] isEqual:@"00000000-0000-0000-0000-000000000000"] &&
+        (!data[@"profileId"] || [data[@"profileId"] isEqual:@"00000000-0000-0000-0000-000000000000"]) &&
         [data[@"username"] length] && !data[@"xboxGamertag"]) {
         data[@"profileId"] = OXOfflineID(data[@"username"]);
         [self saveChanges];
@@ -106,19 +117,118 @@ static NSString *OXOfflineID(NSString *name) {
     return self;
 }
 - (void)loginWithCallback:''')
-    # Local game files come from the same public manifest endpoints. No online credentials.
+
     download = "MinecraftResourceDownloadTask.m"
-    replace_range(download, '    } else if (![self checkAccessWithDialog:YES])', '    NSString *name = altName', '''
+    change(download, '#include <CommonCrypto/CommonDigest.h>', '#import "OXLocal.h"')
+    change(download, '@property AFURLSessionManager* manager;', '''@property AFURLSessionManager* manager;
+@property(nonatomic, strong) NSProgress *oxVerified;''')
+    change(download, 'configuration.timeoutIntervalForRequest = 86400;', '''
+    configuration.timeoutIntervalForRequest = 45;
+    configuration.allowsCellularAccess = ![NSUserDefaults.standardUserDefaults boolForKey:@"ox.wifi"];
+    configuration.HTTPMaximumConnectionsPerHost = 6;''')
+    replace_range(download, '    BOOL fileExists = [NSFileManager.defaultManager fileExistsAtPath:path];',
+                  '    NSString *name = altName', '''
+    if (self.progress.cancelled) return nil;
+    NSString *file = path.lastPathComponent;
+    if (![BaseAuthenticator.current isKindOfClass:LocalAuthenticator.class]) {
+        [self finishDownloadWithErrorString:@"Выберите локальный профиль."];
+        return nil;
     }
-    NSURL *source = [NSURL URLWithString:url];
-    NSSet *hosts = [NSSet setWithArray:@[@"piston-meta.mojang.com", @"piston-data.mojang.com",
-        @"launcher.mojang.com", @"launchermeta.mojang.com", @"libraries.minecraft.net",
-        @"resources.download.minecraft.net"]];
-    if (![BaseAuthenticator.current isKindOfClass:LocalAuthenticator.class] ||
-        ![source.scheme.lowercaseString isEqual:@"https"] || ![hosts containsObject:source.host.lowercaseString]) {
-        [self finishDownloadWithErrorString:[NSString stringWithFormat:@"Для локального профиля недоступен источник %@", source.host ?: @"—"]];
+    NSError *copyError = nil;
+    NSNumber *installed = OXInstallCompat(NSBundle.mainBundle.bundlePath, @(getenv("GAME_DIR")), url, sha, path, &copyError);
+    if (installed) {
+        if (!installed.boolValue) {
+            [self finishDownloadWithErrorString:[NSString stringWithFormat:@"Не удалось установить %@. %@", file,
+                copyError.localizedDescription ?: @"Проверьте целостность приложения."]];
+        } else if (success) success();
+        return nil;
+    }
+    if ([NSFileManager.defaultManager fileExistsAtPath:path] && [self checkSHA:sha forFile:path altName:altName]) {
+        if (success) success();
+        return nil;
+    }
+    if ([NSUserDefaults.standardUserDefaults boolForKey:@"ox.cacheOnly"]) {
+        [self finishDownloadWithErrorString:[NSString stringWithFormat:@"Нет проверенной копии %@. Отключите «Только из кэша» для загрузки.", file]];
+        return nil;
+    }
+    NSURL *source = url.length ? [NSURL URLWithString:url] : nil;
+    if (!OXVanillaURL(source)) {
+        [self finishDownloadWithErrorString:[NSString stringWithFormat:@"Недоступный источник %@ для %@. Выберите Vanilla 1.20.5.", source.host ?: @"—", file]];
         return nil;
     }
 
 ''')
     replace_range(download, '// Check if the account has permission to download', '// Check SHA of the file', '')
+    change(download, '[self.progress cancel];', '''if (self.progress.cancelled) return;
+    [self.progress cancel];''')
+    change(download, '    showDialog(localize(@"Error", nil), error);', '''    dispatch_async(dispatch_get_main_queue(), ^{
+        showDialog(@"ObsidianX", error);
+    });''')
+    change(download, '    if (!version) {', '''    if (!version) {
+        if (![NSFileManager.defaultManager fileExistsAtPath:path]) {
+            [self finishDownloadWithErrorString:[NSString stringWithFormat:@"Версия %@ не установлена. Для первого запуска подключитесь к интернету и отключите режим «Только из кэша».", versionStr]];
+            return;
+        }''')
+    change(download, '    NSString *sha = url.stringByDeletingLastPathComponent.lastPathComponent;\n    NSUInteger size = [assetIndex', '''    NSString *sha = assetIndex[@"sha1"] ?: url.stringByDeletingLastPathComponent.lastPathComponent;
+    NSUInteger size = [assetIndex''')
+    change(download, '        self.metadata[@"assetIndexObj"] = parseJSONFromFile(path);', '''
+        NSDictionary *index = parseJSONFromFile(path);
+        if (![index[@"objects"] isKindOfClass:NSDictionary.class]) {
+            [self finishDownloadWithErrorString:@"Индекс ресурсов повреждён. Включите проверку файлов и повторите загрузку."];
+            return;
+        }
+        self.metadata[@"assetIndexObj"] = index;''')
+    # AFNetworking reports byte completion before the destination and SHA callbacks.
+    # Hold one unit of parent progress until all queued binary files are verified.
+    change(download, '            if (success) success();', '''            if (success) success();
+            else if (self.oxVerified) self.oxVerified.completedUnitCount++;''')
+    replace_range(download, '            NSArray *libTasks =', '            [libTasks makeObjectsPerformSelector:', '''
+            NSArray *libTasks = [self downloadClientLibraries];
+            if (self.progress.cancelled) return;
+            NSArray *assetTasks = [self downloadClientAssets];
+            if (self.progress.cancelled) return;
+            int64_t count = libTasks.count + assetTasks.count;
+            self.textProgress.totalUnitCount = self.progress.totalUnitCount;
+            self.oxVerified = [NSProgress progressWithTotalUnitCount:MAX(1, count)];
+            [self.progress addChild:self.oxVerified withPendingUnitCount:1];
+            if (count == 0) self.oxVerified.completedUnitCount = 1;
+''')
+    # Keep readiness and subsequent requests in sync with the selected network policy.
+    change(nav, '    [self fetchRemoteVersionList];', '''    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(oxNetworkChanged:) name:@"OXNetworkChanged" object:nil];
+    [self fetchRemoteVersionList];''')
+    change(nav, '- (void)fetchRemoteVersionList {', '''
+- (void)oxNetworkChanged:(NSNotification *)notification {
+    if (!self.task) [self fetchRemoteVersionList];
+}
+- (void)fetchRemoteVersionList {''')
+    change(nav, '@property(nonatomic) MinecraftResourceDownloadTask* task;', '''@property(nonatomic) MinecraftResourceDownloadTask* task;
+@property(nonatomic, strong) NSURLSessionDataTask *oxManifest;''')
+    replace_range(nav, '    AFHTTPSessionManager *manager = [AFHTTPSessionManager manager];',
+                  '    [manager GET:@"https://piston-meta.', '''
+    [self.oxManifest cancel];
+    self.oxManifest = nil;
+    if ([NSUserDefaults.standardUserDefaults boolForKey:@"ox.cacheOnly"]) {
+        [(id)(self.buttonInstall ?: self.buttonInstallItem) setEnabled:YES];
+        return;
+    }
+    NSURLSessionConfiguration *config = [NSURLSessionConfiguration defaultSessionConfiguration];
+    config.allowsCellularAccess = ![NSUserDefaults.standardUserDefaults boolForKey:@"ox.wifi"];
+    config.timeoutIntervalForRequest = 12;
+    AFHTTPSessionManager *manager = [[AFHTTPSessionManager alloc] initWithSessionConfiguration:config];
+    self.oxManifest =''')
+    change(nav, '        [remoteVersionList addObjectsFromArray:', '''        if (task != self.oxManifest) return;
+        [remoteVersionList addObjectsFromArray:''')
+    change(nav, '        NSDebugLog(@"[VersionList] Warning: Unable to fetch version list:', '''        if (task != self.oxManifest) return;
+        NSDebugLog(@"[VersionList] Warning: Unable to fetch version list:''')
+    change(nav, '    NSDictionary *object = [remoteVersionList filteredArrayUsingPredicate:', '''    if ([NSUserDefaults.standardUserDefaults boolForKey:@"ox.cacheOnly"] && [versionId hasPrefix:@"latest-"]) {
+        versionId = getPrefObject([versionId isEqual:@"latest-release"] ? @"internal.latest_version.release" : @"internal.latest_version.snapshot");
+    }
+    if (!versionId.length) {
+        [self setInteractionEnabled:YES forDownloading:YES];
+        showDialog(@"ObsidianX", @"Выберите конкретную версию, например 1.20.5.");
+        return;
+    }
+    NSDictionary *object = [remoteVersionList filteredArrayUsingPredicate:''')
+    change(nav, '        if (!progress.finished) return;', '''        if (!progress.finished || object != self.task.progress || self.task.progress.cancelled) return;''')
+    change(nav, '        progress.estimatedTimeRemaining = @((progress.totalUnitCount - completedUnitCount) / throughput);',
+           '        progress.estimatedTimeRemaining = throughput > 0 ? @((progress.totalUnitCount - completedUnitCount) / throughput) : nil;')

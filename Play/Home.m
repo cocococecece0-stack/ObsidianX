@@ -3,7 +3,9 @@
 #import "LauncherNavigationController.h"
 #import "LauncherPreferences.h"
 #import "LauncherProfilesViewController.h"
-#import "LauncherPreferencesViewController.h"
+#import "OXSettings.h"
+#import "OXLocal.h"
+#import "utils.h"
 #import "PLProfiles.h"
 #import "authenticator/BaseAuthenticator.h"
 
@@ -24,7 +26,48 @@ static void OXMessage(UIViewController *vc, NSString *text) {
     [vc presentViewController:a animated:YES completion:nil];
 }
 
-void OXChoose(UIViewController *vc) {
+static NSString *OXDirectory(void) {
+    return [NSString stringWithFormat:@"%s/accounts", getenv("AME_HOME")];
+}
+static void OXSelect(UIViewController *vc, NSString *name) {
+    if ([vc.navigationController isKindOfClass:LauncherNavigationController.class] &&
+        [(LauncherNavigationController *)vc.navigationController oxIsBusy]) return;
+    NSString *dir = OXDirectory();
+    BaseAuthenticator *previous = BaseAuthenticator.current;
+    NSString *filename = [name stringByAppendingPathExtension:@"json"];
+    NSArray *files = [NSFileManager.defaultManager contentsOfDirectoryAtPath:dir error:nil];
+    for (NSString *item in files) {
+        if ([item caseInsensitiveCompare:filename] == NSOrderedSame && ![item isEqual:filename]) {
+            OXMessage(vc, @"Этот ник уже сохранён с другим регистром. Выберите его из списка.");
+            return;
+        }
+    }
+    void (^selected)(void) = ^{
+        setPrefObject(@"internal.selected_account", name);
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"OXPlayerChanged" object:nil];
+        [vc.navigationController.view setNeedsLayout];
+    };
+    if ([files containsObject:filename] ||
+        [NSFileManager.defaultManager fileExistsAtPath:[dir stringByAppendingPathComponent:filename]]) {
+        if (!OXLocalRecord(dir, name) || ![[BaseAuthenticator loadSavedName:name] isKindOfClass:LocalAuthenticator.class]) {
+            BaseAuthenticator.current = previous;
+            OXMessage(vc, @"Файл занят или повреждён. Данные сохранены, выберите другой ник.");
+            return;
+        }
+        selected();
+        return;
+    }
+    NSError *error = nil;
+    if (![NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&error]) {
+        OXMessage(vc, error.localizedDescription); return;
+    }
+    LocalAuthenticator *player = [[LocalAuthenticator alloc] initWithInput:name];
+    [player loginWithCallback:^(id status, BOOL success) {
+        if (!success) { BaseAuthenticator.current = previous; return; }
+        selected();
+    }];
+}
+static void OXNew(UIViewController *vc) {
     if ([vc.navigationController isKindOfClass:LauncherNavigationController.class] &&
         [(LauncherNavigationController *)vc.navigationController oxIsBusy]) {
         OXMessage(vc, @"Подождите окончания загрузки.");
@@ -44,41 +87,54 @@ void OXChoose(UIViewController *vc) {
     [a addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
     [a addAction:[UIAlertAction actionWithTitle:@"Выбрать" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         NSString *name = weakAlert.textFields.firstObject.text;
-        if (!name || ![[NSPredicate predicateWithFormat:@"SELF MATCHES %@", @"[a-zA-Z0-9_]{3,16}"] evaluateWithObject:name]) {
-            dispatch_async(dispatch_get_main_queue(), ^{ OXMessage(vc, @"Недопустимый ник."); });
-            return;
-        }
-        NSString *path = [NSString stringWithFormat:@"%s/accounts/%@.json", getenv("AME_HOME"), name];
-        if ([NSFileManager.defaultManager fileExistsAtPath:path]) {
-            NSData *data = [NSData dataWithContentsOfFile:path];
-            id record = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
-            if (![record isKindOfClass:NSDictionary.class] || ![record[@"username"] isEqual:name] ||
-                record[@"xboxGamertag"] || record[@"accessToken"] || [record[@"expiresAt"] longLongValue]) {
-                dispatch_async(dispatch_get_main_queue(), ^{ OXMessage(vc, @"Имя занято другим профилем. Выберите другое."); });
-                return;
-            }
-        }
-        BaseAuthenticator *previous = BaseAuthenticator.current;
-        LocalAuthenticator *player = [[LocalAuthenticator alloc] initWithInput:name];
-        [player loginWithCallback:^(id status, BOOL success) {
-            if (!success) { BaseAuthenticator.current = previous; return; }
-            setPrefObject(@"internal.selected_account", name);
-            [[NSNotificationCenter defaultCenter] postNotificationName:@"OXPlayerChanged" object:nil];
-            [vc.navigationController.view setNeedsLayout];
-        }];
+        name = [name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (OXValidName(name)) OXSelect(vc, name);
+            else OXMessage(vc, @"Ник должен содержать от 3 до 16 латинских букв, цифр или знаков _.");
+        });
     }]];
     [vc presentViewController:a animated:YES completion:nil];
+}
+
+void OXChoose(UIViewController *vc) {
+    if ([vc.navigationController isKindOfClass:LauncherNavigationController.class] &&
+        [(LauncherNavigationController *)vc.navigationController oxIsBusy]) {
+        OXMessage(vc, @"Подождите окончания загрузки."); return;
+    }
+    NSArray *names = OXPlayers(OXDirectory());
+    if (!names.count) { OXNew(vc); return; }
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Локальные профили"
+        message:@"Миры хранятся в папке инстанса. Ник определяет UUID игрока." preferredStyle:UIAlertControllerStyleActionSheet];
+    for (NSString *name in names) {
+        NSString *title = [name isEqual:BaseAuthenticator.current.authData[@"username"]] ?
+            [@"✓  " stringByAppendingString:name] : name;
+        [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+            OXSelect(vc, name);
+        }]];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Создать профиль" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+        dispatch_async(dispatch_get_main_queue(), ^{ OXNew(vc); });
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
+    sheet.popoverPresentationController.sourceView = vc.view;
+    sheet.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(vc.view.bounds),CGRectGetMidY(vc.view.bounds),1,1);
+    [vc presentViewController:sheet animated:YES completion:nil];
 }
 
 @interface LauncherNewsViewController ()
 @property(nonatomic,strong) UIButton *player, *play, *version;
 @property(nonatomic,strong) UILabel *thermal, *memory;
 @property(nonatomic,strong) NSTimer *timer;
+@property(nonatomic,strong) UIImageView *hero;
+@property(nonatomic,strong) UILabel *caption;
+@property(nonatomic,strong) UIStackView *stats;
+@property(nonatomic,strong) NSLayoutConstraint *heroHeight;
+@property(nonatomic,strong) UIButton *optionsButton;
 @end
 
 @implementation LauncherNewsViewController
 - (instancetype)init {
-    if ((self = [super init])) self.title = @"ObsidianX";
+    if ((self = [super init])) self.title = @"Главная";
     return self;
 }
 - (NSString *)imageName { return @"MenuNews"; }
@@ -139,10 +195,17 @@ void OXChoose(UIViewController *vc) {
     hero.contentMode = UIViewContentModeScaleAspectFill;
     hero.layer.cornerRadius = 26;
     hero.layer.cornerCurve = kCACornerCurveContinuous;
-    [hero.heightAnchor constraintEqualToConstant:174].active = YES;
+    self.hero = hero;
+    self.heroHeight = [hero.heightAnchor constraintEqualToConstant:174];
+    self.heroHeight.active = YES;
     [stack addArrangedSubview:hero];
     UILabel *brand = [self label:@"ObsidianX" size:35 color:0xffffff];
     UILabel *caption = [self label:@"JAVA EDITION    /    ARM64" size:11 color:0xd9ccff];
+    self.caption = caption;
+    brand.layer.shadowColor = UIColor.blackColor.CGColor;
+    brand.layer.shadowOpacity = 0.7;
+    brand.layer.shadowOffset = CGSizeMake(0, 2);
+    brand.layer.shadowRadius = 6;
     for (UILabel *l in @[brand,caption]) {
         [hero addSubview:l];
         l.translatesAutoresizingMaskIntoConstraints = NO;
@@ -169,15 +232,21 @@ void OXChoose(UIViewController *vc) {
     self.memory.textAlignment = NSTextAlignmentRight;
     UIStackView *stats = [[UIStackView alloc] initWithArrangedSubviews:@[self.thermal,self.memory]];
     stats.distribution = UIStackViewDistributionFillEqually;
+    self.stats = stats;
     [stack addArrangedSubview:stats];
     [stack setCustomSpacing:22 afterView:stats];
-    [stack addArrangedSubview:[self row:@"Настройки" icon:@"slider.horizontal.3" action:@selector(options)]];
+    self.optionsButton = [self row:@"Настройки" icon:@"slider.horizontal.3" action:@selector(options)];
+    [stack addArrangedSubview:self.optionsButton];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(playerChanged:) name:@"OXPlayerChanged" object:nil];
 }
 - (void)playerChanged:(NSNotification *)n { [self refresh]; }
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self.navigationController setToolbarHidden:YES animated:animated];
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    self.hero.image = [UIImage imageNamed:[defaults boolForKey:@"ox.mountains"] ? @"OXMountains" : @"OXLandscape"];
+    self.heroHeight.constant = [defaults boolForKey:@"ox.compact"] ? 108 : 174;
+    self.stats.hidden = [defaults boolForKey:@"ox.hideStats"];
     [self refresh];
     __weak typeof(self) weakSelf = self;
     [self.timer invalidate];
@@ -197,11 +266,14 @@ void OXChoose(UIViewController *vc) {
     NSString *version = PLProfiles.current.selectedProfile[@"lastVersionId"] ?: @"Выбрать версию";
     LauncherNavigationController *nav = (id)self.navigationController;
     BOOL busy = [nav oxIsBusy];
-    self.player.enabled = self.version.enabled = !busy;
+    self.player.enabled = self.version.enabled = self.optionsButton.enabled = !busy;
+    self.caption.text = [NSUserDefaults.standardUserDefaults boolForKey:@"ox.cacheOnly"] ?
+        @"ТОЛЬКО КЭШ   /   JAVA 21" : (isJITEnabled(false) ? @"JAVA 21   /   JIT АКТИВЕН" : @"JAVA 21   /   JIT НЕ АКТИВЕН");
     self.play.enabled = busy || !nick.length || [nav oxReady];
     [self.player setTitle:nick.length ? [@"Офлайн   /   " stringByAppendingString:nick] : @"Создать локальный профиль" forState:UIControlStateNormal];
     [self.version setTitle:[NSString stringWithFormat:@"Minecraft  %@    /    Java 21", version] forState:UIControlStateNormal];
     NSString *title = busy ? [NSString stringWithFormat:@"Загрузка  %.0f%%   ·   Подробнее", nav.progressViewMain.progress*100] : (nick.length ? @"Играть" : @"Выбрать ник");
+    if (!self.play.enabled) title = @"Проверка версий…";
     [self.play setTitle:title forState:UIControlStateNormal];
     NSInteger heat = NSProcessInfo.processInfo.thermalState;
     self.thermal.text = (@[@"●  Норма",@"●  Тёплый",@"●  Горячий",@"●  Перегрев"])[MIN(3,MAX(0,heat))];
@@ -210,11 +282,11 @@ void OXChoose(UIViewController *vc) {
 }
 - (void)choose { OXChoose(self); }
 - (void)profiles { [self.navigationController pushViewController:[LauncherProfilesViewController new] animated:YES]; }
-- (void)options { [self.navigationController pushViewController:[LauncherPreferencesViewController new] animated:YES]; }
+- (void)options { [self.navigationController pushViewController:[OXSettings new] animated:YES]; }
 - (void)start:(UIButton *)button {
     if (!BaseAuthenticator.current) { [self choose]; return; }
     UIImpactFeedbackGenerator *h = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
-    [h impactOccurred];
+    if (!getPrefBool(@"control.disable_haptics")) [h impactOccurred];
     LauncherNavigationController *nav = (id)self.navigationController;
     [nav performInstallOrShowDetails:button];
     [self refresh];

@@ -33,6 +33,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B ../Play/prepare.py
+          python3 -B ../Play/compat.py
+          xcrun --sdk macosx clang -fobjc-arc -framework Foundation ../Play/Tests.m -o "$RUNNER_TEMP/ox-tests"
+          "$RUNNER_TEMP/ox-tests" "$PWD/Natives/resources"
           git submodule status --recursive > ../revisions.txt
           curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 https://assets.angelauramc.dev/openjdk/ios-arm64/jre21-ios-aarch64.zip -o runtime.zip
           echo '64043966e5e67e47bd244bb1e27f52367895674699f46693703ebd9a120b73fa  runtime.zip' | shasum -a 256 -c -
@@ -51,9 +54,11 @@ jobs:
           jre="$app/java_runtimes/java-21-openjdk"
           plutil -lint "$app/Info.plist"
           cmp "$app/OXMark.png" ../../Play/Mark.png
-          cmp "$app/OXLandscape.png" ../../Play/Landscape.png
+          cmp "$app/OXLandscape.png" ../../Play/Island.png
+          cmp "$app/OXMountains.png" ../../Play/Landscape.png
+          "$RUNNER_TEMP/ox-tests" "$PWD/$app"
           test -s "$app/Assets.car"
-          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 0.6.1
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 0.6.2
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = dev.obsidianx.play
           grep -Fx 'JAVA_VERSION="21.0.8"' "$jre/release"
           for f in "$app/AngelAuraAmethyst" "$jre/lib/libjli.dylib" "$jre/lib/server/libjvm.dylib" "$app"/Frameworks/{liblwjgl,libopenal,libmobileglues}.dylib; do
