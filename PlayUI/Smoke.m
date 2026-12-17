@@ -65,6 +65,9 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
     setenv("AME_HOME", output().fileSystemRepresentation, 1);
     setenv("GAME_DIR", output().fileSystemRepresentation, 1);
     setPrefFloat(@"video.resolution",100);
+    setPrefFloat(@"control.button_scale",100);
+    setPrefFloat(@"control.mouse_speed",100);
+    setPrefFloat(@"control.press_duration",400);
     setPrefBool(@"control.gesture_hotbar",YES);
     LauncherNewsViewController *home = [LauncherNewsViewController new];
     LauncherNavigationController *nav = [[LauncherNavigationController alloc] initWithRootViewController:home];
@@ -85,6 +88,8 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         REQUIRE([home.player.currentTitle containsString:@"Steve"]);
         REQUIRE([home.version.currentTitle containsString:@"1.20.5"]);
         [self capture:@"Home.png"];
+        REQUIRE(CGRectEqualToRect(home.glow.frame,home.play.bounds));
+        REQUIRE(CGRectEqualToRect(home.shade.frame,home.hero.bounds));
         [home.optionsButton sendActionsForControlEvents:UIControlEventTouchUpInside];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
             REQUIRE([nav.topViewController isKindOfClass:OXSettings.class]);
@@ -110,6 +115,8 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 REQUIRE(home.heroWidth.multiplier < .4);
                 REQUIRE([home.caption.text containsString:@"КЭШ"]);
                 [self capture:@"Compact.png"];
+                REQUIRE(CGRectEqualToRect(home.glow.frame,home.play.bounds));
+                REQUIRE(CGRectEqualToRect(home.shade.frame,home.hero.bounds));
                 [@"ok" writeToFile:[output() stringByAppendingPathComponent:@"done"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
             });
         });

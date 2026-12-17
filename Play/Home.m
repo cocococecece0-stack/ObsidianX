@@ -137,6 +137,28 @@ void OXChoose(UIViewController *vc) {
 @property(nonatomic,strong) UIButton *optionsButton;
 @end
 
+// A stack view can resize its children after the controller has finished layout.
+// Keep each gradient tied directly to its own view, including compact transitions.
+@interface OXGradient : UIView
+@end
+@implementation OXGradient
++ (Class)layerClass { return CAGradientLayer.class; }
+@end
+
+static CAGradientLayer *OXBackground(UIView *host) {
+    OXGradient *view = [OXGradient new];
+    view.userInteractionEnabled = NO;
+    view.translatesAutoresizingMaskIntoConstraints = NO;
+    [host insertSubview:view atIndex:0];
+    [NSLayoutConstraint activateConstraints:@[
+        [view.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],
+        [view.trailingAnchor constraintEqualToAnchor:host.trailingAnchor],
+        [view.topAnchor constraintEqualToAnchor:host.topAnchor],
+        [view.bottomAnchor constraintEqualToAnchor:host.bottomAnchor]
+    ]];
+    return (CAGradientLayer *)view.layer;
+}
+
 @implementation LauncherNewsViewController
 - (instancetype)init {
     if ((self = [super init])) self.title = @"Главная";
@@ -192,11 +214,10 @@ void OXChoose(UIViewController *vc) {
     hero.layer.cornerRadius = 26;
     hero.layer.cornerCurve = kCACornerCurveContinuous;
     [columns addArrangedSubview:hero];
-    self.shade = [CAGradientLayer layer];
+    self.shade = OXBackground(hero);
     self.shade.colors = @[(id)[UIColor colorWithRed:.23 green:.02 blue:.13 alpha:.38].CGColor,
                           (id)UIColor.clearColor.CGColor,(id)OXRGB(0x110718).CGColor];
     self.shade.locations = @[@0,@0.36,@1];
-    [hero.layer addSublayer:self.shade];
     UIImageView *mark = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"OXMark"]];
     mark.clipsToBounds = YES;
     mark.layer.cornerRadius = 11;
@@ -244,10 +265,9 @@ void OXChoose(UIViewController *vc) {
     self.play.tintColor = UIColor.whiteColor;
     self.play.contentHorizontalAlignment = UIControlContentHorizontalAlignmentCenter;
     self.play.titleLabel.font = [UIFont systemFontOfSize:21 weight:UIFontWeightBold];
-    self.glow = [CAGradientLayer layer];
+    self.glow = OXBackground(self.play);
     self.glow.startPoint = CGPointMake(0,0.5);
     self.glow.endPoint = CGPointMake(1,0.5);
-    [self.play.layer insertSublayer:self.glow atIndex:0];
     UIStackView *pair = [[UIStackView alloc] initWithArrangedSubviews:@[self.controls,self.mods]];
     pair.distribution = UIStackViewDistributionFillEqually;
     pair.spacing = 10;
@@ -257,14 +277,6 @@ void OXChoose(UIViewController *vc) {
     stack.spacing = 10;
     [columns addArrangedSubview:stack];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(playerChanged:) name:@"OXPlayerChanged" object:nil];
-}
-- (void)viewDidLayoutSubviews {
-    [super viewDidLayoutSubviews];
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    self.shade.frame = self.hero.bounds;
-    self.glow.frame = self.play.bounds;
-    [CATransaction commit];
 }
 - (void)playerChanged:(NSNotification *)n { [self refresh]; }
 - (void)viewWillAppear:(BOOL)animated {
