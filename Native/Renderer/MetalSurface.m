@@ -12,20 +12,20 @@ uint64_t OXFootprint(void) {
 }
 
 // EGL 1.5 handles and attribute widths on ARM64. All calls are confined to the UI thread.
-typedef void *Handle;
+typedef void *OXEGLHandle;
 typedef unsigned int Flag;
 typedef struct {
-    Handle (*eglGetPlatformDisplay)(Flag, Handle, const intptr_t *);
-    Flag (*eglInitialize)(Handle,int *,int *);
+    OXEGLHandle (*eglGetPlatformDisplay)(Flag, OXEGLHandle, const intptr_t *);
+    Flag (*eglInitialize)(OXEGLHandle,int *,int *);
     Flag (*eglBindAPI)(Flag);
-    Flag (*eglChooseConfig)(Handle,const int *,Handle *,int,int *);
-    Handle (*eglCreateWindowSurface)(Handle,Handle,Handle,const int *);
-    Handle (*eglCreateContext)(Handle,Handle,Handle,const int *);
-    Flag (*eglMakeCurrent)(Handle,Handle,Handle,Handle);
-    Flag (*eglSwapBuffers)(Handle,Handle);
-    Flag (*eglDestroyContext)(Handle,Handle);
-    Flag (*eglDestroySurface)(Handle,Handle);
-    Flag (*eglTerminate)(Handle);
+    Flag (*eglChooseConfig)(OXEGLHandle,const int *,OXEGLHandle *,int,int *);
+    OXEGLHandle (*eglCreateWindowSurface)(OXEGLHandle,OXEGLHandle,OXEGLHandle,const int *);
+    OXEGLHandle (*eglCreateContext)(OXEGLHandle,OXEGLHandle,OXEGLHandle,const int *);
+    Flag (*eglMakeCurrent)(OXEGLHandle,OXEGLHandle,OXEGLHandle,OXEGLHandle);
+    Flag (*eglSwapBuffers)(OXEGLHandle,OXEGLHandle);
+    Flag (*eglDestroyContext)(OXEGLHandle,OXEGLHandle);
+    Flag (*eglDestroySurface)(OXEGLHandle,OXEGLHandle);
+    Flag (*eglTerminate)(OXEGLHandle);
     int (*eglGetError)(void);
     void (*glClearColor)(float,float,float,float);
     void (*glClear)(Flag);
@@ -36,7 +36,7 @@ typedef struct {
 } Dispatch;
 
 @implementation OXSurface {
-    Handle _egl, _gl, _display, _surface, _context;
+    OXEGLHandle _egl, _gl, _display, _surface, _context;
     CAMetalLayer *_layer;
     Dispatch _api;
     uint64_t _swaps;
@@ -86,7 +86,7 @@ typedef struct {
     const int attributes[] = {0x3033,4, 0x3040,0x40, 0x3024,8, 0x3023,8, 0x3022,8,
                               0x3021,8, 0x3025,24, 0x3026,8, 0x3038};
     int count = 0;
-    Handle config = NULL;
+    OXEGLHandle config = NULL;
     if (!_api.eglChooseConfig(_display, attributes, &config, 1, &count) || !count)
         return [self fail:@"EGL config ES3"];
     _surface = _api.eglCreateWindowSurface(_display, config, (__bridge void *)layer, NULL);

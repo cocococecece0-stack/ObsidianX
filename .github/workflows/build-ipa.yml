@@ -52,7 +52,8 @@ jobs:
           retention-days: 5
 
   package:
-    runs-on: macos-26
+    # Separate runner pool from the simulator job. The device target remains arm64.
+    runs-on: macos-26-intel
     timeout-minutes: 55
     defaults:
       run:

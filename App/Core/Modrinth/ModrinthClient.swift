@@ -47,7 +47,7 @@ struct ModrinthClient: Sendable {
     }
 
     static let pack = [("AANobbMI", "Sodium"), ("gvQqBUqZ", "Lithium"), ("uXXizFIs", "FerriteCore")]
-    private let agent = "ObsidianX/0.4.0 (dev.obsidianx.launcher)"
+    private let agent = "ObsidianX/\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev") (github.com/cocococecece0-stack/ObsidianX)"
     private func json<T: Encodable>(_ value: T) throws -> String {
         String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
     }
