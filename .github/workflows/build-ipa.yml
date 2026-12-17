@@ -1,0 +1,207 @@
+name: ObsidianX IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  interface:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run SwiftUI navigation on iPhone simulators
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
+          python3 - "$RUNNER_TEMP/devices.json" > "$RUNNER_TEMP/phones" <<'PY'
+          import json, sys
+          devices = json.load(open(sys.argv[1]))["devices"]
+          runtimes = sorted((k for k in devices if ".iOS-" in k), reverse=True)
+          phones = [d for k in runtimes for d in devices[k] if d["name"].startswith("iPhone")]
+          if not phones:
+              sys.exit("No iPhone simulator")
+          small = next((p for p in phones if "SE (" in p["name"] or "mini" in p["name"]), phones[0])
+          large = next((p for p in phones if "Pro Max" in p["name"]), phones[-1])
+          print(*dict.fromkeys([small["udid"], large["udid"]]), sep="\n")
+          PY
+          mkdir -p build/screens
+          while read -r phone; do
+            xcodebuild test -project ObsidianX.xcodeproj -scheme ObsidianX \
+              -destination "platform=iOS Simulator,id=$phone" -parallel-testing-enabled NO \
+              -resultBundlePath "build/$phone.xcresult" -derivedDataPath "$RUNNER_TEMP/Simulator" \
+              -only-testing:ObsidianUITests
+            xcrun xcresulttool export attachments --path "build/$phone.xcresult" --output-path "build/screens/$phone"
+          done < "$RUNNER_TEMP/phones"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ObsidianX-simulator
+          path: |
+            build/screens/
+            build/*.xcresult
+          retention-days: 5
+
+  package:
+    runs-on: macos-26
+    timeout-minutes: 55
+    defaults:
+      run:
+        shell: bash
+    env:
+      APP: build/Payload/ObsidianX.app
+      AMETHYST: f98c4133c72d39e06ceac42b57cc4477c52105fc
+      MOBILEGLUES: f0fb4d32794a130f4021342605a751ef2d0f84d8
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Validate configuration and launch policies
+        run: |
+          set -euo pipefail
+          plutil -lint App/Configuration/*.plist LiveActivity/Widget/Info.plist
+          xcrun swiftc -swift-version 5 App/Core/LaunchPolicy.swift \
+            App/Core/{Accounts,Instances,Versions,Runtime,Snapshots,Modrinth,CrashDoctor}/*.swift \
+            App/Controls/HUDLayout.swift \
+            Tests/main.swift -o "$RUNNER_TEMP/policy-tests"
+          "$RUNNER_TEMP/policy-tests"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build iPhone executable
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          command -v xcodegen || brew install xcodegen
+          xcodegen --version
+          xcodegen generate
+          xcodebuild -project ObsidianX.xcodeproj -scheme ObsidianX \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/build/DerivedData" ARCHS=arm64 \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO build
+          mkdir -p build/Payload
+          ditto build/DerivedData/Build/Products/Release-iphoneos/ObsidianX.app "$APP"
+          mkdir -p "$APP/Probe"
+          javac --release 21 -d "$APP/Probe" Native/JVM/ObsidianProbe.java
+          java -Xint -Xmx512m -cp "$APP/Probe" ObsidianProbe
+          widget="$APP/PlugIns/ObsidianLive.appex"
+          xcrun lipo -verify_arch arm64 "$widget/ObsidianLive"
+          test "$(plutil -extract NSSupportsLiveActivities raw "$APP/Info.plist")" = true
+          test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$widget/Info.plist")" = com.apple.widgetkit-extension
+          test "$(plutil -extract CFBundleIdentifier raw "$widget/Info.plist")" = dev.obsidianx.launcher.live
+          for key in CFBundleVersion CFBundleShortVersionString; do
+            test "$(plutil -extract "$key" raw "$widget/Info.plist")" = "$(plutil -extract "$key" raw "$APP/Info.plist")"
+          done
+
+      - name: Embed verified iOS runtime and graphics frameworks
+        run: |
+          set -euo pipefail
+          fetch() {
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 4 \
+              --connect-timeout 20 --max-time 300 "$1" -o "$2"
+          }
+          verify() {
+            printf '%s  %s\n' "$1" "$2" | shasum -a 256 -c -
+          }
+          fetch https://assets.angelauramc.dev/openjdk/ios-arm64/jre21-ios-aarch64.zip build/jre.zip
+          verify 64043966e5e67e47bd244bb1e27f52367895674699f46693703ebd9a120b73fa build/jre.zip
+          jre="$APP/java_runtimes/java-21-openjdk"
+          mkdir -p "$jre"
+          unzip -p build/jre.zip jre21-ios-arm64-20260708-release.tar.xz > build/runtime.tar.xz
+          tar -xf build/runtime.tar.xz -C "$jre"
+          grep -Fx 'JAVA_VERSION="21.0.8"' "$jre/release"
+          test -s "$jre/lib/modules"
+
+          base="https://raw.githubusercontent.com/AngelAuraMC/Amethyst-iOS/$AMETHYST/Natives/resources/Frameworks"
+          framework() {
+            local dir="$APP/Frameworks/$1.framework"
+            mkdir -p "$dir"
+            fetch "$base/$1.framework/$1" "$dir/$1"
+            verify "$2" "$dir/$1"
+            chmod 755 "$dir/$1"
+            fetch "$base/$1.framework/Info.plist" "$dir/Info.plist"
+            test "$(git hash-object --no-filters "$dir/Info.plist")" = "$3"
+            test "$(plutil -extract CFBundleExecutable raw "$dir/Info.plist")" = "$1"
+          }
+          framework libEGL 1b8f503d302ede6dd10ae992ee3d906b082b4d5511ca613657d1065434098fbe fcf42ad64c59fcb40dedb13584db7e8280e61ce9
+          framework libGLESv2 eaad1bbdaccaf7c66138623833d5692e311856d8fedcc21a973ab709212d5593 e94b77ecf35c4def64d50896d4f942d3bfbfa486
+          fetch "$base/libgl4es_114.dylib" "$APP/Frameworks/libgl4es_114.dylib"
+          verify 23f44c1ca548ef536b65961731673b794fd2258b7d2892675326b644c0778792 "$APP/Frameworks/libgl4es_114.dylib"
+          xcrun install_name_tool -id @rpath/libgl4es_114.dylib "$APP/Frameworks/libgl4es_114.dylib"
+
+      - name: Compile MobileGlues for iPhoneOS
+        run: |
+          set -euo pipefail
+          git init -q build/mobile
+          git -C build/mobile fetch --depth=1 https://github.com/MobileGL-Dev/MobileGlues.git "$MOBILEGLUES"
+          git -C build/mobile checkout --detach FETCH_HEAD
+          test "$(git -C build/mobile rev-parse HEAD)" = "$MOBILEGLUES"
+          git -C build/mobile submodule update --init -- src/main/cpp/{3rdparty/glm,3rdparty/xxhash,include/FastSTL}
+          src="$PWD/build/mobile/src/main/cpp"
+          cmake -S "$src" -B build/mobile-build -DMACOS=1 -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT="$(xcrun --sdk iphoneos --show-sdk-path)" \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_NAME_DIR=@rpath \
+            -DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON
+          cmake --build build/mobile-build --target mobileglues --parallel 3
+          cp build/mobile-build/libmobileglues.dylib "$APP/Frameworks/"
+          cp "$src/libraries/ios/libspirv-cross-c-shared.0.dylib" "$APP/Frameworks/"
+          for file in "$APP"/Frameworks/*.dylib; do
+            chmod 755 "$file"
+            xcrun lipo -verify_arch arm64 "$file"
+            xcrun otool -L "$file"
+            xcrun vtool -show-build "$file" > build/platform.txt
+            grep -E 'platform[[:space:]]+IOS[[:space:]]*$|LC_VERSION_MIN_IPHONEOS' build/platform.txt
+          done
+          for file in "$APP"/Frameworks/{libmobileglues,libgl4es_114}.dylib; do
+            xcrun nm -gU "$file" > build/exports.txt
+            for sym in glClear glClearColor glScissor glEnable glDisable glGetError; do
+              grep -E " _${sym}$" build/exports.txt
+            done
+          done
+          xcrun nm -gU "$APP/java_runtimes/java-21-openjdk/lib/libjli.dylib" > build/jli.txt
+          grep ' _JLI_Launch$' build/jli.txt
+
+      - name: Check device binaries and package unsigned IPA
+        run: |
+          set -euo pipefail
+          plutil -lint "$APP/Info.plist"
+          test ! -e "$APP/Entitlements.plist"
+          test ! -e "$APP/java_runtimes/java-8-openjdk"
+          test ! -e "$APP/java_runtimes/java-17-openjdk"
+          test "$(plutil -extract CFBundleExecutable raw "$APP/Info.plist")" = ObsidianX
+          for file in "$APP/ObsidianX" "$APP"/Frameworks/lib{EGL,GLESv2}.framework/lib* \
+            "$APP"/java_runtimes/java-21-openjdk/lib/{server/libjvm,libjli}.dylib; do
+            xcrun lipo -verify_arch arm64 "$file"
+            xcrun vtool -show-build "$file" | grep -E 'platform[[:space:]]+IOS[[:space:]]*$'
+          done
+          cp App/Configuration/Entitlements.plist build/
+          cd build
+          zip -qry ObsidianX-unsigned.ipa Payload
+          unzip -tq ObsidianX-unsigned.ipa
+          shasum -a 256 ObsidianX-unsigned.ipa > ObsidianX-unsigned.ipa.sha256
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ObsidianX-arm64-unsigned
+          path: |
+            build/ObsidianX-unsigned.ipa
+            build/ObsidianX-unsigned.ipa.sha256
+            build/Entitlements.plist
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

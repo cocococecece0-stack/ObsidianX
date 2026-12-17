@@ -1,0 +1,9 @@
+/.checks/
+/build/
+/ObsidianX.xcodeproj/
+**/xcuserdata/
+.DS_Store
+*.ipa
+*.mobileprovision
+*.p12
+/ObsidianX-stage*.zip

@@ -1,0 +1,71 @@
+name: ObsidianX
+targets:
+  ObsidianX:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: App
+        excludes:
+          - Configuration
+      - LiveActivity/Shared
+      - path: Native
+        excludes: ["**/*.java", "INTEGRATION.md"]
+    dependencies:
+      - target: ObsidianLive
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.obsidianx.launcher
+        SWIFT_OBJC_BRIDGING_HEADER: Native/Bridges/ObsidianX-Bridging-Header.h
+        CLANG_ENABLE_OBJC_ARC: YES
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: App/Configuration/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/Configuration/Entitlements.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.5.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+  ObsidianLive:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - LiveActivity/Shared
+      - path: LiveActivity/Widget
+        excludes: [Info.plist]
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.obsidianx.launcher.live
+        INFOPLIST_FILE: LiveActivity/Widget/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.5.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+  ObsidianUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [UITests]
+    dependencies:
+      - target: ObsidianX
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.obsidianx.launcher.uitests
+        TEST_TARGET_NAME: ObsidianX
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  ObsidianX:
+    build:
+      targets:
+        ObsidianX: all
+    test:
+      targets:
+        - ObsidianUITests
