@@ -1,6 +1,6 @@
 # ObsidianX
 
-**Для проверки игры выберите [ObsidianX Play](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/play.yml).** В артефакте `ObsidianX-Play-arm64-unsigned` собрана версия 0.6.1 с главной ObsidianX, локальными профилями и игровым движком Amethyst iOS. Целевая версия — Vanilla 1.20.5 и Java 21. Нужны подпись и JIT. [Различия и проверка на iPhone](Play/README.md). Ниже описан отдельный SwiftUI-таргет.
+**Для проверки игры выберите [ObsidianX Play](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/play.yml).** В артефакте `ObsidianX-Play-arm64-unsigned` собрана версия 0.6.2 с главной ObsidianX, локальными профилями и игровым движком Amethyst iOS. Целевая версия — Vanilla 1.20.5 и Java 21. Нужны подпись и JIT. [Различия и проверка на iPhone](Play/README.md). Ниже описан отдельный SwiftUI-таргет.
 
 [![ObsidianX IPA](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/build-ipa.yml/badge.svg?branch=stage6)](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/build-ipa.yml)
 ![iOS 17+](https://img.shields.io/badge/iOS-17%2B-191821)

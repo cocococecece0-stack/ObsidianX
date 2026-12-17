@@ -218,7 +218,7 @@ def customize(edit):
     self.oxManifest =''')
     change(nav, '        [remoteVersionList addObjectsFromArray:', '''        if (task != self.oxManifest) return;
         [remoteVersionList addObjectsFromArray:''')
-    change(nav, '        NSDebugLog(@"[VersionList] Warning: Unable to fetch version list:', '''        if (task != self.oxManifest) return;
+    change(nav, '        NSDebugLog(@"[VersionList] Warning: Unable to fetch version list:', '''        if (operation != self.oxManifest) return;
         NSDebugLog(@"[VersionList] Warning: Unable to fetch version list:''')
     change(nav, '    NSDictionary *object = [remoteVersionList filteredArrayUsingPredicate:', '''    if ([NSUserDefaults.standardUserDefaults boolForKey:@"ox.cacheOnly"] && [versionId hasPrefix:@"latest-"]) {
         versionId = getPrefObject([versionId isEqual:@"latest-release"] ? @"internal.latest_version.release" : @"internal.latest_version.snapshot");
