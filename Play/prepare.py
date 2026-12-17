@@ -28,6 +28,12 @@ plist.update(CFBundleDisplayName="ObsidianX Play", CFBundleIdentifier="dev.obsid
 plist["CFBundleURLTypes"][0].update(CFBundleURLName="dev.obsidianx.play", CFBundleURLSchemes=["obsidianxplay"])
 info.write_bytes(plistlib.dumps(plist, sort_keys=False))
 edit("Natives/PLProfiles.m", '@"lastVersionId": @"latest-release"', '@"lastVersionId": @"1.20.5"')
+for category, version in [("1_16_5_older", 8), ("1_17_newer", 17), ("execute_jar", 8)]:
+    edit("Natives/PLPreferences.m", f'@"{category}": @"{version}"', f'@"{category}": @"21"')
+for version in (8, 17):
+    edit("Natives/PLPreferences.m", f'                @"{version}": @"internal",\n', "")
+edit("Natives/CMakeLists.txt", "@executable_path/java_runtimes/java-8-openjdk/lib",
+     "@executable_path/java_runtimes/java-21-openjdk/lib")
 edit("Natives/LauncherNavigationController.m", "[super viewDidLoad];", """[super viewDidLoad];
     self.view.tintColor = [UIColor colorWithRed:0.68 green:0.48 blue:1 alpha:1];
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;""")

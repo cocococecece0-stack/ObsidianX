@@ -1,5 +1,7 @@
 # ObsidianX
 
+**Для проверки игры выберите [ObsidianX Play](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/play.yml).** В артефакте `ObsidianX-Play-arm64-unsigned` собран полный Amethyst iOS с профилем Vanilla 1.20.5 и Java 21. Нужны подпись и JIT. [Различия и проверка на iPhone](Play/README.md). Ниже описан отдельный SwiftUI-таргет.
+
 [![ObsidianX IPA](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/build-ipa.yml/badge.svg?branch=stage6)](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/build-ipa.yml)
 ![iOS 17+](https://img.shields.io/badge/iOS-17%2B-191821)
 ![iPhone ARM64](https://img.shields.io/badge/iPhone-ARM64-7651BD)
