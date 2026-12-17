@@ -124,7 +124,7 @@ struct CreateInstance: View {
                 Picker("Загрузчик", selection: $loader) {
                     ForEach(Loader.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-            } footer: { Text("Загружаются метаданные версии. Установка игрового клиента и загрузчика пока недоступна.") }
+            } footer: { Text("Загружаются метаданные версии. Для Vanilla файлы игры загрузятся при первом запуске. Модовые загрузчики пока не запускаются.") }
             if loader == .fabric {
                 Section {
                     Button { pack.toggle() } label: {
@@ -163,7 +163,7 @@ struct CreateInstance: View {
         do {
             let entries = try await model.library.versions.versions(refresh: refresh)
             catalog = entries.filter { $0.type == "release" }.map(\.id)
-            if !catalog.contains(version) { version = catalog.contains("1.20.1") ? "1.20.1" : catalog.first ?? "" }
+            if !catalog.contains(version) { version = catalog.contains("1.20.5") ? "1.20.5" : catalog.first ?? "" }
             failure = nil
         } catch { failure = LauncherModel.describe(error) }
     }

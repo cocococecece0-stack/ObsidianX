@@ -77,6 +77,15 @@ actor InstanceStore {
             .map { try read($0) }.sorted { $0.name < $1.name }
     }
 
+    func manifest(_ id: UUID) throws -> MinecraftManifest {
+        let instance = try read(id)
+        let folder = directory(id).appendingPathComponent("versions")
+        try QuickSnapshotManager.requireDirectory(folder)
+        let doc = try VersionDocument(data: Data(contentsOf: folder.appendingPathComponent("version.json")),
+                                      id: instance.version, sha1: instance.versionDigest)
+        return try JSONDecoder().decode(MinecraftManifest.self, from: doc.data)
+    }
+
     func metadata(_ id: UUID) throws -> VersionMetadata {
         let instance = try read(id)
         let path = directory(id).appendingPathComponent("versions")

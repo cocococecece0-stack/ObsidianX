@@ -35,7 +35,7 @@ final class LauncherUITests: XCTestCase {
             .firstMatch.waitForExistence(timeout: 5))
         capture("04-active")
         tabs.buttons["Моды"].tap()
-        XCTAssertTrue(app.buttons["Создать инстанс в библиотеке"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["mods-create"].waitForExistence(timeout: 5))
         capture("05-modrinth")
         tabs.buttons["Настройки"].tap()
         XCTAssertTrue(app.buttons["Обновить"].waitForExistence(timeout: 5))

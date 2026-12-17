@@ -66,7 +66,7 @@ struct ModBrowser: View {
                     if hits.count == 20 { Button("Следующие") { page += 1 } }
                 }
             } else {
-                Button("Создать инстанс в библиотеке") { model.tab = 1 }
+                Button("Создать инстанс в библиотеке") { model.tab = 1 }.accessibilityIdentifier("mods-create")
             }
         }.obsidianList().navigationTitle("Modrinth")
         .searchable(text: $query, prompt: "Название мода")

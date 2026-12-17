@@ -189,26 +189,7 @@ final class LauncherModel: ObservableObject {
         try await library.instances.endSession(instance.id, token: session.token)
         notice = message
     }
-
-    func checkLaunch() async throws {
-        guard let current, profile != nil else { tab = 1; return }
-        thermal.refresh()
-        guard thermal.sustained != .critical else { notice = "Дождитесь охлаждения."; return }
-        let meta = try await library.instances.metadata(current.id)
-        let major = try meta.requiredJava()
-        switch try await library.runtime(for: current.id) {
-        case .requiresDownload:
-            notice = "Скачайте Java \(major.rawValue) в настройках."
-        case .requiresInstallation:
-            notice = "Архив Java \(major.rawValue) проверен. Установка нативной JVM пока недоступна."
-        case .ready:
-            guard let mode = jit.modeForLaunch() else { notice = jit.status.rawValue; return }
-            guard let plan = DeviceProfiler.current().plan(java: major, profile: thermal.effective,
-                heat: thermal.sustained, mode: mode)?.capped(at: limit) else {
-                notice = "Недостаточно памяти для запуска."
-                return
-            }
-            notice = "Java \(major.rawValue) · \(plan.heapMiB) МиБ. Нужны клиент Minecraft и совместимый с iOS LWJGL. JVM и графику можно проверить отдельно."
-        }
-    }
+    @Published var game: GameSession?
+    @Published var doctor: GameInstance?
+    @Published var gameError: String?
 }

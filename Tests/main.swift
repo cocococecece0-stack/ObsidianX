@@ -224,3 +224,34 @@ check(full.capped(at: 768).arguments.contains("-XX:+UseSerialGC"))
 check(full.capped(at: 4096).heapMiB == full.heapMiB)
 print("Accounts, runtime selection, isolation and snapshot checks passed")
 
+
+func testMinecraft() throws {
+    let decoder = JSONDecoder()
+    let rules = try decoder.decode([MojangRule].self, from: Data(#"[{"action":"allow"},{"action":"disallow","os":{"name":"windows"}}]"#.utf8))
+    check(MojangRule.permits(rules))
+    check(!MojangRule.permits(rules, system: "windows"))
+    check((try? MinecraftDownloader.safe("../escape.jar")) == nil)
+    let json = #"""
+    {"id":"1.20.5","type":"release","mainClass":"net.minecraft.client.main.Main",
+     "downloads":{"client":{"url":"https://piston-data.mojang.com/client.jar","size":1,"sha1":"a"}},
+     "assetIndex":{"url":"https://piston-meta.mojang.com/index","id":"16","size":1,"sha1":"b"},
+     "libraries":[{"name":"org.lwjgl:lwjgl:3.3.3","downloads":{}},
+                  {"name":"org.example:test:1:natives-macos-arm64","downloads":{}},
+                  {"name":"org.example:test:1","downloads":{}}],
+     "arguments":{"jvm":[],"game":["--username","${auth_player_name}","--uuid","${auth_uuid}","--version","${version_name}","--gameDir","${game_directory}","--assetIndex","${assets_index_name}","--assetsDir","${assets_root}","--accessToken","${auth_access_token}","--userType","${user_type}",{"rules":[{"action":"allow","features":{"is_demo_user":true}}],"value":"--demo"}]}}
+    """#
+    let manifest = try decoder.decode(MinecraftManifest.self, from: Data(json.utf8))
+    check(manifest.libraries.map { $0.needed } == [false,false,true])
+    let base = URL(fileURLWithPath: "/game")
+    let install = MinecraftDownloader.Installation(manifest: manifest, game: base, assets: base,
+        libraries: [base.appendingPathComponent("lib.jar")], client: base.appendingPathComponent("client.jar"), logConfig: nil)
+    check(install.classpath(stack: base.appendingPathComponent("stack.jar")) == "/game/stack.jar:/game/lib.jar:/game/client.jar")
+    let args = try install.arguments(bundle: base, username: "Alex", uuid: UUID(), width: 960, height: 540,
+        fps: 60, renderer: "MobileGLUES", flags: ["-Xint"])
+    check(args[args.firstIndex(of: "-cp")! + 2] == manifest.mainClass)
+    check(args[args.firstIndex(of: "--username")! + 1] == "Alex")
+    check(args[args.firstIndex(of: "--accessToken")! + 1] == "0")
+    check(args.last == "legacy" && !args.contains("--demo"))
+    print("Mojang rules, classpath, Main arguments passed")
+}
+try testMinecraft()

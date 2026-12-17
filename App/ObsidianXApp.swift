@@ -29,6 +29,15 @@ struct LauncherRoot: View {
             NavigationStack { ModBrowser() }.tag(2).tabItem { Label("Моды", systemImage: "shippingbox") }
             NavigationStack { SettingsScreen() }.tag(3).tabItem { Label("Настройки", systemImage: "slider.horizontal.3") }
         }
+        .fullScreenCover(item: $model.game) { run in
+            GameSurface(run: run).interactiveDismissDisabled()
+        }
+        .sheet(item: $model.doctor) { item in
+            ScrollView {
+                if let error = model.gameError { Text(error).foregroundStyle(.orange).padding() }
+                CrashCard(instance: item).padding()
+            }.presentationDragIndicator(.visible)
+        }
         .environmentObject(model).environmentObject(model.jit).environmentObject(model.thermal)
         .preferredColorScheme(.dark).tint(OX.iris)
         .safeAreaInset(edge: .top) {
@@ -38,7 +47,15 @@ struct LauncherRoot: View {
             }
         }
         .task {
-            do { try await model.reload() } catch { model.notice = LauncherModel.describe(error) }
+            do {
+                try await model.reload()
+                if let id = UserDefaults.standard.string(forKey: "pendingGame"),
+                   let item = model.instances.first(where: { $0.id.uuidString == id }) {
+                    model.select(item)
+                    model.doctor = item
+                    UserDefaults.standard.removeObject(forKey: "pendingGame")
+                }
+            } catch { model.notice = LauncherModel.describe(error) }
         }
         .onChange(of: phase, initial: true) { _, value in
             if value == .active { model.jit.foreground(); model.thermal.refresh() }

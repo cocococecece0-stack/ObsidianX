@@ -10,7 +10,7 @@ targets:
           - Configuration
       - LiveActivity/Shared
       - path: Native
-        excludes: ["**/*.java", "INTEGRATION.md"]
+        excludes: ["**/*.java", "INTEGRATION.md", "GLFW", "prepare_stack.py", "stack.lock.json"]
     dependencies:
       - target: ObsidianLive
         embed: true
@@ -23,7 +23,7 @@ targets:
         INFOPLIST_FILE: App/Configuration/Info.plist
         CODE_SIGN_ENTITLEMENTS: App/Configuration/Entitlements.plist
         TARGETED_DEVICE_FAMILY: "1"
-        MARKETING_VERSION: "0.5.1"
+        MARKETING_VERSION: "0.6.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
@@ -42,7 +42,7 @@ targets:
         INFOPLIST_FILE: LiveActivity/Widget/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1"
-        MARKETING_VERSION: "0.5.1"
+        MARKETING_VERSION: "0.6.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         SKIP_INSTALL: YES

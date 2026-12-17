@@ -44,11 +44,11 @@ struct Dashboard: View {
                             if !size.isAccessibilitySize { Crystal().frame(width: 84, height: 110) }
                         }
                         Button {
-                            model.perform { try await model.checkLaunch() }
+                            model.perform { try await model.play() }
                         } label: {
                             if model.current == nil || model.profile == nil {
                                 Label("К библиотеке", systemImage: "plus")
-                            } else { Label("Проверить запуск", systemImage: "play.fill") }
+                            } else { Label("Играть", systemImage: "play.fill") }
                         }.buttonStyle(ObsidianButton()).disabled(model.busy != nil)
                     }
                 }

@@ -12,5 +12,11 @@ FOUNDATION_EXPORT uint64_t OXFootprint(void);
 - (BOOL)drawX:(float)x y:(float)y action:(BOOL)action NS_SWIFT_NAME(draw(x:y:action:));
 - (BOOL)present;
 - (void)stop;
+- (nullable NSString *)bindGame;
+- (BOOL)attachGame:(BOOL)attach;
 @end
+FOUNDATION_EXPORT void OXEvent(int kind, int code, double x, double y);
+FOUNDATION_EXPORT void OXClose(void);
+FOUNDATION_EXPORT BOOL OXGrabbed(void);
+FOUNDATION_EXPORT void OXFrameLimit(int limit);
 NS_ASSUME_NONNULL_END

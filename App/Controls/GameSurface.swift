@@ -16,7 +16,17 @@ final class GameInput: ObservableObject {
 
     var active: Set<GameAction> { touch.union(pad) }
 
-    func step(_ dt: Double) {
+    private var sent = Set<GameAction>()
+    func syncKeys() {
+        let codes: [GameAction: Int32] = [.forward:87,.back:83,.left:65,.right:68,.jump:32,
+                                        .sneak:340,.inventory:69,.pause:256,.attack:0,.use:1]
+        for action in sent.symmetricDifference(active) {
+            guard let code = codes[action] else { continue }
+            OXEvent(code < 2 ? 2 : 1, code, active.contains(action) ? 1 : 0, 0)
+        }
+        sent = active
+    }
+    func step(_ dt: Double, playing: Bool) {
         var keys = Set<GameAction>()
         var dx = 0.0, dy = 0.0
         let devices = GCController.controllers()
@@ -39,6 +49,11 @@ final class GameInput: ObservableObject {
             if abs(y) > 0.15 { dy -= y }
         }
         if keys != pad { pad = keys }
+        if playing {
+            syncKeys()
+            if dx != 0 || dy != 0 { OXEvent(3, 0, dx * 550 * dt, dy * 550 * dt) }
+            return
+        }
         if active.contains(.forward) { dy -= 1 }
         if active.contains(.back) { dy += 1 }
         if active.contains(.left) { dx -= 1 }
@@ -72,6 +87,7 @@ private final class MetalView: UIView {
     let surface = OXSurface()
     private var link: CADisplayLink?
     weak var input: GameInput?
+    var session: GameSession?
     var backend = ""
     var cap = 60 { didSet { link?.preferredFramesPerSecond = cap } }
     private var last = 0.0
@@ -97,11 +113,12 @@ private final class MetalView: UIView {
     func stop() {
         link?.invalidate()
         link = nil
-        surface.stop()
+        if let session { session.close() } else { surface.stop() }
         opened = false
     }
 
     private func fail(_ message: String) {
+        session?.close(message)
         stop()
         input?.reset()
         input?.failure = message
@@ -114,15 +131,17 @@ private final class MetalView: UIView {
         if !opened {
             guard DeviceProfiler.current().availableMiB >= 192 else { fail("Недостаточно памяти"); return }
             if let message = surface.start(metal, backend: backend) { fail(message); return }
+            if let session { session.launch(surface, size: metal.drawableSize) }
             opened = true
             last = timer.timestamp
             sample = last
             swaps = surface.swaps
         }
-        input.step(min(0.05, max(0, timer.timestamp - last)))
+        input.step(min(0.05, max(0, timer.timestamp - last)), playing: session != nil)
         last = timer.timestamp
-        guard surface.draw(x: Float(input.point.x), y: Float(input.point.y),
-                           action: !input.active.isEmpty) else { fail("Ошибка OpenGL или eglSwapBuffers"); return }
+        if session != nil { OXFrameLimit(Int32(cap)) }
+        else if !surface.draw(x: Float(input.point.x), y: Float(input.point.y),
+                           action: !input.active.isEmpty) { fail("Ошибка OpenGL или eglSwapBuffers"); return }
         if last - sample >= 1 {
             let remaining = DeviceProfiler.current().availableMiB
             input.used = Int(OXFootprint() / 1_048_576)
@@ -139,8 +158,10 @@ private struct NativeViewport: UIViewRepresentable {
     let input: GameInput
     let backend: String
     let cap: Int
+    let session: GameSession?
     func makeUIView(context: Context) -> MetalView {
         let view = MetalView()
+        view.session = session
         view.backend = backend
         view.input = input
         view.cap = cap
@@ -167,6 +188,8 @@ struct MiniHUD: View {
 }
 
 struct GameSurface: View {
+    var run: GameSession? = nil
+    @State private var previous = CGSize.zero
     @EnvironmentObject private var thermal: ThermalGuardService
     @Environment(\.scenePhase) private var phase
     @AppStorage("renderer") private var renderer = "ANGLE-Metal"
@@ -178,7 +201,7 @@ struct GameSurface: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             OX.ink.ignoresSafeArea()
-            if thermal.sustained == .critical || phase != .active {
+            if thermal.sustained == .critical || (run == nil && phase != .active) {
                 Text("Графика приостановлена").padding()
             } else if let reason = input.failure {
                 VStack(alignment: .leading, spacing: 12) {
@@ -186,12 +209,28 @@ struct GameSurface: View {
                     Button("Повторить") { input.failure = nil }
                 }.padding()
             } else {
-                NativeViewport(input: input, backend: renderer, cap: thermal.effective.fps)
+                NativeViewport(input: input, backend: run?.backend ?? renderer, cap: thermal.effective.fps, session: run)
                     .id(renderer)
-                    .gesture(DragGesture(minimumDistance: 1).onChanged { value in
+                    .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                        if run != nil {
+                            if OXGrabbed() {
+                                OXEvent(3, 0, Double(value.translation.width - previous.width) * 2,
+                                        Double(value.translation.height - previous.height) * 2)
+                            } else {
+                                let scale = UIScreen.main.scale
+                                OXEvent(4, 0, Double(value.location.x * scale), Double(value.location.y * scale))
+                            }
+                            previous = value.translation
+                            return
+                        }
                         let area = value.location
                         input.point = CGPoint(x: min(1, max(0, area.x / max(1, viewport.width))),
                                               y: min(1, max(0, area.y / max(1, viewport.height))))
+                    }.onEnded { value in
+                        if run != nil && !OXGrabbed() && abs(value.translation.width)+abs(value.translation.height) < 8 {
+                            OXEvent(2,0,1,0); OXEvent(2,0,0,0)
+                        }
+                        previous = .zero
                     })
                     .background(GeometryReader { geo in
                         Color.clear.onChange(of: geo.size, initial: true) { _, size in viewport = size }
@@ -208,6 +247,14 @@ struct GameSurface: View {
                 }.padding(8).allowsHitTesting(false)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if let run {
+                Button { run.close() } label: {
+                    Image(systemName: "xmark.circle.fill").font(.title2).frame(width: 44, height: 44)
+                }.accessibilityLabel("Закрыть игру")
+            }
+        }
+        .onChange(of: input.touch) { _, _ in if run != nil { input.syncKeys() } }
         .navigationTitle("Проверка управления").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             Menu {
@@ -218,7 +265,7 @@ struct GameSurface: View {
             } label: { Image(systemName: "slider.horizontal.3") }.accessibilityLabel("Рендерер и HUD")
         }
         .onAppear { layout = (try? HUDLayout.parse(stored)) ?? .standard }
-        .onChange(of: phase) { _, value in if value != .active { input.reset() } }
+        .onChange(of: phase) { _, value in if value != .active { input.reset(); input.syncKeys() }; if value == .background { run?.close() } }
         .onChange(of: renderer) { _, _ in input.reset(); input.failure = nil }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             input.reset()

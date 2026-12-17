@@ -4,6 +4,10 @@
 #include <dlfcn.h>
 #include <stdlib.h>
 #include <math.h>
+#include <stdatomic.h>
+#include <pthread.h>
+#include <unistd.h>
+#include "../GLFW/OXHost.h"
 
 uint64_t OXFootprint(void) {
     task_vm_info_data_t vm = {0};
@@ -39,7 +43,7 @@ typedef struct {
     OXEGLHandle _egl, _gl, _display, _surface, _context;
     CAMetalLayer *_layer;
     Dispatch _api;
-    uint64_t _swaps;
+    _Atomic(uint64_t) _swaps;
 }
 - (uint64_t)swaps { return _swaps; }
 
@@ -130,9 +134,74 @@ typedef struct {
 }
 
 - (BOOL)present {
-    if (!NSThread.isMainThread || !_context || !_api.eglSwapBuffers(_display, _surface)) return NO;
+    if (!_context || !_api.eglSwapBuffers(_display, _surface)) return NO;
     _swaps++;
     return YES;
+}
+
+
+typedef struct { int kind, code; double x,y; } Event;
+static pthread_mutex_t queueLock = PTHREAD_MUTEX_INITIALIZER;
+static Event events[2048];
+static unsigned head, tail;
+static atomic_bool quitting, grabbed;
+static atomic_int limit = 60;
+static double lastSwap;
+void OXClose(void) { quitting = 1; }
+BOOL OXGrabbed(void) { return grabbed; }
+void OXFrameLimit(int fps) { limit = MAX(1,fps); }
+void OXEvent(int kind,int code,double x,double y) {
+    pthread_mutex_lock(&queueLock);
+    unsigned next=(tail+1)%2048;
+    if (head != tail && (kind==3 || kind==4) && events[(tail+2047)%2048].kind==kind) {
+        Event *e=&events[(tail+2047)%2048];
+        e->x=kind==3 ? e->x+x : x;
+        e->y=kind==3 ? e->y+y : y;
+    } else if (next != head) {
+        events[tail]=(Event){kind,code,x,y}; tail=next;
+    } else { quitting=1; }
+    pthread_mutex_unlock(&queueLock);
+}
+static int pollInput(void *owner,int *kind,int *code,double *x,double *y) {
+    pthread_mutex_lock(&queueLock);
+    int found=head!=tail;
+    if(found) {
+        Event e=events[head]; head=(head+1)%2048;
+        *kind=e.kind; *code=e.code; *x=e.x; *y=e.y;
+    }
+    pthread_mutex_unlock(&queueLock);
+    return found;
+}
+static void *windowHandle(void *p) { return p; }
+static int bindContext(void *p,int attach) {
+    int ok=[(__bridge OXSurface *)p attachGame:attach];
+    if (!ok) quitting=1;
+    return ok;
+}
+static int swapGame(void *p) {
+    double delay=lastSwap+1.0/limit-CACurrentMediaTime();
+    if(delay>0) usleep((useconds_t)(MIN(0.1,delay)*1000000));
+    if(quitting || ![(__bridge OXSurface *)p present]) { quitting=1; return 0; }
+    lastSwap=CACurrentMediaTime();
+    return 1;
+}
+static int closing(void *p) { return quitting; }
+static void grab(void *p,int on) { grabbed=on; }
+static void hint(void *p,int key,int value) {
+    if (!key && value>0) limit=MAX(1,MIN((int)limit,120/value));
+}
+- (BOOL)attachGame:(BOOL)attach {
+    return _context && _api.eglMakeCurrent(_display,attach?_surface:NULL,attach?_surface:NULL,attach?_context:NULL);
+}
+- (NSString *)bindGame {
+    if (![self attachGame:NO]) return @"EGL detach failed";
+    NSString *path=[NSBundle.mainBundle.privateFrameworksPath stringByAppendingPathComponent:@"liboxglfw.dylib"];
+    void *handle=dlopen(path.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL);
+    void (*bindHost)(OXHost)=handle ? (void (*)(OXHost))dlsym(handle,"oxBind") : NULL;
+    if(!bindHost) return @"GLFW bridge unavailable";
+    head=tail=0; quitting=0; grabbed=0; lastSwap=0;
+    bindHost((OXHost){(__bridge void *)self,windowHandle,bindContext,swapGame,closing,pollInput,grab,hint});
+    return nil;
 }
 
 - (void)stop {

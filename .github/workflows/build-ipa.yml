@@ -2,7 +2,7 @@ name: ObsidianX IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, stage6]
     tags: ['v*']
 
 permissions:
@@ -100,7 +100,7 @@ jobs:
           javac --release 21 -d "$APP/Probe" Native/JVM/ObsidianProbe.java
           java -Xint -Xmx512m -cp "$APP/Probe" ObsidianProbe
           widget="$APP/PlugIns/ObsidianLive.appex"
-          xcrun lipo -verify_arch arm64 "$widget/ObsidianLive"
+          xcrun lipo "$widget/ObsidianLive" -verify_arch arm64
           test "$(plutil -extract NSSupportsLiveActivities raw "$APP/Info.plist")" = true
           test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$widget/Info.plist")" = com.apple.widgetkit-extension
           test "$(plutil -extract CFBundleIdentifier raw "$widget/Info.plist")" = dev.obsidianx.launcher.live
@@ -144,6 +144,22 @@ jobs:
           verify 23f44c1ca548ef536b65961731673b794fd2258b7d2892675326b644c0778792 "$APP/Frameworks/libgl4es_114.dylib"
           xcrun install_name_tool -id @rpath/libgl4es_114.dylib "$APP/Frameworks/libgl4es_114.dylib"
 
+      - name: Verify and assemble the iOS gaming stack
+        run: |
+          set -euo pipefail
+          python3 Native/prepare_stack.py build/amethyst "$APP"
+          fw="$APP/Frameworks"
+          jre="$APP/java_runtimes/java-21-openjdk"
+          cc=(xcrun --sdk iphoneos clang -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" -arch arm64 -miphoneos-version-min=17.0 -dynamiclib -fobjc-arc -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/darwin")
+          "${cc[@]}" Native/GLFW/GLFW.m -framework UIKit -framework Foundation -install_name @rpath/liboxglfw.dylib -o "$fw/liboxglfw.dylib"
+          "${cc[@]}" build/amethyst/awt.m -install_name @rpath/libawt_xawt.dylib -o "$jre/lib/libawt_xawt.dylib"
+          xcrun lipo "$jre/lib/libawt_xawt.dylib" -verify_arch arm64
+          xcrun nm -gU "$fw/liboxglfw.dylib" > build/glfw.txt
+          grep ' _pojavSwapBuffers$' build/glfw.txt
+          grep ' _Java_org_lwjgl_glfw_GLFW_nglfwSetKeyCallback$' build/glfw.txt
+          jar tf "$APP/Stack/lwjgl-ios.jar" > build/bindings.txt
+          grep -Fx org/lwjgl/glfw/GLFW.class build/bindings.txt
+
       - name: Compile MobileGlues for iPhoneOS
         run: |
           set -euo pipefail
@@ -163,10 +179,10 @@ jobs:
           cp "$src/libraries/ios/libspirv-cross-c-shared.0.dylib" "$APP/Frameworks/"
           for file in "$APP"/Frameworks/*.dylib; do
             chmod 755 "$file"
-            xcrun lipo -verify_arch arm64 "$file"
+            xcrun lipo "$file" -verify_arch arm64
             xcrun otool -L "$file"
-            xcrun vtool -show-build "$file" > build/platform.txt
-            grep -E 'platform[[:space:]]+IOS[[:space:]]*$|LC_VERSION_MIN_IPHONEOS' build/platform.txt
+            xcrun otool -l "$file" > build/platform.txt
+            grep -E 'platform[[:space:]]+(IOS|2)[[:space:]]*$|LC_VERSION_MIN_IPHONEOS' build/platform.txt
           done
           for file in "$APP"/Frameworks/{libmobileglues,libgl4es_114}.dylib; do
             xcrun nm -gU "$file" > build/exports.txt
@@ -187,7 +203,7 @@ jobs:
           test "$(plutil -extract CFBundleExecutable raw "$APP/Info.plist")" = ObsidianX
           for file in "$APP/ObsidianX" "$APP"/Frameworks/lib{EGL,GLESv2}.framework/lib* \
             "$APP"/java_runtimes/java-21-openjdk/lib/{server/libjvm,libjli}.dylib; do
-            xcrun lipo -verify_arch arm64 "$file"
+            xcrun lipo "$file" -verify_arch arm64
             xcrun vtool -show-build "$file" | grep -E 'platform[[:space:]]+IOS[[:space:]]*$'
           done
           cp App/Configuration/Entitlements.plist build/
