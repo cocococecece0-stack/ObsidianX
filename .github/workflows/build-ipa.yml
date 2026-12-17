@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, stage6]
-    paths-ignore: ['Play/**', '.github/workflows/play.yml', 'README.md']
+    paths-ignore: ['Play/**', 'PlayUI/**', '.github/workflows/play.yml', '.github/workflows/play-ui.yml', 'README.md']
     tags: ['v*']
 
 permissions:
