@@ -19,6 +19,12 @@
 @end
 @implementation MicrosoftAuthenticator
 @end
+NSArray *getRendererKeys(BOOL def) { return @[@"auto"]; }
+NSArray *getRendererNames(BOOL def) { return @[@"Auto"]; }
+@interface OXSettings (SmokeAccess)
+@property(readonly) UITableView *table;
+@property(readonly) UIStackView *rail;
+@end
 BOOL isJITEnabled(BOOL check) { return NO; }
 NSString *localize(NSString *key, NSString *comment) {
     return [NSBundle.mainBundle localizedStringForKey:key value:key table:@"Localizable"];
@@ -84,9 +90,15 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             REQUIRE([nav.topViewController isKindOfClass:OXSettings.class]);
             OXSettings *settings = (id)nav.topViewController;
             [self capture:@"Settings.png"];
-            for (int section=0; section<2; section++) {
-                NSIndexPath *idx = [NSIndexPath indexPathForRow:1 inSection:section];
-                UITableViewCell *cell = [settings.tableView cellForRowAtIndexPath:idx];
+            REQUIRE(home.view.bounds.size.width > home.view.bounds.size.height);
+            for (NSNumber *page in @[@0,@2,@3]) {
+                [(UIButton *)settings.rail.arrangedSubviews[page.integerValue] sendActionsForControlEvents:UIControlEventTouchUpInside];
+                [settings.table layoutIfNeeded];
+                if (page.integerValue == 2) { [self capture:@"Controls.png"]; continue; }
+                NSIndexPath *idx = [NSIndexPath indexPathForRow:page.integerValue ? 3 : 1 inSection:0];
+                [settings.table scrollToRowAtIndexPath:idx atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+                [settings.table layoutIfNeeded];
+                UITableViewCell *cell = [settings.table cellForRowAtIndexPath:idx];
                 UISwitch *toggle = (id)cell.accessoryView;
                 REQUIRE([toggle isKindOfClass:UISwitch.class]);
                 toggle.on = YES;
@@ -95,7 +107,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             REQUIRE(getPrefBool(@"ox.cacheOnly") && getPrefBool(@"ox.compact"));
             [nav popViewControllerAnimated:NO];
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
-                REQUIRE(home.heroHeight.constant == 108);
+                REQUIRE(home.heroWidth.multiplier < .4);
                 REQUIRE([home.caption.text containsString:@"КЭШ"]);
                 [self capture:@"Compact.png"];
                 [@"ok" writeToFile:[output() stringByAppendingPathComponent:@"done"] atomically:YES encoding:NSUTF8StringEncoding error:nil];

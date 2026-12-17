@@ -1,5 +1,6 @@
 // Run on the macOS builder with the actual bundled compatibility artifacts.
 #import "OXLocal.h"
+#import "OXPolicy.h"
 #define CHECK(value) do { if (!(value)) { NSLog(@"Failed at line %d", __LINE__); return 1; } } while(0)
 
 int main(int argc, char **argv) {
@@ -12,6 +13,17 @@ int main(int argc, char **argv) {
         CHECK([fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil]);
         NSString *game = [tmp stringByAppendingPathComponent:@"minecraft"];
         CHECK([fm createSymbolicLinkAtPath:game withDestinationPath:dir error:nil]);
+        CHECK(OXJavaForVersion(@"1.17.1")==17 && OXJavaForVersion(@"1.20.1")==17);
+        CHECK(OXJavaForVersion(@"1.16.5")==8 && OXJavaForVersion(@"1.20.5")==21 && OXJavaForVersion(@"26.1")==25);
+        NSString *jroot = [bundle stringByAppendingPathComponent:@"java_runtimes"];
+        if ([fm fileExistsAtPath:jroot]) {
+            for (NSNumber *v in @[@8,@17,@21,@25]) {
+                NSString *expected = [NSString stringWithFormat:@"java-%@-openjdk",v];
+                CHECK([OXFindHome(jroot,v.intValue).lastPathComponent isEqual:expected]);
+            }
+            CHECK([OXFindHome(jroot,16).lastPathComponent isEqual:@"java-17-openjdk"]);
+            CHECK(OXFindHome(jroot,26)==nil);
+        }
         CHECK([OXOfflineID(@"Steve") isEqual:@"5627dd98-e6be-3c21-b8a8-e92344183641"]);
         CHECK(![OXOfflineID(@"Steve") isEqual:OXOfflineID(@"steve")]);
         CHECK(OXValidName(@"Alex_1") && OXValidName(@"abc") && OXValidName(@"0123456789ABCDEF"));

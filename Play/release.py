@@ -1,0 +1,158 @@
+"""Integrate the Play 1.0 controls and runtime into the pinned source tree."""
+from pathlib import Path
+import shutil
+
+def integrate(edit):
+    native = Path("Natives")
+    for name in ("OXPolicy.h", "OXOverlay.m", "OXTheme.h", "OXCatalog.m", "OXCatalog.h"):
+        shutil.copyfile(Path(__file__).with_name(name), native / name)
+
+    def change(file, a, b):
+        edit(str(native / file), a, b)
+
+    def replace(file, start, end, body):
+        text = (native / file).read_text(encoding="utf8")
+        i = text.index(start)
+        change(file, text[i:text.index(end, i)], body)
+
+    change("CMakeLists.txt", "  OXSettings.m", "  OXSettings.m\n  OXOverlay.m\n  OXCatalog.m")
+    change("LauncherSplitViewController.m", "self.delegate = self;", """self.delegate = self;
+    self.presentsWithGesture = NO;
+    self.displayModeButtonVisibility = UISplitViewControllerDisplayModeButtonVisibilityNever;
+    self.preferredDisplayMode = UISplitViewControllerDisplayModeSecondaryOnly;""")
+    replace("LauncherSplitViewController.m", "    BOOL isPortrait = size.height > size.width;", "\n}", """
+    self.preferredDisplayMode = UISplitViewControllerDisplayModeSecondaryOnly;""")
+    change("LauncherPreferences.m", '#import "LauncherPreferences.h"', '#import "LauncherPreferences.h"\n#import "OXPolicy.h"')
+    replace("LauncherPreferences.m", "    NSDictionary *pref = getPrefObject(@\"java.java_homes\");",
+            "#pragma mark Renderer", '''    NSString *root = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"java_runtimes"];
+    if ([defaultJRETag isEqual:@"execute_jar"]) minVersion = MAX(17, minVersion);
+    return OXFindHome(root, minVersion);
+}
+
+''')
+    change("egl_bridge.m", "    br_swap_buffers();", """    extern void OXDidSwap(void);
+    br_swap_buffers();
+    OXDidSwap();""")
+    surface = "SurfaceViewController.m"
+    change(surface, '#import "authenticator/BaseAuthenticator.h"', '#import "authenticator/BaseAuthenticator.h"\n#import "OXPolicy.h"')
+    change(surface, '    [self launchMinecraft];', '''    extern void OXAttachMeter(UIView *);
+    OXAttachMeter(self.view);
+    [self launchMinecraft];''')
+    change(surface, '        launchJVM(', '''        if (minVersion <= 0) minVersion = (int)OXJavaForVersion(self.metadata[@"inheritsFrom"] ?: self.metadata[@"id"]);
+        launchJVM(''')
+    change("MinecraftOptionUtils.m", '#import "MinecraftOptionUtils.h"', '#import "MinecraftOptionUtils.h"\n#import "OXPolicy.h"')
+    change("MinecraftOptionUtils.m", '    [options save];', '''    if (OXInt(@"ox.light",0)) {
+        NSString *backup = [options.optionsPath stringByAppendingString:@".pre-obsidian"];
+        NSFileManager *fm = NSFileManager.defaultManager;
+        if ([fm fileExistsAtPath:options.optionsPath] && ![fm fileExistsAtPath:backup]) {
+            [fm copyItemAtPath:options.optionsPath toPath:backup error:nil];
+        }
+        [options setKey:@"graphicsMode" value:@"0"];
+        [options setKey:@"fancyGraphics" value:@"false"];
+        [options setKey:@"particles" value:@"2"];
+        [options setKey:@"renderClouds" value:@"false"];
+        [options setKey:@"entityShadows" value:@"false"];
+        [options setKey:@"renderDistance" value:[@(OXInt(@"ox.chunks",4)) stringValue]];
+        [options setKey:@"simulationDistance" value:@"5"];
+        [options setKey:@"mipmapLevels" value:@"0"];
+    }
+    [options save];''')
+    nav = "LauncherNavigationController.m"
+    change(nav, '    NSString *versionId = PLProfiles.current.profiles[self.versionTextField.text][@"lastVersionId"];',
+           '    NSString *versionId = PLProfiles.current.selectedProfile[@"lastVersionId"];')
+    # Modern Fabric profiles inherit the full vanilla arguments. Combine rather than dropping either list.
+    utils = "MinecraftResourceUtils.m"
+    change(utils, '    inheritsFrom[@"arguments"] = json[@"arguments"];', '''
+    if (json[@"arguments"]) {
+        NSMutableDictionary *args = [inheritsFrom[@"arguments"] mutableCopy] ?: [NSMutableDictionary new];
+        for (NSString *key in @[@"jvm",@"game"]) {
+            NSArray *base = args[key] ?: @[];
+            args[key] = [base arrayByAddingObjectsFromArray:json[@"arguments"][key] ?: @[]];
+        }
+        inheritsFrom[@"arguments"] = args;
+    }''')
+    change(utils, 'if ([libAdded[@"name"] hasPrefix:libName])', 'if ([libAddedName isEqual:libName])')
+    dl = "MinecraftResourceDownloadTask.m"
+    change(dl, '    if (!OXVanillaURL(source)) {', '''    BOOL fabric = [source.host.lowercaseString isEqual:@"maven.fabricmc.net"] &&
+        [source.scheme isEqual:@"https"] && !source.user && !source.password && !source.port &&
+        [source.path hasSuffix:@".jar"] && sha.length == 40;
+    if (!OXVanillaURL(source) && !fabric) {''')
+    change(dl, '            artifact[@"sha1"] = library[@"checksums"][0];',
+           '            artifact[@"sha1"] = library[@"sha1"] ?: [library[@"checksums"] firstObject];')
+    change(dl, '            if (inheritsFromDict) {', '''            if (inheritsFromDict[@"NSErrorObject"] || !inheritsFromDict) {
+                [self finishDownloadWithErrorString:@"Отсутствует базовая версия Minecraft. Сначала загрузите её через каталог."];
+                return;
+            }
+            if (inheritsFromDict) {''')
+    change(dl, '            version = (id)[MinecraftResourceUtils findVersion:json[@"inheritsFrom"] inList:remoteVersionList];',
+           '''            version = (id)[MinecraftResourceUtils findVersion:json[@"inheritsFrom"] inList:remoteVersionList];
+            if (!version) { completionBlock(); return; }''')
+    change(dl, '    NSString *sha = url.stringByDeletingLastPathComponent.lastPathComponent;', '    NSString *sha = version[@"sha1"] ?: url.stringByDeletingLastPathComponent.lastPathComponent;')
+
+    # Original GLFW wait functions return immediately. Sleep only for waits requested by the game.
+    shutil.copyfile(Path(__file__).with_name("OXWait.h"), native / "OXWait.h")
+    glfw = "../JavaApp/src/lwjgl/org/lwjgl/glfw/GLFW.java"
+    replace(glfw, "    public static void glfwWaitEvents() {}", "    public static int glfwGetInputMode", '''
+    private static native void oxWait(double seconds);
+    private static native void oxWake();
+
+    public static void glfwWaitEvents() {
+        glfwWaitEventsTimeout(0.05);
+    }
+
+    public static void glfwWaitEventsTimeout(double timeout) {
+        if (timeout > 0 && Double.isFinite(timeout)) oxWait(timeout);
+        glfwPollEvents();
+    }
+
+    public static void glfwPostEmptyEvent() { oxWake(); }
+
+''')
+    bridge = "input_bridge_v3.m"
+    change(bridge, '#include "jni.h"', '''#include "jni.h"
+#include "OXWait.h"
+JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_oxWait(JNIEnv *env, jclass clazz, jdouble t) { OXWait(t); }
+JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_oxWake(JNIEnv *env, jclass clazz) { OXWake(); }
+''')
+    # Drain a snapshot. Do not erase key releases posted during callback dispatch.
+    change(bridge, 'void pojavPumpEvents(void* window) {', '''
+static pthread_mutex_t oxQueue = PTHREAD_MUTEX_INITIALIZER;
+static GLFWInputEvent oxBatch[8000];
+static size_t oxCount;
+static BOOL oxDrained;
+
+void pojavPumpEvents(void* window) {''')
+    replace(bridge, '    //__android_log_print(ANDROID_LOG_INFO, "input_bridge_v3", "pojavPumpevents', '    if((cLastX != cursorX', '''
+    if (!oxDrained) {
+        pthread_mutex_lock(&oxQueue);
+        oxCount = atomic_exchange_explicit(&eventCounter, 0, memory_order_acq_rel);
+        if (oxCount) memcpy(oxBatch, events, oxCount*sizeof(GLFWInputEvent));
+        pthread_mutex_unlock(&oxQueue);
+        oxDrained = YES;
+    }
+    size_t counter = oxCount;
+''')
+    change(bridge, 'GLFWInputEvent event = events[i];','GLFWInputEvent event = oxBatch[i];')
+    change(bridge, '''    atomic_store_explicit(&eventCounter, counter, memory_order_release);
+}
+void pojavRewindEvents() {
+    atomic_store_explicit(&eventCounter, 0, memory_order_release);''','''}
+void pojavRewindEvents() {
+    oxDrained = NO;''')
+    src = native / bridge
+    body = src.read_text(encoding="utf8")
+    begin = "    size_t counter = atomic_load_explicit(&eventCounter, memory_order_acquire);"
+    signal = "    atomic_store_explicit(&eventCounter, counter, memory_order_release);"
+    if body.count(signal) != 2 or body.count(begin) != 2:
+        raise ValueError("Input bridge changed")
+    body = body.replace(begin, "    pthread_mutex_lock(&oxQueue);\n" + begin)
+    src.write_bytes(body.replace(signal, signal + "\n    pthread_mutex_unlock(&oxQueue);\n    OXWake();").encode())
+    change(bridge, '    if (!isUseStackQueueCall) {\n        GLFW_invoke_CursorPos', '    OXWake();\n    if (!isUseStackQueueCall) {\n        GLFW_invoke_CursorPos')
+    change("JavaLauncher.m", '    margv[++margc] = "-Xms128M";', '''
+    NSInteger workers = [NSUserDefaults.standardUserDefaults integerForKey:@"ox.workers"];
+    if (workers >= 2 && workers <= 4 && !launchJar) {
+        margv[++margc] = [NSString stringWithFormat:@"-XX:ActiveProcessorCount=%ld", (long)workers].UTF8String;
+    }
+    margv[++margc] = "-Xms128M";''')
+    change("LauncherProfilesViewController.m", '@"lastVersionId": @"latest-release"', '@"lastVersionId": @"1.20.5"')
+    change("LauncherProfilesViewController.m", 'self.title = localize(@"Profiles", nil);','self.title = @"Инстансы и загрузчики";')

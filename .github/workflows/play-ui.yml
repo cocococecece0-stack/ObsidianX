@@ -2,7 +2,7 @@ name: Play UI
 on:
   workflow_dispatch:
   push:
-    branches: [stage6]
+    branches: [main, stage6]
     paths: ['Play/**', 'PlayUI/**', '.github/workflows/play-ui.yml']
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
           xcrun --sdk iphonesimulator clang -target "$(uname -m)-apple-ios17.0-simulator" \
             -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore \
             -fcommon -fobjc-arc -Iengine/Natives PlayUI/Smoke.m engine/Natives/OXSettings.m \
-            engine/Natives/PLProfiles.m -o Test.app/Test
+            engine/Natives/PLProfiles.m engine/Natives/OXCatalog.m -o Test.app/Test
           codesign -s - --force Test.app
       - name: Create two players, switch, reload, inspect settings and return home
         run: |

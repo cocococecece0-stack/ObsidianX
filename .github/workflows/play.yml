@@ -1,7 +1,7 @@
 name: ObsidianX Play
 on:
   push:
-    branches: [stage6]
+    branches: [main, stage6]
     paths: ['Play/**', '.github/workflows/play.yml', 'Native/stack.lock.json']
   workflow_dispatch:
 permissions:
@@ -28,18 +28,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '8'
-      - name: Prepare Amethyst and verified Java 21
+      - name: Prepare Amethyst and verified Java runtimes
         working-directory: engine
         run: |
           set -euo pipefail
           python3 -B ../Play/prepare.py
           python3 -B ../Play/compat.py
+          xcrun --sdk macosx clang -O2 ../Play/WaitTest.c -o "$RUNNER_TEMP/ox-events"
+          "$RUNNER_TEMP/ox-events"
           xcrun --sdk macosx clang -fobjc-arc -framework Foundation ../Play/Tests.m -o "$RUNNER_TEMP/ox-tests"
           "$RUNNER_TEMP/ox-tests" "$PWD/Natives/resources"
           git submodule status --recursive > ../revisions.txt
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 https://assets.angelauramc.dev/openjdk/ios-arm64/jre21-ios-aarch64.zip -o runtime.zip
-          echo '64043966e5e67e47bd244bb1e27f52367895674699f46693703ebd9a120b73fa  runtime.zip' | shasum -a 256 -c -
-          unzip -p runtime.zip jre21-ios-arm64-20260708-release.tar.xz > runtime.tar.xz
+          python3 -B ../Play/runtimes.py
           command -v gmake || brew install make
       - name: Build original launcher, game surface and input bridge
         working-directory: engine
@@ -58,15 +58,29 @@ jobs:
           cmp "$app/OXMountains.png" ../../Play/Landscape.png
           "$RUNNER_TEMP/ox-tests" "$PWD/$app"
           test -s "$app/Assets.car"
-          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 0.6.2
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 1.0
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = dev.obsidianx.play
           grep -Fx 'JAVA_VERSION="21.0.8"' "$jre/release"
           for f in "$app/AngelAuraAmethyst" "$jre/lib/libjli.dylib" "$jre/lib/server/libjvm.dylib" "$app"/Frameworks/{liblwjgl,libopenal,libmobileglues}.dylib; do
             xcrun lipo "$f" -verify_arch arm64
           done
+          for major in 8 17 21 25; do
+            home="$app/java_runtimes/java-$major-openjdk"
+            grep '^JAVA_VERSION=' "$home/release"
+            jli="$home/lib/libjli.dylib"
+            if [[ "$major" == 8 ]]; then jli="$home/lib/jli/libjli.dylib"; fi
+            for binary in "$jli" "$home/lib/server/libjvm.dylib" "$home/lib/libawt_xawt.dylib"; do
+              xcrun lipo "$binary" -verify_arch arm64
+              xcrun otool -l "$binary" > "$RUNNER_TEMP/macho"
+              grep -Ei 'platform[[:space:]]+(IOS|2)[[:space:]]*$|LC_VERSION_MIN_IPHONEOS' "$RUNNER_TEMP/macho"
+            done
+          done
           for jar in launcher lwjgl patchjna_agent; do unzip -tq "$app/libs/$jar.jar"; done
           unzip -Z1 "$app/libs/lwjgl.jar" > classes.txt
           grep -Fx org/lwjgl/glfw/GLFW.class classes.txt
+          xcrun nm -gU "$app/AngelAuraAmethyst" > symbols.txt
+          grep _Java_org_lwjgl_glfw_GLFW_oxWait symbols.txt
+          grep _Java_org_lwjgl_glfw_GLFW_oxWake symbols.txt
           cp ../LICENSE "$app/Amethyst-LICENSE.txt"
           zip -qry ObsidianX-Play.ipa Payload
           unzip -tq ObsidianX-Play.ipa

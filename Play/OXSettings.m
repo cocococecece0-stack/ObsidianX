@@ -1,137 +1,236 @@
-// ObsidianX • GPL-3.0
+// SPDX-License-Identifier: GPL-3.0-only
 #import "OXSettings.h"
+#import "OXTheme.h"
 #import "LauncherPreferences.h"
 #import "LauncherPreferencesViewController.h"
+#import "LauncherNavigationController.h"
 #import "authenticator/BaseAuthenticator.h"
 
-@interface OXSettings ()
-@property(nonatomic,copy) NSArray *sections;
-@property(nonatomic,copy) NSArray *rows;
+@interface LauncherNavigationController (OXEditor)
+- (void)enterCustomControls;
+@end
+
+@interface OXSettings () <UITableViewDelegate,UITableViewDataSource>
+@property(nonatomic) NSInteger page;
+@property(nonatomic,strong) UITableView *table;
+@property(nonatomic,strong) UIStackView *rail;
+@property(nonatomic,strong) NSArray *pages;
 @end
 
 @implementation OXSettings
-
-- (instancetype)init {
-    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) self.title = @"Настройки";
+- (instancetype)init { return [self initWithPage:0]; }
+- (instancetype)initWithPage:(NSInteger)page {
+    if ((self = [super initWithNibName:nil bundle:nil])) { self.page = page; self.title = @"Настройки"; }
     return self;
 }
 - (NSString *)imageName { return @"MenuSettings"; }
-
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.tableView.backgroundColor = [UIColor colorWithRed:0.05 green:0.046 blue:0.085 alpha:1];
-    self.tableView.tintColor = [UIColor colorWithRed:0.70 green:0.57 blue:1 alpha:1];
-    self.tableView.rowHeight = UITableViewAutomaticDimension;
-    self.tableView.estimatedRowHeight = 58;
-    self.tableView.separatorColor = [UIColor colorWithWhite:1 alpha:0.08];
-    self.sections = @[@"Игрок и файлы", @"Главная", @"Графика и звук", @"Управление", @"Система"];
-    NSMutableArray *video = [@[
-        @[@"resolution",@"Масштаб рендера",@"viewfinder"],
-        @[@"video.silence_other_audio",@"Приглушать музыку других приложений",@"speaker.wave.2"]
-    ] mutableCopy];
-    if (UIScreen.mainScreen.maximumFramesPerSecond > 60)
-        [video insertObject:@[@"video.max_framerate",@"Высокая частота экрана",@"speedometer"] atIndex:1];
-    if (@available(iOS 16.0, *))
-        [video addObject:@[@"video.performance_hud",@"Показатели Metal",@"waveform.path.ecg"]];
-    self.rows = @[
-       @[@[@"profile",@"Локальный профиль",@"person.crop.circle"],
-         @[@"ox.cacheOnly",@"Только из кэша",@"externaldrive"],
-         @[@"ox.wifi",@"Загружать только по Wi-Fi",@"wifi"]],
-       @[@[@"ox.mountains",@"Панорама с горами",@"photo"],
-         @[@"ox.compact",@"Компактная обложка",@"rectangle.compress.vertical"],
-         @[@"!ox.hideStats",@"Нагрев и память",@"thermometer"]],
-       video,
-       @[@[@"!control.disable_haptics",@"Тактильный отклик",@"hand.tap"],
-         @[@"control.gyroscope_enable",@"Гироскоп",@"gyroscope"],
-         @[@"control.gesture_hotbar",@"Жесты панели предметов",@"hand.draw"],
-         @[@"control.slideable_hotbar",@"Выбор предмета свайпом",@"hand.point.up.left"]],
-       @[@[@"advanced",@"Расширенные настройки",@"slider.horizontal.3"]]
+    self.pages = @[
+        @[@"Игра",@"cube.fill",@[
+            @[@"profile",@"Локальный игрок"],@[@"ox.cacheOnly",@"Только из кэша"],@[@"ox.wifi",@"Загружать по Wi-Fi"],
+            @[@"ox.hud",@"Плашка FPS и нагрева"],@[@"ox.opacity",@"Фон плашки",@[@35,@55,@75,@95]],
+            @[@"ox.cpu",@"Загрузка CPU на плашке"],@[@"ox.trace",@"Записывать замеры в CSV"],@[@"resetHUD",@"Сбросить положение плашки"],@[@"advanced",@"Дополнительно"]]],
+        @[@"Графика",@"speedometer",@[
+            @[@"workers",@"Потоки Java"],@[@"video.resolution",@"Разрешение, %",@[@50,@65,@75,@85,@100,@125,@150]],
+            @[@"ox.light",@"Лёгкая графика (по выбору)"],
+            @[@"ox.chunks",@"Дальность в чанках",@[@2,@3,@4,@5,@6,@8]],@[@"renderer",@"Рендерер"],
+            @[@"video.silence_other_audio",@"Останавливать музыку"],@[@"video.performance_hud",@"Диагностика Metal"]]],
+        @[@"Управление",@"gamecontroller.fill",@[
+            @[@"edit",@"Редактор кнопок и раскладок"],@[@"touch",@"Профиль управления"],
+            @[@"control.button_scale",@"Размер кнопок",@[@65,@80,@90,@100,@110,@125,@150]],
+            @[@"control.mouse_speed",@"Скорость курсора",@[@50,@75,@90,@100,@125,@150,@200]],
+            @[@"control.press_duration",@"Удержание, мс",@[@180,@240,@320,@400,@500,@650]],
+            @[@"!control.disable_haptics",@"Вибрация"],@[@"control.virtmouse_enable",@"Виртуальная мышь"],
+            @[@"control.gesture_mouse",@"Жесты мыши"],@[@"control.gesture_hotbar",@"Жесты панели предметов"],
+            @[@"control.slideable_hotbar",@"Выбор предмета свайпом"],@[@"control.gyroscope_enable",@"Гироскоп"],
+            @[@"control.gyroscope_sensitivity",@"Гироскоп, %",@[@25,@50,@75,@100,@125,@150,@200]],
+            @[@"control.gyroscope_invert_x_axis",@"Инверсия оси X"],@[@"control.hardware_hide",@"Прятать кнопки с геймпадом"]]],
+        @[@"Стиль",@"paintpalette.fill",@[
+            @[@"accent",@"Акцент"],@[@"ox.black",@"Чёрный фон OLED"],@[@"ox.mountains",@"Обложка с горами"],
+            @[@"ox.compact",@"Узкая обложка"],@[@"!ox.hideStats",@"Память и нагрев на главной"]]],
+        @[@"О проекте",@"info.circle.fill",@[
+            @[@"author",@"vadimkapipirka"],@[@"repo",@"Код и предложения"],
+            @[@"info",@"ObsidianX  1.0"],@[@"license",@"Игровая основа и лицензия"]]]
     ];
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reloadProfile:) name:@"OXPlayerChanged" object:nil];
+    self.rail = [UIStackView new];
+    self.rail.axis = UILayoutConstraintAxisVertical;
+    self.rail.spacing = 4;
+    self.rail.distribution = UIStackViewDistributionFillEqually;
+    self.table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
+    self.table.delegate = self; self.table.dataSource = self;
+    self.table.backgroundColor = UIColor.clearColor;
+    self.table.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.table.rowHeight = UITableViewAutomaticDimension; self.table.estimatedRowHeight = 60;
+    self.table.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    for (NSInteger i = 0; i < self.pages.count; i++) {
+        UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
+        b.tag = i;
+        [b setImage:[UIImage systemImageNamed:self.pages[i][1]] forState:UIControlStateNormal];
+        [b setTitle:[@"  " stringByAppendingString:self.pages[i][0]] forState:UIControlStateNormal];
+        b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+        b.contentEdgeInsets = UIEdgeInsetsMake(0,12,0,6);
+        b.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+        b.titleLabel.adjustsFontSizeToFitWidth = YES;
+        b.layer.cornerRadius = 14;
+        [b addTarget:self action:@selector(tab:) forControlEvents:UIControlEventTouchUpInside];
+        [self.rail addArrangedSubview:b];
+    }
+    for (UIView *v in @[self.rail,self.table]) {
+        v.translatesAutoresizingMaskIntoConstraints = NO;
+        [self.view addSubview:v];
+    }
+    UILayoutGuide *g = self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [self.rail.widthAnchor constraintEqualToAnchor:g.widthAnchor multiplier:.26],
+        [self.rail.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:10],
+        [self.rail.topAnchor constraintEqualToAnchor:g.topAnchor constant:8],
+        [self.rail.bottomAnchor constraintEqualToAnchor:g.bottomAnchor constant:-8],
+        [self.table.leadingAnchor constraintEqualToAnchor:self.rail.trailingAnchor constant:14],
+        [self.table.topAnchor constraintEqualToAnchor:g.topAnchor constant:4],
+        [self.table.bottomAnchor constraintEqualToAnchor:g.bottomAnchor],
+        [self.table.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-10]
+    ]];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(update:) name:@"OXPlayerChanged" object:nil];
 }
-- (void)reloadProfile:(NSNotification *)note { [self.tableView reloadData]; }
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-    [self.navigationController setToolbarHidden:YES animated:animated];
-    [self.tableView reloadData];
+    [self.navigationController setNavigationBarHidden:NO animated:NO];
+    [self.navigationController setToolbarHidden:YES animated:NO];
+    [self apply];
 }
-- (void)viewWillDisappear:(BOOL)animated {
-    [super viewWillDisappear:animated];
-    if (![self.navigationController.topViewController isKindOfClass:NSClassFromString(@"LauncherNewsViewController")])
-        [self.navigationController setToolbarHidden:NO animated:animated];
+- (void)update:(NSNotification *)note { [self apply]; }
+- (void)tab:(UIButton *)b {
+    self.page = b.tag;
+    [self apply];
+    [self.table setContentOffset:CGPointZero animated:NO];
 }
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)table { return self.sections.count; }
-- (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return [self.rows[section] count]; }
-- (NSString *)tableView:(UITableView *)table titleForHeaderInSection:(NSInteger)section { return self.sections[section]; }
-- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section {
-    switch (section) {
-        case 0: return @"Для первой установки нужен интернет. Режим кэша отключает загрузку файлов игры. Для активации JIT может потребоваться отдельное приложение.";
-        case 2: return @"Меньший масштаб снижает нагрузку на GPU. Показатели Metal доступны при поддержке устройством и рендерером.";
-        case 4: return [NSString stringWithFormat:@"ObsidianX %@   ·   Java 21\nИгровая основа — Amethyst iOS, GPLv3.", NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"]];
-        default: return nil;
+- (void)apply {
+    OXStyle(self);
+    self.title = self.pages[self.page][0];
+    for (UIButton *button in self.rail.arrangedSubviews) {
+        BOOL on = button.tag == self.page;
+        button.accessibilityTraits = UIAccessibilityTraitButton | (on ? UIAccessibilityTraitSelected : 0);
+        button.backgroundColor = on ? OXRGB(0x56142f) : OXPanel();
+        button.tintColor = on ? OXRGB(0xff7592) : OXAccent();
+        [button setTitleColor:on ? UIColor.whiteColor : OXRGB(0xdcd5ed) forState:UIControlStateNormal];
     }
+    [self.table reloadData];
 }
-- (void)changed:(UISwitch *)sender {
-    NSString *key = sender.accessibilityIdentifier;
-    BOOL inverted = [key hasPrefix:@"!"];
-    if (inverted) key = [key substringFromIndex:1];
-    BOOL state = inverted ? !sender.on : sender.on;
-    if ([key hasPrefix:@"ox."]) [NSUserDefaults.standardUserDefaults setBool:state forKey:key];
-    else setPrefBool(key, state);
-    if ([key isEqual:@"ox.cacheOnly"] || [key isEqual:@"ox.wifi"])
-        [[NSNotificationCenter defaultCenter] postNotificationName:@"OXNetworkChanged" object:nil];
-    if ([key isEqual:@"ox.cacheOnly"]) [self.tableView reloadData];
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)section { return [self.pages[self.page][2] count]; }
+- (NSInteger)value:(NSString *)key {
+    if ([key hasPrefix:@"ox."]) {
+        NSDictionary *defaults = @{@"ox.opacity":@75,@"ox.chunks":@4,@"ox.hud":@1,@"ox.light":@0};
+        return OXInt(key,[defaults[key] integerValue]);
+    }
+    return [getPrefObject(key) integerValue];
+}
+- (NSString *)detail:(NSString *)key {
+    if ([key isEqual:@"renderer"]) return getPrefObject(@"video.renderer") ?: @"auto";
+    if ([key isEqual:@"profile"]) return BaseAuthenticator.current.authData[@"username"] ?: @"Выбрать";
+    if ([key isEqual:@"license"]) return @"Amethyst iOS · GPLv3";
+    if ([key isEqual:@"info"]) return @"ARM64   /   Java 8 · 17 · 21 · 25";
+    if ([key isEqual:@"author"]) return @"Автор   /   Telegram";
+    if ([key isEqual:@"repo"]) return @"GitHub";
+    if ([key isEqual:@"accent"]) return (@[@"Аметист / кармин",@"Кармин",@"Мята",@"Янтарь"])[MIN(3,MAX(0,OXInt(@"ox.accent",0)))];
+    if ([key isEqual:@"ox.cpu"]) return @"100 % соответствует одному ядру.";
+    if ([key isEqual:@"ox.trace"]) return @"Один замер в секунду в папке приложения. Включите перед запуском.";
+    if ([key isEqual:@"workers"]) {
+        NSInteger n = OXInt(@"ox.workers",0);
+        return n ? [NSString stringWithFormat:@"JVM видит %ld ядра · эксперимент",(long)n] : @"Авто · настройки JVM";
+    }
+    if ([key isEqual:@"ox.light"]) return @"Простая графика, минимум частиц. Применяется при запуске.";
+    if ([key isEqual:@"ox.cacheOnly"]) return @"Без загрузки файлов игры. Сначала установите выбранную версию.";
+    if ([key isEqual:@"ox.hud"]) return @"Перетащите во время игры. При перегреве появляется автоматически.";
+    if ([key isEqual:@"advanced"]) return @"Системные параметры движка";
+    return nil;
 }
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)ip {
-    NSArray *row = self.rows[ip.section][ip.row];
+    NSArray *row = self.pages[self.page][2][ip.row];
     NSString *key = row[0];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-    cell.backgroundColor = [UIColor colorWithRed:0.115 green:0.10 blue:0.165 alpha:1];
-    cell.textLabel.text = row[1];
-    cell.textLabel.numberOfLines = 0;
-    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    cell.backgroundColor = UIColor.clearColor;
+    UIView *bg = [UIView new];
+    bg.backgroundColor = OXPanel(); bg.layer.cornerRadius = 14;
+    UIView *container = [UIView new]; [container addSubview:bg];
+    bg.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[[bg.leftAnchor constraintEqualToAnchor:container.leftAnchor],[bg.rightAnchor constraintEqualToAnchor:container.rightAnchor],[bg.topAnchor constraintEqualToAnchor:container.topAnchor constant:3],[bg.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-3]]];
+    cell.backgroundView = container;
+    cell.textLabel.text = row[1]; cell.textLabel.numberOfLines = 0;
+    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
     cell.textLabel.adjustsFontForContentSizeCategory = YES;
-    cell.detailTextLabel.textColor = table.tintColor;
-    cell.imageView.image = [UIImage systemImageNamed:row[2]];
-    cell.imageView.tintColor = table.tintColor;
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    if ([key isEqual:@"profile"]) {
-        cell.detailTextLabel.text = BaseAuthenticator.current.authData[@"username"] ?: @"Выбрать ник";
-    } else if ([key isEqual:@"resolution"]) {
-        cell.detailTextLabel.text = [NSString stringWithFormat:@"%.0f %%",getPrefFloat(@"video.resolution")];
-    } else if (![key isEqual:@"advanced"]) {
-        UISwitch *toggle = [UISwitch new];
-        toggle.accessibilityLabel = row[1];
-        toggle.accessibilityIdentifier = key;
-        toggle.onTintColor = [UIColor colorWithRed:0.47 green:0.32 blue:0.87 alpha:1];
-        BOOL inverted = [key hasPrefix:@"!"];
-        NSString *pref = inverted ? [key substringFromIndex:1] : key;
-        BOOL state = [pref hasPrefix:@"ox."] ? [NSUserDefaults.standardUserDefaults boolForKey:pref] : getPrefBool(pref);
-        toggle.on = inverted ? !state : state;
-        if ([key isEqual:@"ox.wifi"]) toggle.enabled = ![NSUserDefaults.standardUserDefaults boolForKey:@"ox.cacheOnly"];
-        [toggle addTarget:self action:@selector(changed:) forControlEvents:UIControlEventValueChanged];
-        cell.accessoryView = toggle;
-        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    cell.detailTextLabel.numberOfLines = 0;
+    cell.detailTextLabel.textColor = OXRGB(0xc8bdd8);
+    cell.detailTextLabel.text = [self detail:key];
+    cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(15,16,15,12);
+    cell.tintColor = OXAccent();
+    if ([key isEqual:@"author"]) {
+        cell.imageView.image = [UIImage systemImageNamed:@"paperplane.circle.fill"];
+        cell.imageView.tintColor = OXRGB(0x47bbff);
     }
+    if (row.count == 3) {
+        UILabel *v = [UILabel new];
+        v.text = [NSString stringWithFormat:@"%ld%@",(long)[self value:key], [key isEqual:@"ox.opacity"] || [key isEqual:@"video.resolution"] ? @" %" : @"  ›"];
+        v.textColor = OXAccent(); [v sizeToFit]; cell.accessoryView = v;
+    } else if ([key containsString:@"."]) {
+        UISwitch *s = [UISwitch new]; s.accessibilityIdentifier = key; s.accessibilityLabel = row[1]; s.onTintColor = OXRGB(0xa32c67);
+        BOOL inv = [key hasPrefix:@"!"];
+        BOOL value = [self value:inv ? [key substringFromIndex:1] : key] != 0;
+        s.on = inv ? !value : value;
+        [s addTarget:self action:@selector(toggle:) forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = s;
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    } else if (![key isEqual:@"info"]) cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     return cell;
+}
+- (void)toggle:(UISwitch *)toggle {
+    NSString *key = toggle.accessibilityIdentifier;
+    BOOL on = toggle.on;
+    if ([key hasPrefix:@"!"]) { key = [key substringFromIndex:1]; on = !on; }
+    if ([key hasPrefix:@"ox."]) OXSet(key,on); else setPrefBool(key,on);
+    if ([key isEqual:@"ox.cacheOnly"] || [key isEqual:@"ox.wifi"])
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"OXNetworkChanged" object:nil];
+    if ([key isEqual:@"ox.black"]) [self apply];
 }
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [table deselectRowAtIndexPath:ip animated:YES];
-    NSString *key = self.rows[ip.section][ip.row][0];
-    if ([key isEqual:@"profile"]) OXChoose(self);
-    else if ([key isEqual:@"advanced"]) [self.navigationController pushViewController:[LauncherPreferencesViewController new] animated:YES];
-    else if ([key isEqual:@"resolution"]) {
-        UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Масштаб рендера" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-        for (NSNumber *value in @[@50,@65,@75,@85,@100]) {
-            [sheet addAction:[UIAlertAction actionWithTitle:[NSString stringWithFormat:@"%@ %%",value] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-                setPrefFloat(@"video.resolution", value.floatValue);
-                [table reloadRowsAtIndexPaths:@[ip] withRowAnimation:UITableViewRowAnimationNone];
-            }]];
-        }
-        [sheet addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
-        sheet.popoverPresentationController.sourceView = table;
-        sheet.popoverPresentationController.sourceRect = [table rectForRowAtIndexPath:ip];
-        [self presentViewController:sheet animated:YES completion:nil];
+    NSArray *row = self.pages[self.page][2][ip.row];
+    NSString *key = row[0];
+    if ([key containsString:@"."] && row.count==2) return;
+    if ([key isEqual:@"profile"]) { OXChoose(self); return; }
+    if ([key isEqual:@"advanced"]) { OXPush(self,[LauncherPreferencesViewController new]); return; }
+    if ([key isEqual:@"edit"]) { [(LauncherNavigationController *)self.navigationController enterCustomControls]; return; }
+    if ([key isEqual:@"resetHUD"]) {
+        for (NSString *k in @[@"ox.hudX",@"ox.hudY"]) [NSUserDefaults.standardUserDefaults removeObjectForKey:k];
+        [table cellForRowAtIndexPath:ip].detailTextLabel.text = @"Положение сброшено"; return;
     }
+    NSDictionary *links = @{@"author":@"https://t.me/vadimkapipirka",@"repo":@"https://github.com/cocococecece0-stack/ObsidianX",@"license":@"https://github.com/AngelAuraMC/Amethyst-iOS/blob/f98c4133c72d39e06ceac42b57cc4477c52105fc/LICENSE"};
+    if (links[key]) { [UIApplication.sharedApplication openURL:[NSURL URLWithString:links[key]] options:@{} completionHandler:nil]; return; }
+    NSArray *values = row.count == 3 ? row[2] : nil;
+    if ([key isEqual:@"accent"]) values = @[@"Аметист / кармин",@"Кармин",@"Мята",@"Янтарь"];
+    if ([key isEqual:@"renderer"]) values = getRendererNames(NO);
+    if ([key isEqual:@"workers"]) values = @[@"Авто",@"2 ядра",@"3 ядра",@"4 ядра"];
+    if ([key isEqual:@"touch"]) values = @[@"Точные касания",@"Стандарт",@"Крупные кнопки"];
+    if (!values.count) return;
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:row[1] message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    [values enumerateObjectsUsingBlock:^(id v, NSUInteger i, BOOL *stop) {
+        [menu addAction:[UIAlertAction actionWithTitle:[v description] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            if ([key isEqual:@"workers"]) {
+                OXSet(@"ox.workers",i ? i+1 : 0);
+            } else if ([key isEqual:@"touch"]) {
+                setPrefFloat(@"control.button_scale", [(@[@80,@100,@125])[i] floatValue]);
+                setPrefFloat(@"control.mouse_speed", [(@[@65,@100,@85])[i] floatValue]);
+                setPrefFloat(@"control.press_duration", [(@[@240,@400,@450])[i] floatValue]);
+            } else if ([key isEqual:@"renderer"]) setPrefObject(@"video.renderer",getRendererKeys(NO)[i]);
+            else if ([key isEqual:@"accent"]) OXSet(@"ox.accent",i);
+            else if ([key hasPrefix:@"ox."]) OXSet(key,[v integerValue]);
+            else setPrefFloat(key,[v floatValue]);
+            [self apply];
+        }]];
+    }];
+    [menu addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
+    menu.popoverPresentationController.sourceView = table;
+    menu.popoverPresentationController.sourceRect = [table rectForRowAtIndexPath:ip];
+    [self presentViewController:menu animated:YES completion:nil];
 }
 @end

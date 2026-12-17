@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
+#import <stdatomic.h>
+#import <sys/resource.h>
+#import "OXPolicy.h"
+
+static atomic_uint swaps;
+static double OXCPU(void) {
+    struct rusage u = {0};
+    getrusage(RUSAGE_SELF,&u);
+    return u.ru_utime.tv_sec + u.ru_stime.tv_sec + (u.ru_utime.tv_usec+u.ru_stime.tv_usec)*1e-6;
+}
+void OXDidSwap(void) { atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed); }
+
+@interface OXMeter : UIView
+@property(nonatomic,strong) UILabel *badge;
+@property(nonatomic,strong) NSTimer *timer;
+@property(nonatomic) NSInteger heat;
+@property(nonatomic) double lastSample, lastCPU, began;
+@property(nonatomic,strong) NSFileHandle *trace;
+@property(nonatomic) BOOL warned;
+@end
+
+@implementation OXMeter
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    UIView *v = [super hitTest:point withEvent:event];
+    return v == self ? nil : v;
+}
+- (CGPoint)bounded:(CGPoint)p {
+    CGRect area = UIEdgeInsetsInsetRect(self.bounds, self.safeAreaInsets);
+    CGFloat x = self.badge.bounds.size.width/2 + 6, y = self.badge.bounds.size.height/2 + 6;
+    return CGPointMake(MAX(CGRectGetMinX(area)+x, MIN(CGRectGetMaxX(area)-x,p.x)),
+                       MAX(CGRectGetMinY(area)+y, MIN(CGRectGetMaxY(area)-y,p.y)));
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    CGFloat x = [d objectForKey:@"ox.hudX"] ? [d doubleForKey:@"ox.hudX"] : 0.5;
+    CGFloat y = [d objectForKey:@"ox.hudY"] ? [d doubleForKey:@"ox.hudY"] : 0;
+    self.badge.center = [self bounded:CGPointMake(self.bounds.size.width*x, self.bounds.size.height*y)];
+}
+- (void)drag:(UIPanGestureRecognizer *)pan {
+    CGPoint delta = [pan translationInView:self];
+    self.badge.center = [self bounded:CGPointMake(self.badge.center.x+delta.x,self.badge.center.y+delta.y)];
+    [pan setTranslation:CGPointZero inView:self];
+    if (pan.state == UIGestureRecognizerStateEnded) {
+        [NSUserDefaults.standardUserDefaults setDouble:self.badge.center.x/MAX(1,self.bounds.size.width) forKey:@"ox.hudX"];
+        [NSUserDefaults.standardUserDefaults setDouble:self.badge.center.y/MAX(1,self.bounds.size.height) forKey:@"ox.hudY"];
+    }
+}
+- (void)poll {
+    NSProcessInfo *info = NSProcessInfo.processInfo;
+    NSInteger t = info.thermalState;
+    double now = CACurrentMediaTime();
+    double cpu = OXCPU();
+    double elapsed = now-self.lastSample;
+    double work = self.lastSample && elapsed > 0 ? MAX(0,100*(cpu-self.lastCPU)/elapsed) : 0;
+    self.lastCPU = cpu;
+    unsigned int count = atomic_exchange(&swaps,0);
+    if (self.trace && self.lastSample && elapsed > 0) {
+        NSString *line = [NSString stringWithFormat:@"%.1f,%.1f,%.1f,%ld,%d\n", now-self.began, count/elapsed,work,(long)t,info.lowPowerModeEnabled];
+        [self.trace writeData:[line dataUsingEncoding:NSUTF8StringEncoding] error:nil];
+    }
+    self.lastSample = now;
+    NSString *rate = count && elapsed > .25 ? [NSString stringWithFormat:@"%.0f",count/elapsed] : @"–";
+    self.badge.hidden = !OXInt(@"ox.hud",1) && t < 2 && !self.warned;
+    self.badge.text = t == 3 ? @"Перегрев • сделайте паузу" :
+        [NSString stringWithFormat:@"%@ FPS  •  %@",rate,self.warned ? @"Мало ОЗУ" : OXHeat(t)];
+    if (OXInt(@"ox.cpu",0) && t<3 && !self.warned)
+        self.badge.text = [self.badge.text stringByAppendingFormat:@"  •  CPU %.0f%%",work];
+    self.badge.textColor = t >= 2 || self.warned ? [UIColor colorWithRed:1 green:.4 blue:.47 alpha:1] : UIColor.whiteColor;
+}
+- (void)memory:(NSNotification *)note { self.warned = YES; [self poll]; }
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    [self.timer invalidate];
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self.trace closeFile]; self.trace = nil;
+    if (!self.window) return;
+    self.lastSample = 0; self.began = CACurrentMediaTime();
+    if (OXInt(@"ox.trace",0)) {
+        NSString *folder = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES).firstObject;
+        NSString *path = [folder stringByAppendingPathComponent:[NSString stringWithFormat:@"ObsidianX-%.0f.csv",NSDate.date.timeIntervalSince1970]];
+        if ([@"seconds,fps,cpu_percent,thermal,low_power\n" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil]) self.trace = [NSFileHandle fileHandleForWritingAtPath:path];
+    }
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(memory:) name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
+    [self poll];
+    __weak OXMeter *weak = self;
+    self.timer = [NSTimer timerWithTimeInterval:1 repeats:YES block:^(NSTimer *timer){ [weak poll]; }];
+    [[NSRunLoop mainRunLoop] addTimer:self.timer forMode:NSRunLoopCommonModes];
+}
+- (void)dealloc { [_timer invalidate]; }
+@end
+
+void OXAttachMeter(UIView *host) {
+    OXMeter *meter = [[OXMeter alloc] initWithFrame:host.bounds];
+    meter.autoresizingMask = UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    UILabel *badge = [[UILabel alloc] initWithFrame:CGRectMake(0,0,OXInt(@"ox.cpu",0)?240:156,34)];
+    badge.backgroundColor = [UIColor colorWithRed:.055 green:.035 blue:.1 alpha:OXInt(@"ox.opacity",75)/100.0];
+    badge.layer.cornerRadius = 13;
+    badge.layer.borderColor = [UIColor colorWithRed:.73 green:.4 blue:1 alpha:.45].CGColor;
+    badge.layer.borderWidth = 1;
+    badge.clipsToBounds = YES;
+    badge.font = [UIFont monospacedDigitSystemFontOfSize:13 weight:UIFontWeightSemibold];
+    badge.adjustsFontSizeToFitWidth = YES;
+    badge.textAlignment = NSTextAlignmentCenter;
+    badge.userInteractionEnabled = YES;
+    badge.accessibilityHint = @"Перетащите, чтобы изменить положение";
+    [badge addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:meter action:@selector(drag:)]];
+    meter.badge = badge;
+    [meter addSubview:badge];
+    [host addSubview:meter];
+}
