@@ -7,7 +7,8 @@ static inline UIColor *OXRGB(unsigned rgb) {
     return [UIColor colorWithRed:((rgb>>16)&255)/255. green:((rgb>>8)&255)/255. blue:(rgb&255)/255. alpha:1];
 }
 static inline UIColor *OXAccent(void) {
-    return OXRGB((@[@0xa579ff,@0xff445f,@0x77dacb,@0xffac65])[MIN(3,MAX(0,OXInt(@"ox.accent",0)))].unsignedIntValue);
+    static const unsigned colors[] = {0xa579ff,0xff445f,0x77dacb,0xffac65};
+    return OXRGB(colors[MIN(3,MAX(0,OXInt(@"ox.accent",0)))]);
 }
 static inline UIColor *OXBase(void) { return OXRGB(OXInt(@"ox.black",0) ? 0x000000 : 0x0e0916); }
 static inline UIColor *OXPanel(void) { return OXRGB(OXInt(@"ox.black",0) ? 0x17141c : 0x20182c); }
