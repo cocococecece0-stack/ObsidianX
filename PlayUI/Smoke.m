@@ -20,6 +20,9 @@
 @implementation MicrosoftAuthenticator
 @end
 BOOL isJITEnabled(BOOL check) { return NO; }
+NSString *localize(NSString *key, NSString *comment) {
+    return [NSBundle.mainBundle localizedStringForKey:key value:key table:@"Localizable"];
+}
 void showDialog(NSString *title, NSString *message) { abort(); }
 id getPrefObject(NSString *key) { return [NSUserDefaults.standardUserDefaults objectForKey:key]; }
 BOOL getPrefBool(NSString *key) { return [getPrefObject(key) boolValue]; }
