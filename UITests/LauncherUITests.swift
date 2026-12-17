@@ -31,8 +31,9 @@ final class LauncherUITests: XCTestCase {
         XCTAssertTrue(created.waitForExistence(timeout: 15))
         capture("03-profile")
         tabs.buttons["Главная"].tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", user))
-            .firstMatch.waitForExistence(timeout: 15))
+        let active = app.buttons["dashboard-profile"]
+        XCTAssertTrue(active.waitForExistence(timeout: 15))
+        XCTAssertTrue(active.label.contains(user), active.label)
         capture("04-active")
         tabs.buttons["Моды"].tap()
         XCTAssertTrue(app.navigationBars["Modrinth"].waitForExistence(timeout: 15), String(app.debugDescription.prefix(4000)))

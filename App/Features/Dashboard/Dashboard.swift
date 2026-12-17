@@ -26,6 +26,7 @@ struct Dashboard: View {
                         Image(systemName: "chevron.right").foregroundStyle(.secondary)
                     }
                 }.buttonStyle(.plain)
+                .accessibilityIdentifier("dashboard-profile")
                 Panel {
                     VStack(spacing: 16) {
                         HStack {

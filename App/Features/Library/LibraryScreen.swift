@@ -31,6 +31,7 @@ struct LibraryScreen: View {
 
 struct ProfilesScreen: View {
     @EnvironmentObject private var model: LauncherModel
+    @FocusState private var editingName: Bool
     @State private var name = ""
     @State private var importing = false
     @State private var target: UUID?
@@ -40,6 +41,7 @@ struct ProfilesScreen: View {
             Section("Оффлайн-профили") {
                 ForEach(model.profiles) { profile in
                     Button {
+                        editingName = false
                         model.perform {
                             try await model.library.accounts.select(profile.id)
                             try await model.reload()
@@ -54,9 +56,11 @@ struct ProfilesScreen: View {
                     }.accessibilityValue(model.profile?.id == profile.id ? "Активный" : "")
                 }
                 TextField("Ник, 3–16 символов", text: $name)
+                    .focused($editingName)
                     .accessibilityIdentifier("profile-name")
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button("Создать и выбрать") {
+                    editingName = false
                     let input = name
                     model.perform {
                         let created = try await model.library.accounts.create(input)
