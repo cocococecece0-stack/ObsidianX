@@ -1,14 +1,18 @@
 # ObsidianX
 
-[![ObsidianX IPA](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/build-ipa.yml/badge.svg?branch=main)](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/build-ipa.yml)
+[![ObsidianX IPA](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/build-ipa.yml/badge.svg?branch=stage6)](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/build-ipa.yml)
 ![iOS 17+](https://img.shields.io/badge/iOS-17%2B-191821)
 ![iPhone ARM64](https://img.shields.io/badge/iPhone-ARM64-7651BD)
 
 Экспериментальный лаунчер Minecraft: Java Edition для iPhone. ObsidianX объединяет локальные профили, изолированные инстансы, установку модов и диагностику JVM в интерфейсе SwiftUI.
 
-> **Состояние проекта · 0.5.1.** Игровой клиент пока не запускается. Можно проверить управление инстансами и отдельно протестировать Java 21, графику и ввод. Для запуска Minecraft ещё нужны клиентские файлы, адаптированный LWJGL и подключение игрового потока к графике и вводу. Совместимость с iOS 27.2 на устройстве пока не подтверждена.
+> **0.6.0 · экспериментальная интеграция.** Цель первого прогона — Vanilla 1.20.5 и Java 21. «Играть» готовит файлы и передаёт управление игровому мосту после проверки режима JVM. Подтверждение JIT для HotSpot ещё не подключено. Для проверки доступен только явно выбранный интерпретатор. Выход в меню и загрузка мира на iPhone пока не подтверждены.
 
 [Сборки](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/build-ipa.yml) · [Интеграция клиента](Native/INTEGRATION.md) · [Тесты](Tests/main.swift) · [Сообщить об ошибке](https://github.com/cocococece0-stack/ObsidianX/issues)
+
+## Первый запуск
+
+Создайте локальный профиль и инстанс Vanilla 1.20.5. Выберите MobileGLUES и включите тестовый режим интерпретатора. Нажмите **Играть**. При первом запуске потребуется интернет. Лаунчер сверяет SHA-1 по метаданным Mojang. Клиент и игровые ресурсы в репозиторий и IPA не входят. Используйте приобретённую копию игры. Локальный профиль не авторизует на серверах Microsoft.
 
 ## Что попробовать
 
@@ -20,7 +24,7 @@
 
 ## Сборка без локального Mac
 
-[Workflow ObsidianX IPA](.github/workflows/build-ipa.yml) запускается при пуше в `main`, при создании тега `v*` или вручную через **Actions → ObsidianX IPA → Run workflow**. Для ручного запуска нужны права записи в репозиторий.
+[Workflow ObsidianX IPA](.github/workflows/build-ipa.yml) запускается при пуше в `main` или `stage6`, при создании тега `v*` или вручную через **Actions → ObsidianX IPA → Run workflow**. Для ручного запуска нужны права записи в репозиторий.
 
 | Задание | Что проверяет | Артефакт |
 |---|---|---|
@@ -41,18 +45,19 @@ $expected = (Get-Content ./ObsidianX-unsigned.ipa.sha256 -Raw).Split(' ')[0]
 | Язык | Где используется |
 |---|---|
 | Swift | [Интерфейс](App/Features/), [сервисы](App/Core/), [управление](App/Controls/), [Live Activity](LiveActivity/), тесты |
-| Objective-C | [Запуск OpenJDK](Native/JVM/JavaLauncher.m), [поверхность EGL и Metal](Native/Renderer/MetalSurface.m), [мост в Swift](Native/Bridges/ObsidianX-Bridging-Header.h) |
+| Objective-C | [GLFW/JNI](Native/GLFW/GLFW.m), [запуск OpenJDK](Native/JVM/JavaLauncher.m), [поверхность EGL и Metal](Native/Renderer/MetalSurface.m), [мост в Swift](Native/Bridges/ObsidianX-Bridging-Header.h) |
+| Python | [Проверка и сборка iOS-стека LWJGL](Native/prepare_stack.py) |
 | Java | [Диагностический класс ObsidianProbe](Native/JVM/ObsidianProbe.java) |
 
 [Статистика GitHub в байтах](https://api.github.com/repos/cocococecece0-stack/ObsidianX/languages) отражает файлы репозитория. Исходники MobileGlues на C++ загружаются в CI. OpenJDK, ANGLE и GL4ES также поставляются отдельно, поэтому их объём не входит в эти доли.
 
 [XcodeGen](project.yml) создаёт три таргета — приложение `ObsidianX`, расширение `ObsidianLive` и UI-тесты `ObsidianUITests`. Минимальная версия iOS — 17.0. В IPA входит только OpenJDK 21. Архивы Java 8 и 17 загружаются по запросу с проверкой SHA-256. Установка этих JVM из кэша ещё не реализована.
 
-## Что изменилось в 0.5.1
+## Что изменилось в 0.6.0
 
-- В графическом мосте тип `Handle` переименован в `OXEGLHandle`, чтобы устранить конфликт с `MacTypes.h` из Apple SDK.
-- Задания симулятора и упаковки используют разные пулы macOS. Целевая архитектура iPhone остаётся ARM64.
-- Клиент Modrinth получает номер версии из приложения.
+- [Загрузчик](App/Core/Versions/MinecraftDownloader.swift) обрабатывает правила Mojang, проверяет локальные файлы и сообщает о прогрессе в Live Activity.
+- [Аргументы](App/Core/Versions/MinecraftArguments.swift) и [игровая сессия](App/Controls/GameSession.swift) связывают профиль, classpath, JVM и Crash Doctor.
+- [Список SHA-256](Native/stack.lock.json) фиксирует файлы Amethyst. Адаптер GLFW собирается в CI.
 
 ## Зависимости и отчёты об ошибках
 

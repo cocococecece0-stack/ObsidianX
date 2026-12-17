@@ -5,7 +5,7 @@ struct CrashCard: View {
     @EnvironmentObject private var model: LauncherModel
     @EnvironmentObject private var thermal: ThermalGuardService
     @EnvironmentObject private var jit: JITManager
-    @AppStorage("renderer") private var renderer = "ANGLE-Metal"
+    @AppStorage("renderer") private var renderer = "MobileGLUES"
     @State private var finding: CrashDoctor.Finding?
     @State private var note: String?
     @State private var repairing = false

@@ -132,7 +132,7 @@ extension LauncherModel {
         busy = "\(title) · \(done)/\(total)"
         let part = Double(done) / Double(max(total, 1))
         let value = title == "Ресурсы" ? 0.25 + part * 0.75 : part * 0.25
-        let refresh = value - (fraction ?? 0) >= 0.04 || done == total || done == 0
+        let refresh = Int(value * 25) > Int((fraction ?? 0) * 25) || done == total || done == 0
         fraction = value
         if refresh { await updateStatus() }
     }

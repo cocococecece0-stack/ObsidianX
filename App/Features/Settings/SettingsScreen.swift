@@ -5,7 +5,7 @@ struct SettingsScreen: View {
     @EnvironmentObject private var model: LauncherModel
     @EnvironmentObject private var thermal: ThermalGuardService
     @EnvironmentObject private var jit: JITManager
-    @AppStorage("renderer") private var renderer = "ANGLE-Metal"
+    @AppStorage("renderer") private var renderer = "MobileGLUES"
     @State private var device = DeviceProfiler.current()
     @State private var statuses: [JavaMajor: String] = [:]
     @State private var major: JavaMajor?

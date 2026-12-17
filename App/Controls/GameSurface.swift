@@ -192,7 +192,7 @@ struct GameSurface: View {
     @State private var previous = CGSize.zero
     @EnvironmentObject private var thermal: ThermalGuardService
     @Environment(\.scenePhase) private var phase
-    @AppStorage("renderer") private var renderer = "ANGLE-Metal"
+    @AppStorage("renderer") private var renderer = "MobileGLUES"
     @AppStorage("miniHUD") private var hud = true
     @AppStorage("hudLayout") private var stored = ""
     @StateObject private var input = GameInput()
