@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #import "OXSettings.h"
+#import "OXDiagnostic.h"
 #import "OXTheme.h"
 #import "LauncherPreferences.h"
 #import "LauncherPreferencesViewController.h"
@@ -29,6 +30,7 @@
     self.pages = @[
         @[@"Игра",@"cube.fill",@[
             @[@"profile",@"Локальный игрок"],@[@"ox.cacheOnly",@"Только из кэша"],@[@"ox.wifi",@"Загружать по Wi-Fi"],
+            @[@"diagnostics",@"Поделиться диагностикой"],
             @[@"ox.hud",@"Плашка FPS и нагрева"],@[@"ox.opacity",@"Фон плашки",@[@35,@55,@75,@95]],
             @[@"ox.cpu",@"Загрузка CPU на плашке"],@[@"ox.trace",@"Записывать замеры в CSV"],@[@"resetHUD",@"Сбросить положение плашки"],@[@"advanced",@"Дополнительно"]]],
         @[@"Графика",@"speedometer",@[
@@ -51,7 +53,7 @@
             @[@"ox.compact",@"Узкая обложка"],@[@"!ox.hideStats",@"Память и нагрев на главной"]]],
         @[@"О проекте",@"info.circle.fill",@[
             @[@"author",@"vadimkapipirka"],@[@"repo",@"Код и предложения"],
-            @[@"info",@"ObsidianX  1.0"],@[@"license",@"Игровая основа и лицензия"]]]
+            @[@"info",@"ObsidianX  1.0  ·  101"],@[@"license",@"Игровая основа и лицензия"]]]
     ];
     self.rail = [UIStackView new];
     self.rail.axis = UILayoutConstraintAxisVertical;
@@ -131,6 +133,7 @@
     if ([key isEqual:@"license"]) return @"Amethyst iOS · GPLv3";
     if ([key isEqual:@"info"]) return @"ARM64   /   Java 8 · 17 · 21 · 25";
     if ([key isEqual:@"author"]) return @"Автор   /   Telegram";
+    if ([key isEqual:@"diagnostics"]) return @"Ошибки и последние 120 замеров. Перед отправкой откроется просмотр.";
     if ([key isEqual:@"repo"]) return @"GitHub";
     if ([key isEqual:@"accent"]) return (@[@"Аметист / кармин",@"Кармин",@"Мята",@"Янтарь"])[MIN(3,MAX(0,OXInt(@"ox.accent",0)))];
     if ([key isEqual:@"!ox.legacyWait"]) return @"Даёт процессору отдыхать между событиями. Сравните плавность после перезапуска игры.";
@@ -165,6 +168,10 @@
     cell.detailTextLabel.text = [self detail:key];
     cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(15,16,15,12);
     cell.tintColor = OXAccent();
+    if ([key isEqual:@"diagnostics"]) {
+        cell.imageView.image = [UIImage systemImageNamed:@"square.and.arrow.up"];
+        cell.accessibilityIdentifier = @"ox.diagnostics";
+    }
     if ([key isEqual:@"author"]) {
         cell.imageView.image = [UIImage systemImageNamed:@"paperplane.circle.fill"];
         cell.imageView.tintColor = OXRGB(0x47bbff);
@@ -198,6 +205,7 @@
     NSArray *row = self.pages[self.page][2][ip.row];
     NSString *key = row[0];
     if ([key containsString:@"."] && row.count==2) return;
+    if ([key isEqual:@"diagnostics"]) { OXShareDiagnostics(self,table); return; }
     if ([key isEqual:@"profile"]) { OXChoose(self); return; }
     if ([key isEqual:@"advanced"]) { OXPush(self,[LauncherPreferencesViewController new]); return; }
     if ([key isEqual:@"edit"]) { [(LauncherNavigationController *)self.navigationController enterCustomControls]; return; }

@@ -1,6 +1,6 @@
 // Run on the macOS builder with the actual bundled compatibility artifacts.
 #import "OXLocal.h"
-#import "OXPolicy.h"
+#import "OXDiagnostic.h"
 #define CHECK(value) do { if (!(value)) { NSLog(@"Failed at line %d", __LINE__); return 1; } } while(0)
 
 int main(int argc, char **argv) {
@@ -13,6 +13,29 @@ int main(int argc, char **argv) {
         CHECK([fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil]);
         NSString *game = [tmp stringByAppendingPathComponent:@"minecraft"];
         CHECK([fm createSymbolicLinkAtPath:game withDestinationPath:dir error:nil]);
+        CHECK(!OXNeedsInputTicks(NO,0) && OXNeedsInputTicks(YES,0) && OXNeedsInputTicks(NO,1));
+        CHECK([OXVersionLabel(@"fabric-loader-0.16.9-1.20.1") isEqual:@"Fabric 1.20.1"]);
+        CHECK([OXVersionLabel(@"Nick.Secret") isEqual:@"custom"]);
+        NSString *private = @"[CHAT] Nick at 192.0.2.5\n--accessToken Secret --uuid 123\njava.lang.OutOfMemoryError: Java heap space\n\tat net.minecraft.Main.start(Main.java:70)\n/Users/Nick/world";
+        NSString *safe = OXSignals(private);
+        CHECK([safe containsString:@"OutOfMemoryError"] && [safe containsString:@"Main.java:70"]);
+        for (NSString *word in @[@"Nick",@"Secret",@"192.0.2",@"123",@"CHAT",@"/Users/"]) CHECK(![safe containsString:word]);
+        NSMutableArray *rows = [NSMutableArray array];
+        for (int i=0;i<250;i++) OXAppendSample(rows,@(i).stringValue);
+        CHECK(rows.count==120 && [rows.firstObject isEqual:@"130"] && [rows.lastObject isEqual:@"249"]);
+        NSString *crashes = [dir stringByAppendingPathComponent:@"crash-reports"];
+        CHECK([fm createDirectoryAtPath:crashes withIntermediateDirectories:YES attributes:nil error:nil]);
+        NSString *log = [crashes stringByAppendingPathComponent:@"one.txt"];
+        NSString *pad = [@"X" stringByPaddingToLength:160000 withString:@"X" startingAtIndex:0];
+        CHECK([[pad stringByAppendingString:private] writeToFile:log atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+        CHECK([OXRecentCrash(dir,NSDate.distantPast) isEqual:log.stringByResolvingSymlinksInPath]);
+        CHECK(!OXRecentCrash(dir,NSDate.distantFuture));
+        CHECK(![OXLogPart(dir,log,YES) containsString:@"Secret"]);
+        CHECK([OXLogPart(dir,log,NO) hasSuffix:private]);
+        CHECK(!OXLogPart(crashes,[tmp stringByAppendingPathComponent:@"outside"],NO));
+        CHECK(!OXLogPart(crashes,dir,NO));
+        CHECK([fm removeItemAtPath:crashes error:nil]);
+        NSLog(@"PASS share privacy, crash window, bounded history and input demand");
         CHECK(OXJavaForVersion(@"1.17.1")==17 && OXJavaForVersion(@"1.20.1")==17);
         CHECK(OXJavaForVersion(@"1.16.5")==8 && OXJavaForVersion(@"1.20.5")==21 && OXJavaForVersion(@"26.1")==25);
         NSString *jroot = [bundle stringByAppendingPathComponent:@"java_runtimes"];

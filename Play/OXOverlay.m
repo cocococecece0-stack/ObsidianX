@@ -3,7 +3,8 @@
 #import <QuartzCore/QuartzCore.h>
 #import <stdatomic.h>
 #import <sys/resource.h>
-#import "OXPolicy.h"
+#import "OXDiagnostic.h"
+extern double OXReadWaitMS(unsigned *calls);
 
 static atomic_uint swaps;
 static double OXCPU(void) {
@@ -58,8 +59,13 @@ void OXDidSwap(void) { atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed);
     double work = self.lastSample && elapsed > 0 ? MAX(0,100*(cpu-self.lastCPU)/elapsed) : 0;
     self.lastCPU = cpu;
     unsigned int count = atomic_exchange(&swaps,0);
-    if (self.trace && self.lastSample && elapsed > 0) {
-        NSString *line = [NSString stringWithFormat:@"%.1f,%.1f,%.1f,%ld,%d\n", now-self.began, count/elapsed,work,(long)t,info.lowPowerModeEnabled];
+    unsigned waits = 0;
+    double waitMS = OXReadWaitMS(&waits);
+    if (self.lastSample && elapsed > 0) {
+        NSString *line = [NSString stringWithFormat:@"%.1f,%.1f,%.1f,%ld,%d,%u,%.2f,%d\n",
+                          now-self.began,count/elapsed,work,(long)t,info.lowPowerModeEnabled,waits,waitMS,self.warned];
+        OXSample(line, t != self.heat || self.warned);
+        self.heat = t;
         [self.trace writeData:[line dataUsingEncoding:NSUTF8StringEncoding] error:nil];
     }
     self.lastSample = now;
@@ -70,6 +76,7 @@ void OXDidSwap(void) { atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed);
     if (OXInt(@"ox.cpu",0) && t<3 && !self.warned)
         self.badge.text = [self.badge.text stringByAppendingFormat:@"  •  CPU %.0f%%",work];
     self.badge.textColor = t >= 2 || self.warned ? [UIColor colorWithRed:1 green:.4 blue:.47 alpha:1] : UIColor.whiteColor;
+    self.warned = NO;
 }
 - (void)memory:(NSNotification *)note { self.warned = YES; [self poll]; }
 - (void)didMoveToWindow {
@@ -82,7 +89,10 @@ void OXDidSwap(void) { atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed);
     if (OXInt(@"ox.trace",0)) {
         NSString *folder = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES).firstObject;
         NSString *path = [folder stringByAppendingPathComponent:[NSString stringWithFormat:@"ObsidianX-%.0f.csv",NSDate.date.timeIntervalSince1970]];
-        if ([@"seconds,fps,cpu_percent,thermal,low_power\n" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil]) self.trace = [NSFileHandle fileHandleForWritingAtPath:path];
+        if ([OXSampleHeader() writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil]) {
+            self.trace = [NSFileHandle fileHandleForWritingAtPath:path];
+            [self.trace seekToEndOfFile];
+        }
     }
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(memory:) name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
     [self poll];

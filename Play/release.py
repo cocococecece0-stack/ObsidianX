@@ -4,7 +4,7 @@ import shutil
 
 def integrate(edit):
     native = Path("Natives")
-    for name in ("OXPolicy.h", "OXOverlay.m", "OXTheme.h", "OXCatalog.m", "OXCatalog.h"):
+    for name in ("OXDiagnostic.h", "OXDiagnostic.m", "OXPolicy.h", "OXOverlay.m", "OXTheme.h", "OXCatalog.m", "OXCatalog.h"):
         shutil.copyfile(Path(__file__).with_name(name), native / name)
 
     def change(file, a, b):
@@ -15,7 +15,7 @@ def integrate(edit):
         i = text.index(start)
         change(file, text[i:text.index(end, i)], body)
 
-    change("CMakeLists.txt", "  OXSettings.m", "  OXSettings.m\n  OXOverlay.m\n  OXCatalog.m")
+    change("CMakeLists.txt", "  OXSettings.m", "  OXSettings.m\n  OXOverlay.m\n  OXDiagnostic.m\n  OXCatalog.m")
     change("LauncherSplitViewController.m", "self.delegate = self;", """self.delegate = self;
     self.presentsWithGesture = NO;
     self.displayModeButtonVisibility = UISplitViewControllerDisplayModeButtonVisibilityNever;
@@ -160,3 +160,5 @@ void pojavRewindEvents() {
     margv[++margc] = "-Xms128M";''')
     change("LauncherProfilesViewController.m", '@"lastVersionId": @"latest-release"', '@"lastVersionId": @"1.20.5"')
     change("LauncherProfilesViewController.m", 'self.title = localize(@"Profiles", nil);','self.title = @"Инстансы и загрузчики";')
+    from performance import integrate_perf
+    integrate_perf(change, replace)

@@ -1,5 +1,6 @@
 // Simulator-only host. Exercise production screens and profile files without a JVM or a signing identity.
 #import "LauncherNewsViewController.m"
+#import "OXDiagnostic.h"
 #import "authenticator/BaseAuthenticator.m"
 #import "authenticator/LocalAuthenticator.m"
 #import "LauncherPreferencesViewController.h"
@@ -117,7 +118,28 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 [self capture:@"Compact.png"];
                 REQUIRE(CGRectEqualToRect(home.glow.frame,home.play.bounds));
                 REQUIRE(CGRectEqualToRect(home.shade.frame,home.hero.bounds));
-                [@"ok" writeToFile:[output() stringByAppendingPathComponent:@"done"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+                [home.optionsButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+                OXSettings *diag = (id)nav.topViewController;
+                [diag.view layoutIfNeeded];
+                NSIndexPath *row = [NSIndexPath indexPathForRow:3 inSection:0];
+                [diag.table scrollToRowAtIndexPath:row atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+                [diag.table layoutIfNeeded];
+                REQUIRE([[diag.table cellForRowAtIndexPath:row].accessibilityIdentifier isEqual:@"ox.diagnostics"]);
+                NSString *raw = @"java.lang.NoClassDefFoundError: PrivateName --accessToken Secret";
+                REQUIRE([raw writeToFile:[output() stringByAppendingPathComponent:@"latestlog.old.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+                OXRecordLaunch(output(),@"1.20.5",@"java-21-openjdk",1024,1920,1080);
+                OXSample(@"1,60,120,1,0,40,150.0,0\n",YES);
+                [diag.table.delegate tableView:diag.table didSelectRowAtIndexPath:row];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{
+                    UINavigationController *modal = (id)(diag.presentedViewController ?: nav.presentedViewController);
+                    REQUIRE([modal isKindOfClass:UINavigationController.class]);
+                    UITextView *report = (id)modal.topViewController.view;
+                    REQUIRE([report isKindOfClass:UITextView.class]);
+                    REQUIRE([report.text containsString:@"NoClassDefFoundError"] && [report.text containsString:@"150.0,0"]);
+                    REQUIRE(![report.text containsString:@"Secret"] && ![report.text containsString:@"PrivateName"]);
+                    [self capture:@"Diagnostics.png"];
+                    [@"ok" writeToFile:[output() stringByAppendingPathComponent:@"done"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+                });
             });
         });
     });

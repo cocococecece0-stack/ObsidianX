@@ -21,6 +21,9 @@ int main(void) {
         printf("WAIT_TEST %d wall=%.4f CPU=%.4f\n",run,elapsed[run],cpu[run]);
     }
     assert(elapsed[1] >= .59 && cpu[1] < cpu[0]);
+    unsigned calls = 0;
+    assert(OXConsumeWaitMS(&calls)>450 && calls>=120);
+    assert(OXConsumeWaitMS(&calls)==0 && calls==0);
     pthread_t producer;
     assert(!pthread_create(&producer,NULL,notify,NULL));
     OXWait(.05);
