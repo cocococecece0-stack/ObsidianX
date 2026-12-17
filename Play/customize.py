@@ -82,6 +82,8 @@ def customize(edit):
     }
 ''')
     account = "authenticator/LocalAuthenticator.m"
+    change("authenticator/BaseAuthenticator.h", "- (id)initWithInput:(NSString *)string;",
+           "- (id)initWithData:(NSMutableDictionary *)data;\n- (id)initWithInput:(NSString *)string;")
     change(account, '#import "BaseAuthenticator.h"', '''#import "BaseAuthenticator.h"
 #import <CommonCrypto/CommonDigest.h>
 static NSString *OXOfflineID(NSString *name) {
