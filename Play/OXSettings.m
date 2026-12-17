@@ -32,7 +32,7 @@
             @[@"ox.hud",@"Плашка FPS и нагрева"],@[@"ox.opacity",@"Фон плашки",@[@35,@55,@75,@95]],
             @[@"ox.cpu",@"Загрузка CPU на плашке"],@[@"ox.trace",@"Записывать замеры в CSV"],@[@"resetHUD",@"Сбросить положение плашки"],@[@"advanced",@"Дополнительно"]]],
         @[@"Графика",@"speedometer",@[
-            @[@"workers",@"Потоки Java"],@[@"video.resolution",@"Разрешение, %",@[@50,@65,@75,@85,@100,@125,@150]],
+            @[@"!ox.legacyWait",@"Ожидание событий GLFW"],@[@"workers",@"Потоки Java"],@[@"video.resolution",@"Разрешение, %",@[@50,@65,@75,@85,@100,@125,@150]],
             @[@"ox.light",@"Лёгкая графика (по выбору)"],
             @[@"ox.chunks",@"Дальность в чанках",@[@2,@3,@4,@5,@6,@8]],@[@"renderer",@"Рендерер"],
             @[@"video.silence_other_audio",@"Останавливать музыку"],@[@"video.performance_hud",@"Диагностика Metal"]]],
@@ -133,6 +133,7 @@
     if ([key isEqual:@"author"]) return @"Автор   /   Telegram";
     if ([key isEqual:@"repo"]) return @"GitHub";
     if ([key isEqual:@"accent"]) return (@[@"Аметист / кармин",@"Кармин",@"Мята",@"Янтарь"])[MIN(3,MAX(0,OXInt(@"ox.accent",0)))];
+    if ([key isEqual:@"!ox.legacyWait"]) return @"Даёт процессору отдыхать между событиями. Сравните плавность после перезапуска игры.";
     if ([key isEqual:@"ox.cpu"]) return @"100 % соответствует одному ядру.";
     if ([key isEqual:@"ox.trace"]) return @"Один замер в секунду в папке приложения. Включите перед запуском.";
     if ([key isEqual:@"workers"]) {

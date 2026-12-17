@@ -95,12 +95,14 @@ def integrate(edit):
     replace(glfw, "    public static void glfwWaitEvents() {}", "    public static int glfwGetInputMode", '''
     private static native void oxWait(double seconds);
     private static native void oxWake();
+    private static final boolean oxIdle = !Boolean.getBoolean("obsidian.legacyWait");
 
     public static void glfwWaitEvents() {
         glfwWaitEventsTimeout(0.05);
     }
 
     public static void glfwWaitEventsTimeout(double timeout) {
+        if (!oxIdle) return;
         if (timeout > 0 && Double.isFinite(timeout)) oxWait(timeout);
         glfwPollEvents();
     }
@@ -149,6 +151,8 @@ void pojavRewindEvents() {
     src.write_bytes(body.replace(signal, signal + "\n    pthread_mutex_unlock(&oxQueue);\n    OXWake();").encode())
     change(bridge, '    if (!isUseStackQueueCall) {\n        GLFW_invoke_CursorPos', '    OXWake();\n    if (!isUseStackQueueCall) {\n        GLFW_invoke_CursorPos')
     change("JavaLauncher.m", '    margv[++margc] = "-Xms128M";', '''
+    if ([NSUserDefaults.standardUserDefaults boolForKey:@"ox.legacyWait"])
+        margv[++margc] = "-Dobsidian.legacyWait=true";
     NSInteger workers = [NSUserDefaults.standardUserDefaults integerForKey:@"ox.workers"];
     if (workers >= 2 && workers <= 4 && !launchJar) {
         margv[++margc] = [NSString stringWithFormat:@"-XX:ActiveProcessorCount=%ld", (long)workers].UTF8String;
