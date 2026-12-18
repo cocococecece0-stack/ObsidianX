@@ -28,6 +28,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '8'
+      - name: Build existing Live Activity target for Play
+        run: |
+          set -euo pipefail
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild -quiet -project ObsidianX.xcodeproj -target ObsidianLive -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 IPHONEOS_DEPLOYMENT_TARGET=16.2 \
+            PRODUCT_BUNDLE_IDENTIFIER=dev.obsidianx.play.live MARKETING_VERSION=1.1503 CURRENT_PROJECT_VERSION=1503 \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/Widget"
       - name: Prepare Amethyst and verified Java runtimes
         working-directory: engine
         run: |
@@ -58,15 +67,9 @@ jobs:
           export OX_SWIFT_LIB="$(dirname "$(xcrun -f swiftc)")/../lib/swift/iphoneos"
           xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios16.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -O -whole-module-optimization -emit-object ../SwiftUI16/*.swift ../LiveActivity/Shared/*.swift -o Natives/OXShell.o
           gmake payload PLATFORM=2 RELEASE=1 JOBS=3 BOOTJDK="$JAVA_HOME/bin" BRANCH=main
-      - name: Build existing Live Activity target for Play
+      - name: Embed Live Activity and alternative icons
         run: |
           set -euo pipefail
-          command -v xcodegen || brew install xcodegen
-          xcodegen generate
-          xcodebuild -quiet -project ObsidianX.xcodeproj -target ObsidianLive -configuration Release -sdk iphoneos \
-            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 IPHONEOS_DEPLOYMENT_TARGET=16.2 \
-            PRODUCT_BUNDLE_IDENTIFIER=dev.obsidianx.play.live MARKETING_VERSION=1.1503 CURRENT_PROJECT_VERSION=1503 \
-            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/Widget"
           app=engine/artifacts/Payload/ObsidianX.app
           mkdir -p "$app/PlugIns"
           ditto "$RUNNER_TEMP/Widget/ObsidianLive.appex" "$app/PlugIns/ObsidianLive.appex"

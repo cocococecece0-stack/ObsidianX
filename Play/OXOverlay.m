@@ -75,7 +75,7 @@ void OXDidSwap(void) {
 }
 - (void)copyQuick:(UITapGestureRecognizer *)tap {
     if (OXInt(@"ox.streamer",0)) return;
-    UIPasteboard.general.string=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.command"] ?: @"/help";
+    UIPasteboard.generalPasteboard.string=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.command"] ?: @"/help";
     NSString *previous=self.note.text;
     self.note.text=@"Скопировано";
     __weak typeof(self) owner=self;
