@@ -49,6 +49,14 @@ NSError *saveJSONToFile(NSDictionary *value, NSString *path) {
     [data writeToFile:path options:NSDataWritingAtomic error:&err];
     return err;
 }
+// Auto Layout rounds gradient edges to the nearest physical pixel.
+// The landscape dashboard uses fractional widths in points.
+static BOOL OXAligned(CGRect a, CGRect b) {
+    const CGFloat pixel = 1.0 / UIScreen.mainScreen.scale + .001;
+    return !CGRectIsEmpty(a) && !CGRectIsEmpty(b) &&
+        fabs(CGRectGetMinX(a)-CGRectGetMinX(b)) <= pixel && fabs(CGRectGetMaxX(a)-CGRectGetMaxX(b)) <= pixel &&
+        fabs(CGRectGetMinY(a)-CGRectGetMinY(b)) <= pixel && fabs(CGRectGetMaxY(a)-CGRectGetMaxY(b)) <= pixel;
+}
 @interface Smoke : UIResponder<UIApplicationDelegate>
 @property(nonatomic,strong) UIWindow *window;
 @end
@@ -94,8 +102,8 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         REQUIRE([home.version.currentTitle containsString:@"1.20.5"]);
         CGFloat wide = home.play.bounds.size.width;
         [self capture:@"Home.png"];
-        REQUIRE(CGRectEqualToRect(home.glow.frame,home.play.bounds));
-        REQUIRE(CGRectEqualToRect(home.shade.frame,home.hero.bounds));
+        REQUIRE(OXAligned(home.glow.frame,home.play.bounds));
+        REQUIRE(OXAligned(home.shade.frame,home.hero.bounds));
         [home.optionsButton sendActionsForControlEvents:UIControlEventTouchUpInside];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
             REQUIRE([nav.topViewController isKindOfClass:OXSettings.class]);
@@ -121,8 +129,8 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 REQUIRE(home.play.bounds.size.width < wide);
                 REQUIRE([home.caption.text containsString:@"КЭШ"]);
                 [self capture:@"Compact.png"];
-                REQUIRE(CGRectEqualToRect(home.glow.frame,home.play.bounds));
-                REQUIRE(CGRectEqualToRect(home.shade.frame,home.hero.bounds));
+                REQUIRE(OXAligned(home.glow.frame,home.play.bounds));
+                REQUIRE(OXAligned(home.shade.frame,home.hero.bounds));
                 [home.controls sendActionsForControlEvents:UIControlEventTouchUpInside];
                 OXStudio *studio=(id)nav.topViewController;
                 REQUIRE([studio isKindOfClass:OXStudio.class]);
