@@ -270,7 +270,8 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 - (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section {return self.items.count;}
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)ip {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-    cell.backgroundColor = OXPanel();
+    cell.backgroundColor = UIColor.clearColor;
+    OXPlate *plate=[OXPlate new]; plate.style=OXList; cell.backgroundView=plate;
     id obj = self.items[ip.row];
     BOOL local = [obj isKindOfClass:NSString.class];
     cell.textLabel.text = local ? obj : obj[@"title"];

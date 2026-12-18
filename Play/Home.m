@@ -137,7 +137,8 @@ void OXChoose(UIViewController *vc) {
 @property(nonatomic,strong) UILabel *build, *brand;
 @property(nonatomic,strong) UIButton *support;
 @property(nonatomic,strong) UIButton *mods, *controls;
-@property(nonatomic,strong) CAGradientLayer *glow, *shade;
+@property(nonatomic,strong) CAGradientLayer *shade;
+@property(nonatomic,strong) OXPlate *glow;
 @property(nonatomic,strong) UILabel *subtitle;
 @property(nonatomic,strong) UIButton *optionsButton;
 @end
@@ -212,11 +213,11 @@ static CAGradientLayer *OXBackground(UIView *host) {
     self.mark.clipsToBounds = YES;
     self.mark.layer.cornerRadius = 12;
     self.brand = [self label:@"ObsidianX" size:23 color:0xffffff];
-    self.brand.font = [UIFont systemFontOfSize:52 weight:UIFontWeightBlack];
+    self.brand.font = [UIFont systemFontOfSize:58 weight:UIFontWeightBlack];
     NSMutableAttributedString *wordmark=[[NSMutableAttributedString alloc] initWithString:@"ObsidianX" attributes:@{NSKernAttributeName:@(-2.4)}];
     [wordmark addAttribute:NSForegroundColorAttributeName value:OXRGB(0xff385d) range:NSMakeRange(8,1)];
     self.brand.attributedText=wordmark;
-    self.build = [self label:@"1.1410    /    PRE" size:11 color:0xffb1c7];
+    self.build = [self label:@"1.1411    /    PRE" size:11 color:0xffb1c7];
     self.build.font = [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightBold];
     self.caption = [self label:@"" size:12 color:0xd9baff];
     self.subtitle = [self label:@"" size:12 color:0xe5d7ef];
@@ -242,8 +243,8 @@ static CAGradientLayer *OXBackground(UIView *host) {
     self.support = [self row:@"Отчёт" icon:@"waveform.path.ecg" action:@selector(report)];
     for (UIButton *btn in @[self.controls,self.mods,self.support,self.optionsButton]) {
         btn.accessibilityLabel = btn.currentTitle;
-        [btn setTitle:nil forState:UIControlStateNormal];
-        btn.contentEdgeInsets=UIEdgeInsetsZero;
+        btn.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
+        btn.contentEdgeInsets=UIEdgeInsetsMake(0,8,0,10);
         btn.layer.cornerRadius=16;
         [btn setPreferredSymbolConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold] forImageInState:UIControlStateNormal];
     }
@@ -253,9 +254,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
     self.play.clipsToBounds = YES;
     self.play.tintColor = UIColor.whiteColor;
     self.play.titleLabel.font = [UIFont systemFontOfSize:21 weight:UIFontWeightBold];
-    self.glow = OXBackground(self.play);
-    self.glow.startPoint = CGPointMake(0,0.25);
-    self.glow.endPoint = CGPointMake(1,0.75);
+    self.glow = OXPaint(self.play,OXPrimary);
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(playerChanged:) name:@"OXPlayerChanged" object:nil];
 }
 - (void)viewDidLayoutSubviews {
@@ -278,12 +277,12 @@ static CAGradientLayer *OXBackground(UIView *host) {
     [self.navigationController setNavigationBarHidden:YES animated:animated];
     self.shade.colors = @[(id)[OXBase() colorWithAlphaComponent:.86].CGColor,
                          (id)[OXBase() colorWithAlphaComponent:.52].CGColor,(id)UIColor.clearColor.CGColor];
-    self.shade.locations = @[@0,@.38,@.75];
-    self.glow.colors = @[(id)OXRGB(0x8335ed).CGColor,(id)OXRGB(0xd62368).CGColor,(id)OXRGB(0xf01e42).CGColor];
-    if (OXInt(@"ox.accent",0)) self.glow.colors = @[(id)OXRGB(0x511c77).CGColor,(id)OXAccent().CGColor];
+    self.shade.locations = @[@0,@.36,@.74];
+    self.glow.style=OXPrimary;
+    OXPaint(self.version,OXPanelFace);
     self.version.tintColor = OXAccent();
     for (UIButton *button in @[self.player,self.controls,self.mods,self.support,self.optionsButton]) {
-        button.backgroundColor = [OXPanel() colorWithAlphaComponent:.86];
+        OXPaint(button,OXPanelFace);
         button.tintColor = OXAccent();
     }
     [self.view setNeedsLayout];

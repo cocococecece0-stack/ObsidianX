@@ -14,6 +14,9 @@ int main(int argc, char **argv) {
         for (int w=568;w<=1366;w+=25) for (int compact=0;compact<=1;compact++) {
             int h=w/2;
             OXScene scene=OXCompose(w,h,compact);
+            CHECK(scene.nodes[OXPlay].y+scene.nodes[OXPlay].h<scene.nodes[OXControlsNav].y);
+            CHECK(scene.nodes[OXVersion].x+scene.nodes[OXVersion].w<scene.nodes[OXPlay].x);
+            CHECK(scene.nodes[OXStats].x>scene.nodes[OXBuild].x+scene.nodes[OXBuild].w);
             for (int i=0;i<OXNodeCount;i++) {
                 OXRect r=scene.nodes[i];
                 CHECK(r.x>=0 && r.y>=0 && r.x+r.w<=w && r.y+r.h<=h);

@@ -84,15 +84,31 @@ void OXDidSwap(void) {
         [self.trace writeData:[line dataUsingEncoding:NSUTF8StringEncoding] error:nil];
     }
     self.lastSample = now;
-    NSString *rate = count && elapsed > .25 ? [NSString stringWithFormat:@"%.0f",count/elapsed] : @"–";
     self.badge.hidden = !OXInt(@"ox.hud",1) && t < 2 && !self.warned;
-    self.badge.text = t == 3 ? @"Перегрев • сделайте паузу" :
-        [NSString stringWithFormat:@"%@ FPS  •  %@",rate,self.warned ? @"Мало ОЗУ" : OXHeat(t)];
-    if (OXInt(@"ox.cpu",0) && t<3 && !self.warned)
-        self.badge.text = [self.badge.text stringByAppendingFormat:@"  •  CPU %.0f%%",work];
-    if (OXInt(@"ox.jank",0) && t<3 && !self.warned)
-        self.badge.text = [self.badge.text stringByAppendingFormat:@"  •  %u мс",maximum];
-    self.badge.textColor = t >= 2 || self.warned ? [UIColor colorWithRed:1 green:.4 blue:.47 alpha:1] : UIColor.whiteColor;
+    if (!self.badge.hidden) {
+        BOOL expanded = OXInt(@"ox.fullHUD",0);
+        BOOL showCPU = OXInt(@"ox.cpu",0), showPeak=OXInt(@"ox.jank",0);
+        NSString *rate = count && elapsed > .25 ? [NSString stringWithFormat:@"%.0f",count/elapsed] : @"–";
+        NSString *text = [NSString stringWithFormat:@"● %@ FPS",rate];
+        if (expanded || t >= 2) text=[text stringByAppendingFormat:@" · %@",OXHeat(t)];
+        if (showCPU) text=[text stringByAppendingFormat:@" · CPU %.0f%%",work];
+        if (showPeak) text=[text stringByAppendingFormat:@" · %u мс",maximum];
+        if (self.warned) text=@"Мало ОЗУ";
+        if (t==3) text=@"Перегрев · Пауза";
+        NSInteger level=self.warned?3:MIN(3,MAX(0,t));
+        if (![self.badge.text isEqualToString:text] || self.badge.tag!=level+1) {
+            self.badge.tag=level+1;
+            self.badge.text=text;
+            self.badge.accessibilityLabel=[NSString stringWithFormat:@"%@, %@",text,OXHeat(t)];
+            UIColor *signal=(@[[UIColor colorWithRed:.42 green:1 blue:.81 alpha:1],UIColor.systemYellowColor,UIColor.systemOrangeColor,UIColor.systemRedColor])[level];
+            self.badge.layer.borderColor=signal.CGColor;
+            self.badge.textColor=level>=2?UIColor.whiteColor:signal;
+            CGFloat width=MAX(68,ceil([text sizeWithAttributes:@{NSFontAttributeName:self.badge.font}].width)+18);
+            CGFloat height=expanded?28:22;
+            self.badge.bounds=CGRectMake(0,0,MIN(width,MAX(68,self.bounds.size.width-100)),height);
+            self.badge.center=[self bounded:self.badge.center];
+        }
+    }
     self.warned = NO;
 }
 - (void)resume:(NSNotification *)note {
@@ -119,6 +135,7 @@ void OXDidSwap(void) {
     [self resume:nil];
     __weak OXMeter *weak = self;
     self.timer = [NSTimer timerWithTimeInterval:1 repeats:YES block:^(NSTimer *timer){ [weak poll]; }];
+    self.timer.tolerance=.08;
     [[NSRunLoop mainRunLoop] addTimer:self.timer forMode:NSRunLoopCommonModes];
 }
 - (void)dealloc { [_timer invalidate]; }
@@ -127,13 +144,13 @@ void OXDidSwap(void) {
 void OXAttachMeter(UIView *host) {
     OXMeter *meter = [[OXMeter alloc] initWithFrame:host.bounds];
     meter.autoresizingMask = UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    UILabel *badge = [[UILabel alloc] initWithFrame:CGRectMake(0,0,OXInt(@"ox.jank",0)?290:(OXInt(@"ox.cpu",0)?240:156),34)];
+    UILabel *badge = [[UILabel alloc] initWithFrame:CGRectMake(0,0,68,22)];
     badge.backgroundColor = [UIColor colorWithRed:.055 green:.035 blue:.1 alpha:OXInt(@"ox.opacity",75)/100.0];
-    badge.layer.cornerRadius = 13;
+    badge.layer.cornerRadius = 8;
     badge.layer.borderColor = [UIColor colorWithRed:.73 green:.4 blue:1 alpha:.45].CGColor;
     badge.layer.borderWidth = 1;
     badge.clipsToBounds = YES;
-    badge.font = [UIFont monospacedDigitSystemFontOfSize:13 weight:UIFontWeightSemibold];
+    badge.font = [UIFont monospacedDigitSystemFontOfSize:(OXInt(@"ox.fullHUD",0)?13:11) weight:UIFontWeightSemibold];
     badge.adjustsFontSizeToFitWidth = YES;
     badge.textAlignment = NSTextAlignmentCenter;
     badge.userInteractionEnabled = YES;

@@ -63,7 +63,7 @@ jobs:
           app=Payload/ObsidianX.app
           jre="$app/java_runtimes/java-21-openjdk"
           plutil -lint "$app/Info.plist"
-          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 1410
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 1411
           test -s "$app/Frameworks/libObsidianXAccountJNI.dylib"
           cmp "$app/OXEclipse.png" ../../Play/Eclipse.png
           cmp "$app/OXMark.png" ../../Play/Mark.png
@@ -71,7 +71,7 @@ jobs:
           cmp "$app/OXMountains.png" ../../Play/Landscape.png
           "$RUNNER_TEMP/ox-tests" "$PWD/$app"
           test -s "$app/Assets.car"
-          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 1.1410
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 1.1411
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = dev.obsidianx.play
           grep -Fx 'JAVA_VERSION="21.0.8"' "$jre/release"
           for f in "$app/ObsidianX" "$jre/lib/libjli.dylib" "$jre/lib/server/libjvm.dylib" "$app"/Frameworks/{liblwjgl,libopenal,libmobileglues}.dylib; do

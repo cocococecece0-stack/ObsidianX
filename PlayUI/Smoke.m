@@ -1,5 +1,7 @@
 // Simulator-only host. Exercise production screens and profile files without a JVM or a signing identity.
 #import "LauncherNewsViewController.m"
+#import "OXOverlay.m"
+double OXReadWaitMS(unsigned *calls) { *calls=0; return 0; }
 #import "OXDiagnostic.h"
 #import "authenticator/BaseAuthenticator.m"
 #import "authenticator/LocalAuthenticator.m"
@@ -102,6 +104,17 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         REQUIRE([home.version.currentTitle containsString:@"1.20.5"]);
         CGFloat wide = home.play.bounds.size.width;
         [self capture:@"Home.png"];
+        REQUIRE(home.hero.image != nil);
+        REQUIRE(CGRectGetMinY(home.controls.frame)>CGRectGetMaxY(home.play.frame));
+        REQUIRE(!CGRectIntersectsRect(home.version.frame,home.play.frame));
+        OXAttachMeter(home.view);
+        OXMeter *meter=(OXMeter *)home.view.subviews.lastObject;
+        [meter layoutIfNeeded];
+        REQUIRE(meter.badge.bounds.size.height==22);
+        if (NSProcessInfo.processInfo.thermalState<2) REQUIRE(meter.badge.bounds.size.width<=72);
+        REQUIRE([meter hitTest:CGPointMake(2,2) withEvent:nil]==nil);
+        [self capture:@"Meter.png"];
+        [meter removeFromSuperview];
         REQUIRE(OXAligned(home.glow.frame,home.play.bounds));
         REQUIRE(OXAligned(home.shade.frame,home.hero.bounds));
         [home.optionsButton sendActionsForControlEvents:UIControlEventTouchUpInside];

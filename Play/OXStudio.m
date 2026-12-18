@@ -67,9 +67,9 @@ static NSDictionary *OXControls(NSArray *pads) {
 - (UIButton *)tool:(NSString *)label at:(CGFloat)y action:(SEL)sel {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     button.frame = CGRectMake(0,y,204,40);
-    button.backgroundColor = OXPanel();
+    OXPaint(button,OXPanelFace);
     button.tintColor = UIColor.whiteColor;
-    button.layer.cornerRadius = 12;
+    button.layer.cornerRadius = 0;
     [button setTitle:label forState:0];
     [button addTarget:self action:sel forControlEvents:UIControlEventTouchUpInside];
     [self.inspector addSubview:button];

@@ -32,7 +32,7 @@
         @[@"Игра",@"cube.fill",@[
             @[@"profile",@"Локальный игрок"],@[@"ox.cacheOnly",@"Только из кэша"],@[@"ox.wifi",@"Загружать по Wi-Fi"],
             @[@"diagnostics",@"Поделиться диагностикой"],
-            @[@"ox.hud",@"Плашка FPS и нагрева"],@[@"ox.opacity",@"Фон плашки",@[@35,@55,@75,@95]],
+            @[@"ox.hud",@"Плашка FPS и нагрева"],@[@"ox.fullHUD",@"Расширенная плашка"],@[@"ox.opacity",@"Фон плашки",@[@35,@55,@75,@95]],
             @[@"ox.jank",@"Пиковая задержка кадра"],@[@"ox.cpu",@"Загрузка CPU на плашке"],@[@"ox.trace",@"Записывать замеры в CSV"],@[@"resetHUD",@"Сбросить положение плашки"],@[@"advanced",@"Дополнительно"]]],
         @[@"Нагрузка",@"speedometer",@[
             @[@"workers",@"Параллелизм Java"],@[@"ox.background",@"Потоки чанков · 0 авто",@[@0,@1,@2,@3]],@[@"!ox.legacyWait",@"Ожидание событий GLFW"],@[@"!ox.noStats",@"Сканировать потоки CPU"],@[@"video.resolution",@"Разрешение, %",@[@50,@65,@75,@85,@100,@125,@150]],
@@ -54,7 +54,7 @@
             @[@"ox.compact",@"Компактный запуск"],@[@"ox.island",@"Острова"],@[@"ox.eclipse",@"Затмение"],@[@"!ox.hideStats",@"Память и нагрев на главной"]]],
         @[@"О проекте",@"info.circle.fill",@[
             @[@"author",@"vadimkapipirka"],@[@"repo",@"Код и предложения"],
-            @[@"info",@"ObsidianX  1.1410 pre"],@[@"license",@"Игровая основа и лицензия"]]]
+            @[@"info",@"ObsidianX  1.1411 pre"],@[@"license",@"Игровая основа и лицензия"]]]
     ];
     UIImageView *art = [[UIImageView alloc] initWithImage:OXLoadArt(OXCover(),768)];
     art.frame = self.view.bounds;
@@ -121,7 +121,7 @@
     for (UIButton *button in self.rail.arrangedSubviews) {
         BOOL on = button.tag == self.page;
         button.accessibilityTraits = UIAccessibilityTraitButton | (on ? UIAccessibilityTraitSelected : 0);
-        button.backgroundColor = on ? OXRGB(0xbd234d) : [OXBase() colorWithAlphaComponent:.65];
+        OXPaint(button,on ? OXSelected : OXPanelFace);
         button.tintColor = on ? UIColor.whiteColor : OXAccent();
         [button setTitleColor:on ? UIColor.whiteColor : OXRGB(0xdcd5ed) forState:UIControlStateNormal];
     }
@@ -162,7 +162,7 @@
     }
     if ([key isEqual:@"ox.light"]) return @"Простая графика, минимум частиц. Применяется при запуске.";
     if ([key isEqual:@"ox.cacheOnly"]) return @"Без загрузки файлов игры. Сначала установите выбранную версию.";
-    if ([key isEqual:@"ox.hud"]) return @"Перетащите во время игры. При перегреве появляется автоматически.";
+    if ([key isEqual:@"ox.hud"]) return @"Зелёный — норма, жёлтый — тепло, оранжевый — горячо, красный — предупреждение. Плашку можно двигать.";
     if ([key isEqual:@"advanced"]) return @"Системные параметры движка";
     return nil;
 }
@@ -171,9 +171,8 @@
     NSString *key = row[0];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     cell.backgroundColor = UIColor.clearColor;
-    UIView *bg = [UIView new];
-    bg.backgroundColor = [OXBase() colorWithAlphaComponent:.85]; bg.layer.cornerRadius = 8;
-    bg.layer.borderWidth = .5; bg.layer.borderColor = [UIColor.whiteColor colorWithAlphaComponent:.14].CGColor;
+    OXPlate *bg = [OXPlate new];
+    bg.style=OXList;
     cell.imageView.image = nil;
     cell.imageView.tintColor = OXAccent();
     UIView *container = [UIView new]; [container addSubview:bg];

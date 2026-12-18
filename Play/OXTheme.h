@@ -32,3 +32,9 @@ static inline void OXSet(NSString *key, NSInteger value) {
 static inline void OXPush(UIViewController *owner, UIViewController *child) {
     [owner.navigationController pushViewController:child animated:!UIAccessibilityIsReduceMotionEnabled()];
 }
+
+typedef NS_ENUM(NSInteger, OXFinish) { OXPanelFace, OXPrimary, OXSelected, OXList };
+@interface OXPlate : UIView
+@property(nonatomic) OXFinish style;
+@end
+OXPlate *OXPaint(UIView *host, OXFinish style);
