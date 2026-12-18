@@ -1,0 +1,80 @@
+name: Android runtime startup
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Android Play run ID
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: Android-ARM64-debug
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build }}
+      - name: Verify runtime bundle
+        run: |
+          mkdir shots
+          sha256sum -c ObsidianX-Android-0.3-arm64.apk.sha256
+          unzip -Z1 ObsidianX-Android-0.3-arm64.apk > listing.txt
+          for v in 8 17 21; do
+            grep -Fx "assets/runtimes/jre-$v/bin-arm64.tar.xz" listing.txt
+            grep -Fx "assets/runtimes/jre-$v/universal.tar.xz" listing.txt
+          done
+          grep -q '^assets/app_runtime/lwjgl/' listing.txt
+      - name: Create Google APIs device
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          timeout 240 sdkmanager "system-images;android-32;google_apis;x86_64" >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n ox -k 'system-images;android-32;google_apis;x86_64' --device pixel_5
+      - name: Boot device, launch game library and render screenshots
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          if [[ ! -f "$ANDROID_AVD_HOME/ox.ini" ]]; then
+            dir=$(find "$HOME" -name 'ox.ini' -print -quit)
+            test -n "$dir"
+            export ANDROID_AVD_HOME=$(dirname "$dir")
+          fi
+          emulator -list-avds
+          adb start-server
+          emulator -avd ox -no-metrics -no-snapshot-save -no-snapshot-load -no-skin -cores 2 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > /tmp/emulator.log 2>&1 &
+          trap 'tail -15 /tmp/emulator.log; timeout 10 adb logcat -d -s AndroidRuntime:E | tail -30 || true' EXIT
+          sleep 5
+          tail -15 /tmp/emulator.log
+          timeout 120 adb wait-for-device
+          for i in {1..120}; do
+            if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb shell getprop ro.product.cpu.abilist
+          timeout 160 adb install --no-streaming -r ObsidianX-Android-0.3-arm64.apk
+          pkg=dev.obsidianx.runtime.v2.debug
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell am start -W -n "$pkg/com.movtery.zalithlauncher.ui.activities.SplashActivity"
+          sleep 18
+          adb exec-out screencap -p > shots/Startup.png
+          adb shell dumpsys activity activities | grep -m1 'mResumedActivity' || true
+          adb shell pidof "$pkg"
+          adb shell uiautomator dump /sdcard/window.xml
+          adb exec-out cat /sdcard/window.xml > shots/window.xml
+          grep -q "$pkg" shots/window.xml
+          if adb logcat -d -s AndroidRuntime:E | grep 'FATAL EXCEPTION'; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Runtime-startup
+          path: shots/
