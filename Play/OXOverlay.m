@@ -40,7 +40,7 @@ void OXDidSwap(void) {
 }
 
 @interface OXMeter : UIView
-@property(nonatomic,strong) UILabel *badge;
+@property(nonatomic,strong) UILabel *badge, *note;
 @property(nonatomic,strong) NSTimer *timer;
 @property(nonatomic) NSInteger heat;
 @property(nonatomic) double lastSample, lastCPU, began;
@@ -58,6 +58,22 @@ void OXDidSwap(void) {
     CGFloat x = self.badge.bounds.size.width/2 + 6, y = self.badge.bounds.size.height/2 + 6;
     return CGPointMake(MAX(CGRectGetMinX(area)+x, MIN(CGRectGetMaxX(area)-x,p.x)),
                        MAX(CGRectGetMinY(area)+y, MIN(CGRectGetMaxY(area)-y,p.y)));
+}
+- (void)copyQuick:(UITapGestureRecognizer *)tap {
+    if (OXInt(@"ox.streamer",0)) return;
+    UIPasteboard.general.string=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.command"] ?: @"/help";
+    self.note.text=@"Скопировано";
+    __weak typeof(self) owner=self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
+        owner.note.text=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.note"] ?: @"Команда";
+    });
+}
+- (void)moveNote:(UIPanGestureRecognizer *)pan {
+    CGPoint delta=[pan translationInView:self];
+    CGRect area=UIEdgeInsetsInsetRect(self.bounds,self.safeAreaInsets);
+    self.note.center=CGPointMake(MAX(CGRectGetMinX(area)+76,MIN(CGRectGetMaxX(area)-76,self.note.center.x+delta.x)),
+        MAX(CGRectGetMinY(area)+18,MIN(CGRectGetMaxY(area)-18,self.note.center.y+delta.y)));
+    [pan setTranslation:CGPointZero inView:self];
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
@@ -171,5 +187,20 @@ void OXAttachMeter(UIView *host) {
     [badge addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:meter action:@selector(drag:)]];
     meter.badge = badge;
     [meter addSubview:badge];
+    if (OXInt(@"ox.floating",0) && !OXInt(@"ox.streamer",0)) {
+        UILabel *note=[[UILabel alloc] initWithFrame:CGRectMake(78,45,150,32)];
+        note.backgroundColor=badge.backgroundColor;
+        note.textColor=UIColor.whiteColor;
+        note.layer.cornerRadius=9; note.clipsToBounds=YES;
+        note.font=[UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightMedium];
+        note.textAlignment=NSTextAlignmentCenter;
+        NSString *text=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.note"];
+        note.text=text.length ? text : @"Команда";
+        note.userInteractionEnabled=YES;
+        [note addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:meter action:@selector(copyQuick:)]];
+        [note addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:meter action:@selector(moveNote:)]];
+        meter.note=note;
+        [meter addSubview:note];
+    }
     [host addSubview:meter];
 }

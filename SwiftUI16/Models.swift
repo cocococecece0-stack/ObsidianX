@@ -84,6 +84,7 @@ final class LauncherModel: ObservableObject {
     init(call: @escaping CoreCall) { self.call = call }
 
     func update(_ d: NSDictionary) {
+        if #available(iOS 16.2, *) { DownloadDisplay.shared.refresh(d) }
         if let text = d["status"] as? String, status != text { status = text }
         if let flag = d["busy"] as? Bool, busy != flag { busy = flag }
         if let flag = d["ready"] as? Bool, ready != flag { ready = flag }

@@ -24,7 +24,7 @@ def edit(file, before, after):
 info = Path("Natives/Info.plist")
 plist = plistlib.loads(info.read_bytes())
 plist.update(CFBundleDisplayName="ObsidianX", CFBundleIdentifier="dev.obsidianx.play",
-             CFBundleShortVersionString="1.1502", CFBundleVersion="1502", CFBundleName="ObsidianX", CFBundleExecutable="ObsidianX", UIRequiresFullScreen=True, MinimumOSVersion="16.0")
+             CFBundleShortVersionString="1.1503", CFBundleVersion="1503", CFBundleName="ObsidianX", CFBundleExecutable="ObsidianX", UIRequiresFullScreen=True, MinimumOSVersion="16.0", NSSupportsLiveActivities=True)
 plist["CFBundleURLTypes"][0].update(CFBundleURLName="dev.obsidianx.play", CFBundleURLSchemes=["obsidianxplay"])
 for key in ["UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations~ipad"]:
     plist[key] = ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]

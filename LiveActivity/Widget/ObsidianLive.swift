@@ -2,7 +2,58 @@ import SwiftUI
 import ActivityKit
 import WidgetKit
 
+import AppIntents
+
 @main
+struct ObsidianWidgets: WidgetBundle {
+    var body: some Widget {
+        LaunchWidget()
+        ObsidianLive()
+    }
+}
+
+@available(iOS 17.0, *)
+struct ToggleWidgetDetails: AppIntent {
+    static let title: LocalizedStringResource = "Сменить вид виджета ObsidianX"
+    func perform() async throws -> some IntentResult {
+        let prefs = UserDefaults.standard
+        prefs.set(!prefs.bool(forKey: "minimal"), forKey: "minimal")
+        WidgetCenter.shared.reloadTimelines(ofKind: "OXHome")
+        return .result()
+    }
+}
+
+struct LaunchEntry: TimelineEntry {
+    var date = Date()
+    var minimal = UserDefaults.standard.bool(forKey: "minimal")
+}
+
+struct LaunchProvider: TimelineProvider {
+    func placeholder(in context: Context) -> LaunchEntry { LaunchEntry() }
+    func getSnapshot(in context: Context, completion: @escaping (LaunchEntry) -> Void) { completion(LaunchEntry()) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<LaunchEntry>) -> Void) {
+        completion(Timeline(entries: [LaunchEntry()], policy: .never))
+    }
+}
+
+struct LaunchWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "OXHome", provider: LaunchProvider()) { entry in
+            let face = VStack(alignment: .leading, spacing: 9) {
+                Image(systemName: "cube.fill").font(.title).foregroundStyle(.purple)
+                Text("ObsidianX").bold()
+                if !entry.minimal { Text("Java Edition").font(.caption) }
+                if #available(iOS 17.0, *) {
+                    Button(intent: ToggleWidgetDetails()) { Image(systemName: "ellipsis") }
+                }
+            }.widgetURL(URL(string: "obsidianxplay://home"))
+            if #available(iOS 17.0, *) {
+                face.containerBackground(.background, for: .widget)
+            } else { face.padding() }
+        }.configurationDisplayName("ObsidianX").description("Открыть лаунчер").supportedFamilies([.systemSmall])
+    }
+}
+
 struct ObsidianLive: Widget {
     private let violet = Color(red: 0.78, green: 0.66, blue: 1)
 
