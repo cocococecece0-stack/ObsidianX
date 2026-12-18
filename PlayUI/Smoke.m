@@ -138,6 +138,25 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         NSDictionary *layout=OXReadPads(YES);
         REQUIRE(![home performAction:@"save" data:(@{@"name":initial,@"pads":layout[@"pads"]})][@"error"]);
         REQUIRE([home performAction:@"toggle" data:@{@"name":@"invalid"}][@"error"]);
+        NSDictionary *config=@{@"name":initial,@"args":@"-Dox.test=true",@"java":@"21",@"renderer":@"auto"};
+        REQUIRE(![home performAction:@"settings" data:config][@"error"]);
+        [PLProfiles updateCurrent];
+        REQUIRE([[PLProfiles resolveKeyForCurrentProfile:@"javaArgs"] isEqual:@"-Dox.test=true"]);
+        REQUIRE([[PLProfiles resolveKeyForCurrentProfile:@"javaVersion"] isEqual:@"21"]);
+        for (NSString *kind in @[@"mods",@"resourcepacks"]) {
+            NSString *file=[kind isEqual:@"mods"] ? @"check.jar" : @"check.zip";
+            NSString *dir=[output() stringByAppendingPathComponent:kind];
+            REQUIRE([NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil]);
+            NSString *path=[dir stringByAppendingPathComponent:file];
+            REQUIRE([@"test" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+            NSMutableDictionary *request=[@{@"file":file,@"name":initial,@"kind":kind,@"enabled":@NO} mutableCopy];
+            REQUIRE(![home performAction:@"toggle" data:request][@"error"]);
+            REQUIRE([NSFileManager.defaultManager fileExistsAtPath:[path stringByAppendingString:@".disabled"]]);
+            REQUIRE([OXManageFiles(request,NO)[@"files"][file] isEqual:@NO]);
+            request[@"enabled"]=@YES;
+            REQUIRE(![home performAction:@"toggle" data:request][@"error"]);
+            REQUIRE([NSFileManager.defaultManager fileExistsAtPath:path]);
+        }
         NSArray *pages=@[@"Instances & Versions",@"Controls & Layout",@"Settings",@"Play"];
         for (NSUInteger i=0;i<pages.count;i++) {
             [home.shell show:pages[i]];

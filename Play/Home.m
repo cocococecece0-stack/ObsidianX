@@ -185,6 +185,7 @@ extern NSString *OXCommitProfile(NSDictionary *item);
     NSInteger java=MAX(OXJavaForVersion(version),[PLProfiles.current.selectedProfile[@"javaVersion"] integerValue]);
     NSString *text=[NSString stringWithFormat:@"Java %ld · %@ · %@",(long)java,isJITEnabled(false)?@"JIT active":@"JIT required",
         OXInt(@"ox.cacheOnly",0)?@"КЭШ":OXHeat(NSProcessInfo.processInfo.thermalState)];
+    if (OXInt(@"ox.hideStats",0)) text=isJITEnabled(false) ? @"JIT active" : @"JIT required";
     if (!ready) text=@"Checking versions…";
     if (busy) text=[NSString stringWithFormat:@"Downloading %.0f%%",nav.progressViewMain.progress*100];
     return @{@"busy":@(busy),@"ready":@(ready),@"status":text};
@@ -205,6 +206,8 @@ extern NSString *OXCommitProfile(NSDictionary *item);
     if (scale==125 && speed==85 && press==450) preset=@"Large";
     NSMutableDictionary *d=[[self status] mutableCopy];
     [d addEntriesFromDictionary:@{@"names":[versions.allKeys sortedArrayUsingSelector:@selector(localizedStandardCompare:)],
+        @"compact":@(!!OXInt(@"ox.compact",0)),@"hideStats":@(!!OXInt(@"ox.hideStats",0)),
+        @"cover":[OXCover() isEqual:@"OXShard"] ? @"OXFortress" : OXCover(),
         @"versions":versions,@"selected":profiles.selectedProfileName ?: @"",
         @"user":BaseAuthenticator.current.authData[@"username"] ?: @"",
         @"hud":@(!!OXInt(@"ox.hud",1)),@"logs":@(getPrefBool(@"general.debug_logging")),
@@ -218,6 +221,12 @@ extern NSString *OXCommitProfile(NSDictionary *item);
 
 - (NSDictionary *)performAction:(NSString *)action data:(NSDictionary *)d {
     LauncherNavigationController *nav=(id)self.navigationController;
+    if ([action isEqual:@"art"]) {
+        NSString *asset=d[@"asset"];
+        if (![(@[@"OXShard",@"OXSunset",@"OXLandscape",@"OXMountains",@"OXEclipse",@"OXFortress"]) containsObject:asset]) return @{};
+        UIImage *image=OXLoadArt(asset,[d[@"small"] boolValue] ? 320 : 1080);
+        return image ? @{@"image":image} : @{};
+    }
     if ([action isEqual:@"launch"]) {
         if (![nav oxIsBusy] && ![nav oxReady]) return @{@"error":@"Please wait for the version list."};
         if (!BaseAuthenticator.current) OXChoose(self);

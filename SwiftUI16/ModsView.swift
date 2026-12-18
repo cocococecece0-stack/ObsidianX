@@ -54,6 +54,10 @@ struct ModsView: View {
                     Text("Resource Packs").tag(1)
                     Text("Worlds").tag(2)
                 }.pickerStyle(.segmented)
+                if tab == 1 {
+                    Text("Enable ZIP availability here, then select packs in Minecraft.")
+                        .font(.caption2).foregroundColor(p.secondary)
+                }
                 TextField("Search", text: $query).padding(8).tile(p)
                 ScrollView {
                     LazyVStack(spacing: 4) {

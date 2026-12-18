@@ -65,7 +65,7 @@ struct MainView: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
-            Image("OXShard").resizable().scaledToFill()
+            model.artwork("OXShard", small: true).resizable().scaledToFill()
                 .frame(width: 48, height: 42).clipped()
                 .mask(RoundedRectangle(cornerRadius: 12))
             Text("ObsidianX").font(.system(size: 19, weight: .bold))
@@ -137,7 +137,7 @@ struct MainView: View {
         .padding(10).frame(height: 142)
         .background {
             GeometryReader { geo in
-                Image("OXFortress").resizable().scaledToFill()
+                model.artwork(model.cover).resizable().scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height)
                     .overlay(LinearGradient(colors: [p.ink.opacity(0.05), p.ink.opacity(0.38), p.background],
                                             startPoint: .top, endPoint: .bottom))
@@ -152,7 +152,7 @@ struct MainView: View {
                 Text(model.status)
                     .font(.system(size: 10))
             }
-            .frame(maxWidth: .infinity).frame(height: 52)
+            .frame(maxWidth: .infinity).frame(height: model.compact ? 42 : 52)
             .background(p.action)
             .overlay(LinearGradient(colors: [p.text.opacity(0.16), p.ink.opacity(0.16)],
                                     startPoint: .top, endPoint: .bottom))
@@ -223,9 +223,9 @@ struct MainView: View {
     }
 
     private func article(_ asset: String, _ title: String) -> some View {
-        Button { model.route = asset == "OXSunset" ? .worlds : .theme } label: {
+        Button { route(asset == "OXSunset" ? .worlds : .theme) } label: {
             VStack(spacing: 0) {
-                Image(asset).resizable().scaledToFill().frame(width: 79, height: 41).clipped()
+                model.artwork(asset, small: true).resizable().scaledToFill().frame(width: 79, height: 41).clipped()
                 Text(title).font(.system(size: 9)).frame(width: 79, height: 22)
             }.tile(p)
         }
@@ -234,9 +234,11 @@ struct MainView: View {
     private var system: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("System & Customization").bold()
-            Text("RAM \(model.autoRAM ? "Auto" : "Manual") · \(model.ram) / \(model.ramLimit) MiB")
-                .font(.system(size: 10)).foregroundColor(p.secondary)
-            MemorySlider(value: model.memory, limit: model.ramLimit, p: p)
+            if !model.hideStats {
+                Text("RAM \(model.autoRAM ? "Auto" : "Manual") · \(model.ram) / \(model.ramLimit) MiB")
+                    .font(.system(size: 10)).foregroundColor(p.secondary)
+                MemorySlider(value: model.memory, limit: model.ramLimit, p: p)
+            }
             option("FPS Overlay", "speedometer", model.flag("hud", \.fpsOverlay))
             option("Console Logs", "terminal", model.flag("logs", \.consoleLogs))
         }.padding(9).tile(p)

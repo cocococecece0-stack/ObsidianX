@@ -67,7 +67,7 @@ struct ControlsEditorView: View {
             HStack(spacing: 14) {
                 GeometryReader { geo in
                     ZStack(alignment: .topLeading) {
-                        Image("OXSunset").resizable().scaledToFill()
+                        model.artwork("OXSunset").resizable().scaledToFill()
                             .frame(width: geo.size.width, height: geo.size.height).clipped()
                         ForEach(Array(pads.enumerated()), id: \.element.id) { index, pad in
                             key(index, pad, geo.size)

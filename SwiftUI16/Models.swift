@@ -49,6 +49,9 @@ final class LauncherModel: ObservableObject {
     @Published var instances = [GameInstance]()
     @Published var selectedID = ""
     @Published var username = ""
+    @Published var cover = "OXFortress"
+    @Published var compact = false
+    @Published var hideStats = false
     @Published var status = ""
     @Published var busy = false
     @Published var ready = false
@@ -62,6 +65,17 @@ final class LauncherModel: ObservableObject {
     @Published var arguments = ""
     @Published var renderer = ""
     @Published var renderers = [String:String]()
+    // Cache only downsampled artwork. UIKit evicts it under memory pressure.
+    private let images = NSCache<NSString, UIImage>()
+    func artwork(_ asset: String, small: Bool = false) -> Image {
+        let key = (asset + (small ? ".thumb" : ".banner")) as NSString
+        if let image = images.object(forKey: key) { return Image(uiImage: image) }
+        let result = call("art", ["asset": asset, "small": small])
+        guard let image = result["image"] as? UIImage else { return Image(systemName: "cube.fill") }
+        images.setObject(image, forKey: key)
+        return Image(uiImage: image)
+    }
+
     let call: CoreCall
     var current: GameInstance {
         instances.first { $0.id == selectedID } ?? GameInstance(name: "Choose version", version: "—")
@@ -74,6 +88,9 @@ final class LauncherModel: ObservableObject {
         if let flag = d["busy"] as? Bool, busy != flag { busy = flag }
         if let flag = d["ready"] as? Bool, ready != flag { ready = flag }
         guard let names = d["names"] as? [String], let versions = d["versions"] as? [String:String] else { return }
+        cover = d["cover"] as? String ?? "OXFortress"
+        compact = d["compact"] as? Bool ?? false
+        hideStats = d["hideStats"] as? Bool ?? false
         instances = names.map { GameInstance(name: $0, version: versions[$0] ?? "—") }
         selectedID = d["selected"] as? String ?? ""
         username = d["user"] as? String ?? ""
