@@ -1,5 +1,17 @@
 """Play patches for the pinned input, logging and JVM code."""
 def integrate_perf(change, replace):
+    edges = "SurfaceViewController+Navigation.m"
+    change(edges, '#import "SurfaceViewController.h"', '#import "SurfaceViewController.h"\n#import "OXPolicy.h"')
+    replace(edges, '- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {', '- (BOOL)prefersStatusBarHidden {', """
+- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
+    if (!self.menuView.hidden) return UIRectEdgeNone;
+    return OXInt(@"ox.guardSwipe",0) ? UIRectEdgeBottom | UIRectEdgeRight : UIRectEdgeNone;
+}
+- (BOOL)prefersHomeIndicatorAutoHidden {
+    return self.menuView.hidden && !OXInt(@"ox.guardSwipe",0);
+}
+
+""")
     surface = "SurfaceViewController.m"
     change(surface, '@property(nonatomic) id controllerConnectCallback, controllerDisconnectCallback;',
            '''@property(nonatomic) id controllerConnectCallback, controllerDisconnectCallback;

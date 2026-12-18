@@ -29,6 +29,11 @@ int main(void) {
     OXWait(.05);
     pthread_join(producer,NULL);
     assert(!atomic_load(&oxPending));
+    assert(!pthread_create(&producer,NULL,notify,NULL));
+    OXWait(.010);
+    pthread_join(producer,NULL);
+    // Scheduler preemption may deliver the event after the timeout.
+    OXWait(.0001);
     OXWake(); OXWake(); OXWait(.01);
     assert(!atomic_load(&oxPending));
 }

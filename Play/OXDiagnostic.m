@@ -71,7 +71,7 @@ static NSString *OXReport(void) {
     NSProcessInfo *info = NSProcessInfo.processInfo;
     NSOperatingSystemVersion os = info.operatingSystemVersion;
     NSMutableString *out = [NSMutableString stringWithFormat:
-        @"ObsidianX 1.1412 pre (1412) / diagnostics 4\n%s / iOS %ld.%ld.%ld / RAM %llu MiB\n",
+        @"ObsidianX 1.1413 pre (1413) / diagnostics 4\n%s / iOS %ld.%ld.%ld / RAM %llu MiB\n",
         u.machine,(long)os.majorVersion,(long)os.minorVersion,(long)os.patchVersion,info.physicalMemory>>20];
     NSString *home = OXHome();
     if (s) {

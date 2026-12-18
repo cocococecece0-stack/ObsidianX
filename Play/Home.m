@@ -217,7 +217,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
     NSMutableAttributedString *wordmark=[[NSMutableAttributedString alloc] initWithString:@"ObsidianX" attributes:@{NSKernAttributeName:@(-2.4)}];
     [wordmark addAttribute:NSForegroundColorAttributeName value:OXRGB(0xff385d) range:NSMakeRange(8,1)];
     self.brand.attributedText=wordmark;
-    self.build = [self label:@"1.1412    /    PRE" size:11 color:0xffb1c7];
+    self.build = [self label:@"1.1413    /    PRE" size:11 color:0xffb1c7];
     self.build.font = [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightBold];
     self.caption = [self label:@"" size:12 color:0xd9baff];
     self.subtitle = [self label:@"" size:12 color:0xe5d7ef];
@@ -308,7 +308,8 @@ static CAGradientLayer *OXBackground(UIView *host) {
     LauncherNavigationController *nav = (id)self.navigationController;
     BOOL busy = [nav oxIsBusy];
     BOOL jitReady = isJITEnabled(false);
-    NSArray *state = @[nick ?: @"",version,@(busy),@(self.play.enabled),@(jitReady),@(NSProcessInfo.processInfo.thermalState)];
+    NSString *instance=PLProfiles.current.selectedProfileName ?: @"";
+    NSArray *state = @[nick ?: @"",instance,version,@(busy),@(self.play.enabled),@(jitReady),@(NSProcessInfo.processInfo.thermalState)];
     if (!busy && [state isEqual:self.lastState]) return;
     self.lastState = state;
     self.player.enabled = self.version.enabled = self.optionsButton.enabled = self.mods.enabled = self.controls.enabled = !busy;
@@ -317,7 +318,9 @@ static CAGradientLayer *OXBackground(UIView *host) {
     self.caption.text = OXInt(@"ox.cacheOnly",0) ? @"ТОЛЬКО КЭШ" : jit;
     self.subtitle.text = [NSString stringWithFormat:@"Java %ld    /    %.0f %%    /    %@", (long)OXJavaForVersion(mc),getPrefFloat(@"video.resolution"), OXBudget() ? [NSString stringWithFormat:@"CPU %d   Фон %d",OXBudget(),OXChunkBudget(OXBudget())] : @"Стандарт"];
     [self.player setTitle:nick.length ? [@"Офлайн  ·  " stringByAppendingString:nick] : @"Задать ник" forState:UIControlStateNormal];
-    [self.version setTitle:[NSString stringWithFormat:@"%@ %@", [version hasPrefix:@"fabric-"] ? @"Fabric" : @"Minecraft", mc] forState:UIControlStateNormal];
+    NSString *label = PLProfiles.current.selectedProfile[@"oxID"] ? instance :
+        ([version hasPrefix:@"fabric-"] ? @"Fabric" : @"Minecraft");
+    [self.version setTitle:[NSString stringWithFormat:@"%@ %@",label,mc] forState:UIControlStateNormal];
     NSString *title = busy ? [NSString stringWithFormat:@"Загрузка  %.0f%%   ·   Подробнее", nav.progressViewMain.progress*100] : (nick.length ? @"Играть" : @"Выбрать ник");
     if (!self.play.enabled) title = @"Проверка версий…";
     [self.play setTitle:title forState:UIControlStateNormal];

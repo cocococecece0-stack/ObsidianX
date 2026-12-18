@@ -3,7 +3,7 @@
 #import "OXTheme.h"
 #import "PLProfiles.h"
 #import "LauncherNavigationController.h"
-#import "LauncherProfilesViewController.h"
+
 #import <CommonCrypto/CommonDigest.h>
 
 @interface LauncherNavigationController (Versions)
@@ -92,7 +92,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated]; [self.task cancel]; self.task = nil;
 }
-- (void)profiles { OXPush(self,[LauncherProfilesViewController new]); }
+- (void)profiles { OXPush(self,[OXInstances new]); }
 - (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)text { [self refresh]; }
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar { [searchBar resignFirstResponder]; }
 - (void)refresh {
@@ -338,5 +338,100 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
             });
         });
     });
+}
+@end
+
+@interface OXInstances ()
+@property(nonatomic,copy) NSArray<NSString *> *names;
+@end
+@implementation OXInstances
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title=@"Мои инстансы";
+    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(addInstance)];
+    self.tableView.rowHeight=68;
+    self.tableView.separatorStyle=UITableViewCellSeparatorStyleNone;
+    self.names=[PLProfiles.current.profiles.allKeys sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+    OXStyle(self);
+}
+- (NSString *)commit:(NSDictionary *)profiles selected:(NSString *)name {
+    PLProfiles *p=PLProfiles.current;
+    NSMutableDictionary *data=[p.profileDict mutableCopy];
+    data[@"profiles"]=[profiles mutableCopy];
+    data[@"selectedProfile"]=name;
+    NSError *error=nil;
+    NSData *json=[NSJSONSerialization dataWithJSONObject:data options:0 error:&error];
+    if (!json || ![json writeToFile:p.profilePath options:NSDataWritingAtomic error:&error])
+        return error.localizedDescription ?: @"Не удалось сохранить инстанс";
+    p.profileDict=data;
+    return nil;
+}
+- (NSString *)activate:(NSString *)name {
+    NSDictionary *profiles=PLProfiles.current.profiles;
+    NSDictionary *item=profiles[name];
+    NSString *folder=item[@"gameDir"] ?: @".";
+    if (!OXSafe(item[@"lastVersionId"]) || (![folder isEqual:@"."] && !OXSafe(folder))) return @"Некорректный профиль";
+    return [self commit:profiles selected:name];
+}
+- (NSString *)createNamed:(NSString *)name {
+    PLProfiles *p=PLProfiles.current;
+    name=[name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (!OXSafe(name) || name.length>32 || [name rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location!=NSNotFound)
+        return @"Введите имя до 32 символов без разделителей пути";
+    NSMutableDictionary *profiles=[p.profiles mutableCopy];
+    for (NSString *key in profiles) if ([key caseInsensitiveCompare:name]==NSOrderedSame) return @"Имя уже занято";
+    NSString *version=p.selectedProfile[@"lastVersionId"];
+    if (!OXSafe(version)) return @"Сначала выберите версию";
+    NSString *uid=NSUUID.UUID.UUIDString;
+    NSString *folder=[@"ox-" stringByAppendingString:uid];
+    NSString *path=[OXGame() stringByAppendingPathComponent:folder];
+    NSFileManager *fm=NSFileManager.defaultManager;
+    NSError *err=nil;
+    if (![fm createDirectoryAtPath:path withIntermediateDirectories:NO attributes:nil error:&err]) return err.localizedDescription;
+    for (NSString *child in @[@"saves",@"mods",@"config",@"logs",@"resourcepacks",@"screenshots"]) {
+        if (![fm createDirectoryAtPath:[path stringByAppendingPathComponent:child] withIntermediateDirectories:NO attributes:nil error:&err]) {
+            [fm removeItemAtPath:path error:nil]; return err.localizedDescription;
+        }
+    }
+    profiles[name]=[@{@"name":name,@"lastVersionId":version,@"gameDir":folder,@"oxID":uid} mutableCopy];
+    NSString *failure=[self commit:profiles selected:name];
+    if (failure) [fm removeItemAtPath:path error:nil];
+    return failure;
+}
+- (void)finishSelection:(NSString *)error {
+    if (error) { dispatch_async(dispatch_get_main_queue(),^{ OXAlert(self,error); }); return; }
+    [(LauncherNavigationController *)self.navigationController reloadProfileList];
+    [self.navigationController popToRootViewControllerAnimated:YES];
+}
+- (void)addInstance {
+    NSString *message=[NSString stringWithFormat:@"Версия %@. Миры, моды и настройки начнутся с чистой папки.",PLProfiles.current.selectedProfile[@"lastVersionId"]];
+    UIAlertController *dialog=[UIAlertController alertControllerWithTitle:@"Новый инстанс" message:message preferredStyle:UIAlertControllerStyleAlert];
+    [dialog addTextFieldWithConfigurationHandler:^(UITextField *f){ f.placeholder=@"Название"; }];
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
+    __weak UIAlertController *weak=dialog;
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Создать" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+        [self finishSelection:[self createNamed:weak.textFields.firstObject.text]];
+    }]];
+    [self presentViewController:dialog animated:YES completion:nil];
+}
+- (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return self.names.count; }
+- (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)ip {
+    UITableViewCell *cell=[table dequeueReusableCellWithIdentifier:@"oxInstance"];
+    if (!cell) {
+        cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"oxInstance"];
+        cell.backgroundColor=UIColor.clearColor;
+        OXPlate *plate=[OXPlate new]; plate.style=OXList; cell.backgroundView=plate;
+        cell.imageView.image=[UIImage systemImageNamed:@"square.stack.3d.up.fill"];
+    }
+    NSString *name=self.names[ip.row];
+    NSDictionary *item=PLProfiles.current.profiles[name];
+    cell.textLabel.text=name; cell.tintColor=OXAccent();
+    cell.detailTextLabel.text=item[@"lastVersionId"];
+    cell.detailTextLabel.textColor=UIColor.secondaryLabelColor;
+    cell.accessoryType=[name isEqual:PLProfiles.current.selectedProfileName]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
+    return cell;
+}
+- (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)ip {
+    [self finishSelection:[self activate:self.names[ip.row]]];
 }
 @end
