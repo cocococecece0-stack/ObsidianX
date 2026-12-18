@@ -1,47 +1,71 @@
-name: Android ARM64 preview
+name: ObsidianX Android
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['Android/prepare.py', '.github/workflows/android.yml']
+    paths: ['Android/**', '.github/workflows/android.yml', 'Play/Sunset.png', 'Play/Mark.png', 'Play/Eclipse.png']
 permissions:
   contents: read
 jobs:
-  preview:
+  smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 14
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/checkout@v6
-        with:
-          repository: MovTery/ZalithLauncher2
-          ref: dbf5a414504cdeb584d9e8fb437078b77b512ba4
-          path: android-engine
-          submodules: recursive
-          persist-credentials: false
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-      - name: Build experimental APK
-        working-directory: android-engine
+      - name: Compile native Android project
         run: |
           set -euo pipefail
-          python3 ../Android/prepare.py
-          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
-          curl -fLsS --retry 3 https://github.com/bbqsrc/cargo-ndk/releases/download/v4.1.2/cargo-ndk-x86_64-unknown-linux-gnu-v4.1.2.tgz | tar xz -C "$HOME/.cargo/bin" --strip-components=1
-          chmod +x "$HOME/.cargo/bin"/cargo-ndk*
-          export ANDROID_NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
-          chmod +x gradlew
-          ./gradlew ZalithLauncher:assembleDebug -Darch=arm64 -Plauncher_app_name=ObsidianX -Plauncher_version_name=1.1408-pre -Plauncher_short_name=OX
-          apk=$(find ZalithLauncher/build/outputs/apk/debug -name '*.apk' -print -quit)
-          test -s "$apk"
-          unzip -tq "$apk"
-          cp "$apk" ../ObsidianX-Android-arm64-debug.apk
+          mkdir shots
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          bash Android/build.sh
+          cp test.apk ObsidianX-Android-0.1.apk
+          sha256sum ObsidianX-Android-0.1.apk > ObsidianX-Android-0.1.apk.sha256
       - uses: actions/upload-artifact@v7
         with:
-          name: Android-ARM64-debug
-          path: ObsidianX-Android-arm64-debug.apk
-          if-no-files-found: error
+          name: Native-Android
+          path: ObsidianX-Android-0.1.apk*
+      - name: Create Google APIs device
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          timeout 240 sdkmanager "system-images;android-32;google_apis;x86_64" >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n ox -k 'system-images;android-32;google_apis;x86_64' --device pixel_5
+      - name: Boot device, launch game library and render screenshots
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          if [[ ! -f "$ANDROID_AVD_HOME/ox.ini" ]]; then
+            dir=$(find "$HOME" -name 'ox.ini' -print -quit)
+            test -n "$dir"
+            export ANDROID_AVD_HOME=$(dirname "$dir")
+          fi
+          emulator -list-avds
+          adb start-server
+          emulator -avd ox -no-metrics -no-snapshot-save -no-snapshot-load -no-skin -cores 2 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > /tmp/emulator.log 2>&1 &
+          trap 'tail -15 /tmp/emulator.log; timeout 10 adb logcat -d -s AndroidRuntime:E | tail -30 || true' EXIT
+          sleep 5
+          tail -15 /tmp/emulator.log
+          timeout 120 adb wait-for-device
+          for i in {1..120}; do
+            if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb shell getprop ro.product.cpu.abilist
+          timeout 100 adb install --no-streaming -r test.apk
+          pkg=dev.obsidianx.mobile
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell am start -W -n "$pkg/.Home"
+          python3 Android/smoke.py
+          adb shell pidof "$pkg"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Android-UI
+          path: shots/
