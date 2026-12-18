@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   simulate:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
@@ -43,10 +43,10 @@ jobs:
           large=next((p for p in phones if "Pro Max" in p["name"]),phones[-1])
           for phone in [small,large]:print(phone["udid"])' > phones
           while read -r phone; do
-            xcrun simctl bootstatus "$phone" -b
+            python3 -c 'import subprocess,sys;subprocess.run(["xcrun","simctl","bootstatus",sys.argv[1],"-b"],check=True,timeout=360)' "$phone"
             xcrun simctl install "$phone" Test.app
             mkdir -p "screens/$phone"
-            xcrun simctl io "$phone" recordVideo --codec=h264 "screens/$phone/Walkthrough.mp4" &
+            xcrun simctl io "$phone" recordVideo --codec=h264 "screens/$phone/Walkthrough.mp4" </dev/null &
             recorder=$!
             sleep 2
             xcrun simctl launch "$phone" dev.obsidianx.smoke
@@ -57,8 +57,12 @@ jobs:
             done
             mkdir -p "screens/$phone"
             kill -INT "$recorder" || true
+            for j in {1..20}; do
+              if ! kill -0 "$recorder" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            kill -TERM "$recorder" 2>/dev/null || true
             wait "$recorder" || true
-            test -s "screens/$phone/Walkthrough.mp4"
             find "$dir" -maxdepth 1 -name '*.png' -exec cp {} "screens/$phone/" \;
             if ! test -f "$dir/done"; then
               xcrun simctl io "$phone" screenshot "screens/$phone/failure.png"
@@ -68,6 +72,7 @@ jobs:
               xcrun simctl terminate "$phone" dev.obsidianx.smoke || true
               exit 1
             fi
+            test -s "screens/$phone/Walkthrough.mp4"
             xcrun simctl shutdown "$phone"
           done < phones
       - uses: actions/upload-artifact@v7
