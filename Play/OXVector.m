@@ -70,6 +70,9 @@ OXPlate *OXPaint(UIView *host, OXFinish style) {
     if (!plate) {
         plate=[[OXPlate alloc] initWithFrame:host.bounds];
         plate.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+        // UIButton may move its image view to index zero during layout.
+        // Keep the plate behind all content even if UIKit reorders subviews.
+        plate.layer.zPosition=-1;
         [host insertSubview:plate atIndex:0];
     }
     host.backgroundColor=UIColor.clearColor;

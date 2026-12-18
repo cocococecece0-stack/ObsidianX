@@ -105,6 +105,13 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         CGFloat wide = home.play.bounds.size.width;
         [self capture:@"Home.png"];
         REQUIRE(home.hero.image != nil);
+        REQUIRE(home.play.imageView.image && home.glow.layer.zPosition < home.play.imageView.layer.zPosition);
+        for (UIButton *item in @[home.version,home.player,home.mods,home.controls,home.optionsButton,home.support]) {
+            BOOL behind=NO;
+            for (UIView *child in item.subviews) if ([child isKindOfClass:OXPlate.class])
+                behind=child.layer.zPosition < item.imageView.layer.zPosition;
+            REQUIRE(behind && item.imageView.image);
+        }
         REQUIRE(CGRectGetMinY(home.controls.frame)>CGRectGetMaxY(home.play.frame));
         REQUIRE(!CGRectIntersectsRect(home.version.frame,home.play.frame));
         OXAttachMeter(home.view);

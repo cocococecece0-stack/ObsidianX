@@ -54,7 +54,7 @@
             @[@"ox.compact",@"Компактный запуск"],@[@"ox.island",@"Острова"],@[@"ox.eclipse",@"Затмение"],@[@"!ox.hideStats",@"Память и нагрев на главной"]]],
         @[@"О проекте",@"info.circle.fill",@[
             @[@"author",@"vadimkapipirka"],@[@"repo",@"Код и предложения"],
-            @[@"info",@"ObsidianX  1.1411 pre"],@[@"license",@"Игровая основа и лицензия"]]]
+            @[@"info",@"ObsidianX  1.1412 pre"],@[@"license",@"Игровая основа и лицензия"]]]
     ];
     UIImageView *art = [[UIImageView alloc] initWithImage:OXLoadArt(OXCover(),768)];
     art.frame = self.view.bounds;

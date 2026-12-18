@@ -217,7 +217,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
     NSMutableAttributedString *wordmark=[[NSMutableAttributedString alloc] initWithString:@"ObsidianX" attributes:@{NSKernAttributeName:@(-2.4)}];
     [wordmark addAttribute:NSForegroundColorAttributeName value:OXRGB(0xff385d) range:NSMakeRange(8,1)];
     self.brand.attributedText=wordmark;
-    self.build = [self label:@"1.1411    /    PRE" size:11 color:0xffb1c7];
+    self.build = [self label:@"1.1412    /    PRE" size:11 color:0xffb1c7];
     self.build.font = [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightBold];
     self.caption = [self label:@"" size:12 color:0xd9baff];
     self.subtitle = [self label:@"" size:12 color:0xe5d7ef];
