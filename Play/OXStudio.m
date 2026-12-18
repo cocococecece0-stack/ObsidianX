@@ -53,6 +53,34 @@ static NSDictionary *OXControls(NSArray *pads) {
     return @{@"version":@8,@"scaledAt":@100,@"mControlDataList":buttons,
              @"mDrawerDataList":@[],@"mJoystickDataList":@[],@"oxPads":pads};
 }
+NSDictionary *OXReadPads(BOOL reset) {
+    NSString *file=OXLayoutPath([PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"]);
+    NSArray *pads=(!reset && file) ? parseJSONFromFile(file)[@"oxPads"] : nil;
+    NSMutableArray *labels=[NSMutableArray array];
+    for (NSArray *pair in OXKeys()) [labels addObject:pair[0]];
+    return @{@"labels":labels,@"pads":[NSJSONSerialization dataWithJSONObject:OXValidPads(pads)?pads:OXPadDefaults() options:0 error:nil]};
+}
+NSString *OXWritePads(NSData *json) {
+    NSArray *pads=json ? [NSJSONSerialization JSONObjectWithData:json options:0 error:nil] : nil;
+    if (!OXValidPads(pads)) return @"Оставьте кнопку Меню. Допустимо до 40 кнопок.";
+    PLProfiles *p=PLProfiles.current;
+    if (!p.selectedProfile || !p.selectedProfileName) return @"Выберите инстанс";
+    NSString *name=[NSString stringWithFormat:@"OX-%@.json",NSUUID.UUID.UUIDString];
+    NSString *path=OXLayoutPath(name);
+    NSError *err=nil;
+    NSFileManager *fm=NSFileManager.defaultManager;
+    NSData *data=[NSJSONSerialization dataWithJSONObject:OXControls(pads) options:0 error:&err];
+    if (!path || !data || ![fm createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&err] ||
+        ![data writeToFile:path options:NSDataWritingAtomic error:&err]) return err.localizedDescription ?: @"Ошибка записи";
+    NSMutableDictionary *copy=[p.selectedProfile mutableCopy];
+    copy[@"oxPreviousControl"]=copy[@"defaultTouchCtrl"] ?: @"";
+    copy[@"defaultTouchCtrl"]=name;
+    extern NSString *OXCommitProfile(NSDictionary *);
+    NSString *failure=OXCommitProfile(copy);
+    if (failure) [fm removeItemAtPath:path error:nil];
+    return failure;
+}
+
 @interface OXStudio ()
 @property(nonatomic,strong) UIView *canvas;
 @property(nonatomic,strong) UIScrollView *inspector;

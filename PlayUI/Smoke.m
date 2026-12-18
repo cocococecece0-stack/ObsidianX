@@ -100,20 +100,11 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         OXSelect(home, @"Steve");
         BaseAuthenticator.current = nil;
         REQUIRE([BaseAuthenticator.current.authData[@"username"] isEqual:@"Steve"]);
-        REQUIRE([home.player.currentTitle containsString:@"Steve"]);
-        REQUIRE([home.version.currentTitle containsString:@"1.20.5"]);
-        CGFloat wide = home.play.bounds.size.width;
+        REQUIRE([[home snapshot][@"user"] isEqual:@"Steve"]);
+        REQUIRE([[[home snapshot][@"versions"] allValues] containsObject:@"1.20.5"]);
+        REQUIRE(home.host.view.window==self.window && [UIImage imageNamed:@"OXFortress"]);
         [self capture:@"Home.png"];
-        REQUIRE(home.hero.image != nil);
-        REQUIRE(home.play.imageView.image && home.glow.layer.zPosition < home.play.imageView.layer.zPosition);
-        for (UIButton *item in @[home.version,home.player,home.mods,home.controls,home.optionsButton,home.support]) {
-            BOOL behind=NO;
-            for (UIView *child in item.subviews) if ([child isKindOfClass:OXPlate.class])
-                behind=child.layer.zPosition < item.imageView.layer.zPosition;
-            REQUIRE(behind && item.imageView.image);
-        }
-        REQUIRE(CGRectGetMaxX(home.controls.frame)<CGRectGetMinX(home.play.frame));
-        REQUIRE(!CGRectIntersectsRect(home.version.frame,home.play.frame));
+        REQUIRE(![home performAction:@"hud" data:@{@"value":@YES}][@"error"]);
         OXAttachMeter(home.view);
         OXMeter *meter=(OXMeter *)home.view.subviews.lastObject;
         [meter layoutIfNeeded];
@@ -143,9 +134,17 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         REQUIRE(![instances activate:initial]);
         [nav popViewControllerAnimated:NO];
         [home.view layoutIfNeeded];
-        REQUIRE(OXAligned(home.glow.frame,home.play.bounds));
-        REQUIRE(OXAligned(home.shade.frame,home.hero.bounds));
-        [home.optionsButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+        REQUIRE(OXAligned(home.host.view.frame,home.view.bounds));
+        NSDictionary *layout=OXReadPads(YES);
+        REQUIRE(![home performAction:@"save" data:(@{@"name":initial,@"pads":layout[@"pads"]})][@"error"]);
+        REQUIRE([home performAction:@"toggle" data:@{@"name":@"invalid"}][@"error"]);
+        NSArray *pages=@[@"Instances & Versions",@"Controls & Layout",@"Settings",@"Play"];
+        for (NSUInteger i=0;i<pages.count;i++) {
+            [home.shell show:pages[i]];
+            [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.45]];
+            [self capture:[NSString stringWithFormat:@"Swift%lu.png",(unsigned long)i]];
+        }
+        [home performAction:@"advanced" data:@{}];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
             REQUIRE([nav.topViewController isKindOfClass:OXSettings.class]);
             OXSettings *settings = (id)nav.topViewController;
@@ -167,12 +166,9 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             REQUIRE(getPrefBool(@"ox.cacheOnly") && getPrefBool(@"ox.compact"));
             [nav popViewControllerAnimated:NO];
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
-                REQUIRE(home.play.bounds.size.width < wide);
-                REQUIRE([home.caption.text containsString:@"КЭШ"]);
+                REQUIRE([[home status][@"status"] containsString:@"КЭШ"]);
                 [self capture:@"Compact.png"];
-                REQUIRE(OXAligned(home.glow.frame,home.play.bounds));
-                REQUIRE(OXAligned(home.shade.frame,home.hero.bounds));
-                [home.version sendActionsForControlEvents:UIControlEventTouchUpInside];
+                [home performAction:@"versions" data:@{}];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 OXCatalog *library=(id)nav.topViewController;
                 REQUIRE([library isKindOfClass:OXCatalog.class]);
@@ -181,7 +177,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 [self capture:@"Library.png"];
                 [nav popToRootViewControllerAnimated:NO];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
-                [home.controls sendActionsForControlEvents:UIControlEventTouchUpInside];
+                OXPush(home,[OXStudio new]);
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 OXStudio *studio=(id)nav.topViewController;
                 REQUIRE([studio isKindOfClass:OXStudio.class]);
@@ -202,7 +198,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 REQUIRE([record[@"scaledAt"] intValue]==100);
                 REQUIRE([record[@"mControlDataList"][6][@"width"] intValue]*150/[record[@"scaledAt"] intValue]==120);
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
-                [home.optionsButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+                [home performAction:@"advanced" data:@{}];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 OXSettings *diag = (id)nav.topViewController;
                 [diag.view layoutIfNeeded];

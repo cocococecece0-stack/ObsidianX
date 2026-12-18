@@ -509,3 +509,52 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     [self finishSelection:[self activate:self.names[ip.row]]];
 }
 @end
+
+NSString *OXCommitProfile(NSDictionary *item) {
+    PLProfiles *p=PLProfiles.current;
+    if (!p.selectedProfileName || !item) return @"Выберите инстанс";
+    NSMutableDictionary *all=[p.profiles mutableCopy];
+    all[p.selectedProfileName]=[item mutableCopy];
+    return [[OXInstances new] commit:all selected:p.selectedProfileName];
+}
+
+NSDictionary *OXManageFiles(NSDictionary *request, BOOL toggle) {
+    NSString *kind=request[@"kind"];
+    BOOL packs=[kind isEqual:@"resourcepacks"], worlds=[kind isEqual:@"saves"];
+    NSString *folder=[PLProfiles resolveKeyForCurrentProfile:@"gameDir"];
+    if ((!packs && !worlds && ![kind isEqual:@"mods"]) || (!OXSafe(folder) && ![folder isEqual:@"."]) || !getenv("GAME_DIR"))
+        return @{@"error":@"Invalid folder"};
+    NSFileManager *fm=NSFileManager.defaultManager;
+    NSString *root=OXGame().stringByResolvingSymlinksInPath;
+    NSString *dir=[[root stringByAppendingPathComponent:folder] stringByStandardizingPath];
+    NSString *path=[dir stringByAppendingPathComponent:kind];
+    if (![path.stringByResolvingSymlinksInPath isEqual:path]) return @{@"error":@"Linked folders are unsupported"};
+    NSError *err=nil;
+    NSMutableDictionary *items=[NSMutableDictionary dictionary];
+    if ([fm fileExistsAtPath:path]) {
+        for (NSString *entry in [fm contentsOfDirectoryAtPath:path error:&err]) {
+            if (!OXSafe(entry)) continue;
+            NSString *full=[path stringByAppendingPathComponent:entry];
+            NSString *type=[fm attributesOfItemAtPath:full error:nil].fileType;
+            if (worlds) {
+                if ([type isEqual:NSFileTypeDirectory] && [fm fileExistsAtPath:[full stringByAppendingPathComponent:@"level.dat"]]) items[entry]=@YES;
+                continue;
+            }
+            if (![type isEqual:NSFileTypeRegular]) continue;
+            BOOL off=[entry hasSuffix:@".disabled"];
+            NSString *name=off ? entry.stringByDeletingPathExtension : entry;
+            if (![name.lowercaseString hasSuffix:packs ? @".zip" : @".jar"]) continue;
+            if (items[name]) return @{@"error":[@"Conflicting files: " stringByAppendingString:name]};
+            items[name]=@(!off);
+        }
+        if (err) return @{@"error":err.localizedDescription};
+    }
+    if (!toggle) return @{@"files":items};
+    NSString *file=request[@"file"];
+    if (worlds || !OXSafe(file) || !items[file]) return @{@"error":@"File changed. Reopen the library."};
+    BOOL enable=[request[@"enabled"] boolValue];
+    if (enable==[items[file] boolValue]) return @{};
+    NSString *on=[path stringByAppendingPathComponent:file], *off=[on stringByAppendingString:@".disabled"];
+    if (![fm moveItemAtPath:(enable?off:on) toPath:(enable?on:off) error:&err]) return @{@"error":err.localizedDescription};
+    return @{};
+}

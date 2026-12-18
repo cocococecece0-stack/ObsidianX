@@ -24,7 +24,7 @@ def edit(file, before, after):
 info = Path("Natives/Info.plist")
 plist = plistlib.loads(info.read_bytes())
 plist.update(CFBundleDisplayName="ObsidianX", CFBundleIdentifier="dev.obsidianx.play",
-             CFBundleShortVersionString="1.1501", CFBundleVersion="1501", CFBundleName="ObsidianX", CFBundleExecutable="ObsidianX", UIRequiresFullScreen=True)
+             CFBundleShortVersionString="1.1502", CFBundleVersion="1502", CFBundleName="ObsidianX", CFBundleExecutable="ObsidianX", UIRequiresFullScreen=True, MinimumOSVersion="16.0")
 plist["CFBundleURLTypes"][0].update(CFBundleURLName="dev.obsidianx.play", CFBundleURLSchemes=["obsidianxplay"])
 for key in ["UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations~ipad"]:
     plist[key] = ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]
@@ -80,3 +80,14 @@ Path("Natives/resources/OXEclipse.png").write_bytes(cover.read_bytes())
 
 Path("Natives/resources/OXShard.png").write_bytes((root/"Play"/"Shard.png").read_bytes())
 Path("Natives/resources/OXSunset.png").write_bytes((root/"Play"/"Sunset.png").read_bytes())
+
+Path("Natives/resources/OXFortress.png").write_bytes((root/"SwiftUI16/Resources/OXFortress.png").read_bytes())
+# CMake's Makefiles generator cannot compile Swift directly. Link the whole-module object.
+edit("Natives/CMakeLists.txt", "  LauncherNewsViewController.m", '''  LauncherNewsViewController.m
+  "${CMAKE_CURRENT_LIST_DIR}/OXShell.o"''')
+edit("Natives/CMakeLists.txt", '  "-framework UniformTypeIdentifiers"', '''  "-framework UniformTypeIdentifiers"
+  "-framework SwiftUI"
+  "-L$ENV{OX_SWIFT_LIB}"
+  "-L${CMAKE_OSX_SYSROOT}/usr/lib/swift"
+  "-Wl,-rpath,/usr/lib/swift"''')
+edit("Natives/CMakeLists.txt", "-target arm64-apple-ios -mcpu", "-target arm64-apple-ios16.0 -mcpu")

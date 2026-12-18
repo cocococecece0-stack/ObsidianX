@@ -1,0 +1,91 @@
+import SwiftUI
+
+struct ModsView: View {
+    @ObservedObject var model: LauncherModel
+    let p: OXPalette
+    @State private var tab = 0
+    @State private var query = ""
+    @State private var files = [String:Bool]()
+    private var category: String { ["mods","resourcepacks","saves"][tab] }
+
+    private func reload() {
+        let reply = model.call("list", ["kind": category])
+        files = reply["files"] as? [String:Bool] ?? [:]
+        if let reason = reply["error"] as? String { model.error = reason }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 20) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Button { model.route = .play } label: { Label("Library", systemImage: "chevron.left").font(.headline) }
+                    Spacer()
+                    Button("Versions") { model.send("versions") }
+                    Button { model.send("instances") } label: { Image(systemName: "plus.circle.fill").font(.title2) }
+                }
+                ScrollView {
+                    LazyVStack {
+                        ForEach(model.instances) { item in
+                            Button { model.select(item.id) } label: {
+                                HStack {
+                                    Image(systemName: item.symbol).font(.title2)
+                                    VStack(alignment: .leading) {
+                                        Text(item.name).bold()
+                                        Text(item.version).foregroundColor(p.secondary).lineLimit(1)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                }.padding(12).tile(p, selected: model.selectedID == item.id)
+                            }
+                        }
+                    }
+                }
+            }.frame(maxWidth: .infinity)
+            VStack(spacing: 7) {
+                HStack {
+                    Text(tab == 2 ? "Saves & Worlds" : "Mod Manager").font(.headline)
+                    Spacer()
+                    if tab == 0 && model.current.loader == "Fabric" {
+                        Button("Modrinth +") { model.send("catalog") }
+                    }
+                }
+                Picker("Files", selection: $tab) {
+                    Text("Mods").tag(0)
+                    Text("Resource Packs").tag(1)
+                    Text("Worlds").tag(2)
+                }.pickerStyle(.segmented)
+                TextField("Search", text: $query).padding(8).tile(p)
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        let names = files.keys.sorted().filter { query.isEmpty || $0.localizedCaseInsensitiveContains(query) }
+                        if names.isEmpty { Text("No matching files in \(category)/").foregroundColor(p.secondary).padding() }
+                        ForEach(names, id: \.self) { file in
+                            HStack {
+                                Image(systemName: tab == 2 ? "globe" : "shippingbox.fill").foregroundColor(p.accent)
+                                Text(file).lineLimit(1).truncationMode(.middle)
+                                Spacer()
+                                if tab != 2 {
+                                    Toggle(file, isOn: Binding(get: { files[file] == true }, set: { value in
+                                        if model.send("toggle", ["kind": category, "file": file,
+                                                                  "enabled": value, "name": model.selectedID]) { reload() }
+                                    })).labelsHidden().tint(p.start)
+                                }
+                            }.padding(6).tile(p)
+                        }
+                    }
+                }.scrollDismissesKeyboard(.interactively)
+                Button {
+                    model.route = .play
+                    model.send("launch")
+                } label: {
+                    Text("Launch selected instance").bold().frame(maxWidth: .infinity)
+                        .padding(11).background(p.action).cornerRadius(8)
+                }.disabled(!model.ready || model.busy)
+            }.frame(maxWidth: .infinity)
+        }.padding(15).font(.system(size: 13)).buttonStyle(.plain)
+        .onAppear { tab = model.route == .worlds ? 2 : 0; reload() }
+        .onChange(of: tab) { _ in query = ""; reload() }
+        .onChange(of: model.selectedID) { _ in reload() }
+        .onChange(of: model.instances.map(\.version)) { _ in reload() }
+    }
+}

@@ -2,7 +2,7 @@ name: ObsidianX Play
 on:
   push:
     branches: [main, stage6]
-    paths: ['Play/**', '.github/workflows/play.yml', 'Native/stack.lock.json']
+    paths: ['Play/**', 'SwiftUI16/**', '.github/workflows/play.yml', 'Native/stack.lock.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,6 +55,8 @@ jobs:
           assert s.count(needle) == 1
           path.write_text(s.replace(needle, "$(MAKE) -C JavaApp -j1"))
           PY
+          export OX_SWIFT_LIB="$(dirname "$(xcrun -f swiftc)")/../lib/swift/iphoneos"
+          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios16.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -O -whole-module-optimization -emit-object ../SwiftUI16/*.swift -o Natives/OXShell.o
           gmake payload PLATFORM=2 RELEASE=1 JOBS=3 BOOTJDK="$JAVA_HOME/bin" BRANCH=main
       - name: Verify and package Play
         working-directory: engine/artifacts
@@ -63,15 +65,16 @@ jobs:
           app=Payload/ObsidianX.app
           jre="$app/java_runtimes/java-21-openjdk"
           plutil -lint "$app/Info.plist"
-          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 1501
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 1502
           test -s "$app/Frameworks/libObsidianXAccountJNI.dylib"
           cmp "$app/OXEclipse.png" ../../Play/Eclipse.png
+          cmp "$app/OXFortress.png" ../../SwiftUI16/Resources/OXFortress.png
           cmp "$app/OXMark.png" ../../Play/Mark.png
           cmp "$app/OXLandscape.png" ../../Play/Island.png
           cmp "$app/OXMountains.png" ../../Play/Landscape.png
           "$RUNNER_TEMP/ox-tests" "$PWD/$app"
           test -s "$app/Assets.car"
-          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 1.1501
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 1.1502
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = dev.obsidianx.play
           grep -Fx 'JAVA_VERSION="21.0.8"' "$jre/release"
           for f in "$app/ObsidianX" "$jre/lib/libjli.dylib" "$jre/lib/server/libjvm.dylib" "$app"/Frameworks/{liblwjgl,libopenal,libmobileglues}.dylib; do
@@ -106,5 +109,6 @@ jobs:
             engine/LICENSE
             revisions.txt
             Play/
+            SwiftUI16/
           if-no-files-found: error
           retention-days: 7
