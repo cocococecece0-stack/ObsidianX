@@ -32,23 +32,20 @@ enum { OXMark,OXControlsNav,OXModsNav,OXReportNav,OXPrefsNav,OXBuild,OXPlayer,
 typedef struct { OXRect nodes[OXNodeCount]; } OXScene;
 static inline OXScene OXCompose(double w,double h,bool compact) {
     OXScene s={0};
-    double x=fmin(50,w*.052), right=w-x;
-    double player=fmin(155,w*.21), navWidth=fmin(475,w-2*x-60-player);
-    double navHeight=fmin(52,fmax(44,h*.13));
-    double width=fmin(395,w*(compact?.39:.475));
-    double playHeight=fmin(60,h*.15);
-    double actionY=h-playHeight-fmin(36,h*.075);
-    double titleY=navHeight+9+fmax(0,(actionY-navHeight-9-150)*.5);
-    s.nodes[OXMark]=(OXRect){x,10,36,36};
-    for(int i=0;i<4;i++) s.nodes[OXControlsNav+i]=(OXRect){x+46+i*navWidth/4,6,navWidth/4,navHeight};
-    s.nodes[OXPlayer]=(OXRect){right-player,7,player,44};
-    s.nodes[OXCaption]=(OXRect){x,titleY,width,16};
-    s.nodes[OXBrand]=(OXRect){x-3,titleY+14,width+16,61};
-    s.nodes[OXDetails]=(OXRect){x,titleY+77,width,18};
-    s.nodes[OXVersion]=(OXRect){x,actionY-49,width,44};
-    s.nodes[OXPlay]=(OXRect){x,actionY,width,playHeight};
-    s.nodes[OXBuild]=(OXRect){right-172,actionY-6,172,22};
-    s.nodes[OXStats]=(OXRect){right-178,actionY+17,178,30};
+    double left=fmin(210,w*.224), right=fmin(compact?316:270,w*(compact?.307:.263));
+    double x=left+10, width=w-right-x-12;
+    double rail=fmin(48,(h-66)/5), top=(h-rail*5)/2+22;
+    double banner=h*.39, action=h*.165, rx=w-right;
+    s.nodes[OXMark]=(OXRect){13,top-41,31,31};
+    s.nodes[OXBuild]=(OXRect){50,top-41,left-55,31};
+    s.nodes[OXPlayer]=(OXRect){7,top,left-14,rail-3};
+    for(int i=0;i<4;i++) s.nodes[OXControlsNav+i]=(OXRect){7,top+(i+1)*rail,left-14,rail-2};
+    s.nodes[OXCaption]=(OXRect){x+13,12+banner-27,width-22,18};
+    s.nodes[OXBrand]=(OXRect){x+12,12+banner-64,width-20,36};
+    s.nodes[OXDetails]=(OXRect){rx+8,50,right-22,41};
+    s.nodes[OXVersion]=(OXRect){x,banner+16,width,44};
+    s.nodes[OXPlay]=(OXRect){x,banner+66,width,action};
+    s.nodes[OXStats]=(OXRect){rx+6,93,right-19,36};
     return s;
 }
 

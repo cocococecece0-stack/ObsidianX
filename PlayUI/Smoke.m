@@ -112,7 +112,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 behind=child.layer.zPosition < item.imageView.layer.zPosition;
             REQUIRE(behind && item.imageView.image);
         }
-        REQUIRE(CGRectGetMaxY(home.controls.frame)<CGRectGetMinY(home.play.frame));
+        REQUIRE(CGRectGetMaxX(home.controls.frame)<CGRectGetMinX(home.play.frame));
         REQUIRE(!CGRectIntersectsRect(home.version.frame,home.play.frame));
         OXAttachMeter(home.view);
         OXMeter *meter=(OXMeter *)home.view.subviews.lastObject;
@@ -142,6 +142,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         [instances.view endEditing:YES];
         REQUIRE(![instances activate:initial]);
         [nav popViewControllerAnimated:NO];
+        [home.view layoutIfNeeded];
         REQUIRE(OXAligned(home.glow.frame,home.play.bounds));
         REQUIRE(OXAligned(home.shade.frame,home.hero.bounds));
         [home.optionsButton sendActionsForControlEvents:UIControlEventTouchUpInside];

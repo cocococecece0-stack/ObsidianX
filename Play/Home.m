@@ -140,7 +140,10 @@ void OXChoose(UIViewController *vc) {
 @property(nonatomic,strong) CAGradientLayer *shade;
 @property(nonatomic,strong) OXPlate *glow;
 @property(nonatomic,strong) UILabel *subtitle;
-@property(nonatomic,strong) UIButton *optionsButton;
+@property(nonatomic,strong) UIButton *optionsButton,*libraryButton,*themeButton,*systemButton,*hudButton;
+@property(nonatomic,strong) UIView *railBG,*deviceBG;
+@property(nonatomic,strong) UILabel *deviceTitle,*instanceTitle;
+@property(nonatomic,strong) UIScrollView *slots;
 @end
 
 // A stack view can resize its children after the controller has finished layout.
@@ -212,14 +215,9 @@ static CAGradientLayer *OXBackground(UIView *host) {
     self.mark = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"OXMark"]];
     self.mark.clipsToBounds = YES;
     self.mark.layer.cornerRadius = 12;
-    self.brand = [self label:@"ObsidianX" size:23 color:0xffffff];
-    self.brand.font = [UIFont systemFontOfSize:58 weight:UIFontWeightBlack];
-    NSMutableAttributedString *wordmark=[[NSMutableAttributedString alloc] initWithString:@"ObsidianX" attributes:@{NSKernAttributeName:@(-2.4)}];
-    [wordmark addAttribute:NSForegroundColorAttributeName value:OXRGB(0xff385d) range:NSMakeRange(8,1)];
-    self.brand.attributedText=wordmark;
-    self.build = [self label:@"1.1500    /    PRE" size:11 color:0xffb1c7];
-    self.build.textAlignment=NSTextAlignmentRight;
-    self.build.font = [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightBold];
+    self.brand=[self label:@"Minecraft: Java Edition" size:26 color:0xffffff];
+    self.brand.font=[UIFont systemFontOfSize:26 weight:UIFontWeightBold];
+    self.build=[self label:@"ObsidianX" size:19 color:0xf0cbff];
     self.caption = [self label:@"" size:12 color:0xd9baff];
     self.subtitle = [self label:@"" size:12 color:0xe5d7ef];
     self.thermal = [self label:@"" size:13 color:0x8ee8cc];
@@ -256,29 +254,93 @@ static CAGradientLayer *OXBackground(UIView *host) {
     self.play.tintColor = UIColor.whiteColor;
     self.play.titleLabel.font = [UIFont systemFontOfSize:21 weight:UIFontWeightBold];
     self.glow = OXPaint(self.play,OXPrimary);
+    self.hero.layer.cornerRadius=16;
+    self.railBG=[UIView new]; self.railBG.backgroundColor=OXRGB(0x1c1329); [self.view insertSubview:self.railBG atIndex:0];
+    self.deviceBG=[UIView new]; self.deviceBG.backgroundColor=OXRGB(0x21182f); self.deviceBG.layer.cornerRadius=15;
+    [self.view insertSubview:self.deviceBG atIndex:0];
+    self.deviceTitle=[self label:@"Устройство" size:16 color:0xffffff]; [self.view addSubview:self.deviceTitle];
+    self.instanceTitle=[self label:@"Инстансы" size:15 color:0xffffff]; [self.view addSubview:self.instanceTitle];
+    self.slots=[UIScrollView new]; [self.view addSubview:self.slots];
+    self.libraryButton=[self row:@"Все" icon:@"square.stack.3d.up" action:@selector(instances)];
+    self.themeButton=[self row:@"Оформление" icon:@"paintpalette" action:@selector(themes)];
+    self.systemButton=[self row:@"Система" icon:@"cpu" action:@selector(systemPage)];
+    self.hudButton=[self row:@"" icon:@"speedometer" action:@selector(hud)];
+    self.subtitle.numberOfLines=2;
+    for(UIButton *b in @[self.libraryButton,self.themeButton,self.systemButton,self.hudButton]){
+        b.titleLabel.font=[UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+        b.tintColor=OXAccent(); OXPaint(b,b==self.libraryButton?OXNav:OXPanelFace);
+    }
+    for(UIButton *b in @[self.controls,self.mods,self.optionsButton,self.support]){
+        b.contentHorizontalAlignment=UIControlContentHorizontalAlignmentLeft;
+    }
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(playerChanged:) name:@"OXPlayerChanged" object:nil];
 }
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CGRect safe = UIEdgeInsetsInsetRect(self.view.bounds,self.view.safeAreaInsets);
-    self.hero.frame = self.view.bounds;
+    CGFloat w=safe.size.width,h=safe.size.height,l=MIN(210,w*.224),r=MIN(OXInt(@"ox.compact",0)?316:270,w*(OXInt(@"ox.compact",0)?.307:.263));
+    CGFloat x=safe.origin.x+l+10,y=safe.origin.y,rx=CGRectGetMaxX(safe)-r,width=w-l-r-22;
+    self.hero.frame=CGRectMake(x,y+12,width,h*.39);
+    self.railBG.frame=CGRectMake(0,0,safe.origin.x+l,self.view.bounds.size.height);
+    self.deviceBG.frame=CGRectMake(rx,y+12,r-6,124);
+    self.deviceTitle.frame=CGRectMake(rx+9,y+20,r-20,26);
+    self.systemButton.frame=CGRectMake(rx,y+144,r-6,42);
+    self.hudButton.frame=CGRectMake(rx,y+191,r-6,42);
+    self.themeButton.frame=CGRectMake(rx,y+238,r-6,42);
+    CGFloat bottom=y+h*.555+72;
+    self.instanceTitle.frame=CGRectMake(x,bottom,width*.52,25);
+    self.libraryButton.frame=CGRectMake(x+width*.52,bottom,width*.48,26);
+    self.slots.frame=CGRectMake(x,bottom+29,width,MAX(24,y+h-bottom-33));
+    CGFloat card=MAX(104,(width-8)/2);
+    for(UIView *v in self.slots.subviews)if([v isKindOfClass:UIButton.class])
+        v.frame=CGRectMake(v.tag*(card+8),0,card,MIN(74,self.slots.bounds.size.height));
+    self.slots.contentSize=CGSizeMake((card+8)*PLProfiles.current.profiles.count,0);
     OXPlaceNodes(safe,OXInt(@"ox.compact",0),@[self.mark,self.controls,self.mods,self.support,self.optionsButton,
         self.build,self.player,self.caption,self.brand,self.subtitle,self.version,self.play,self.stats]);
     self.stats.hidden=OXInt(@"ox.hideStats",0);
 
+}
+- (void)themes { OXPush(self,[[OXSettings alloc] initWithPage:3]); }
+- (void)systemPage { OXPush(self,[[OXSettings alloc] initWithPage:1]); }
+- (void)instances { OXPush(self,[OXInstances new]); }
+- (void)hud { OXSet(@"ox.hud",!OXInt(@"ox.hud",1)); [self hudTitle]; }
+- (void)hudTitle { [self.hudButton setTitle:OXInt(@"ox.hud",1)?@"FPS   ·   Вкл":@"FPS   ·   Выкл" forState:0]; }
+- (void)slot:(UIButton *)sender {
+    if ([(LauncherNavigationController *)self.navigationController oxIsBusy]) return;
+    NSString *error=[[OXInstances new] activate:sender.accessibilityIdentifier];
+    if(error){ [self instances]; return; }
+    if([self.navigationController respondsToSelector:@selector(reloadProfileList)]) [(id)self.navigationController reloadProfileList];
+    self.lastState=nil; [self refresh]; [self loadSlots];
+}
+- (void)loadSlots {
+    for(UIView *v in self.slots.subviews) if([v isKindOfClass:UIButton.class]) [v removeFromSuperview];
+    NSArray *names=[PLProfiles.current.profiles.allKeys sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+    NSInteger i=0;
+    for(NSString *name in names) {
+        UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem]; b.tag=i++; b.accessibilityIdentifier=name;
+        NSString *label=[name isEqual:@"(Default)"]?@"Основной":name;
+        [b setTitle:[NSString stringWithFormat:@"%@\n%@",label,PLProfiles.current.profiles[name][@"lastVersionId"]] forState:0];
+        b.titleLabel.numberOfLines=2; b.titleLabel.font=[UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+        [b setTitleColor:UIColor.whiteColor forState:0];
+        [b addTarget:self action:@selector(slot:) forControlEvents:UIControlEventTouchUpInside];
+        OXPaint(b,[name isEqual:PLProfiles.current.selectedProfileName]?OXSelected:OXPanelFace);
+        [self.slots addSubview:b];
+    }
+    [self.view setNeedsLayout];
 }
 - (void)report { OXShareDiagnostics(self,self.support); }
 - (void)playerChanged:(NSNotification *)n { [self refresh]; }
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self.navigationController setToolbarHidden:YES animated:animated];
+    [self loadSlots]; [self hudTitle];
     self.hero.image = OXLoadArt(OXCover(),OXDevicePlan().coverPixels);
     self.lastState = nil;
     OXStyle(self);
     [self.navigationController setNavigationBarHidden:YES animated:animated];
     self.shade.colors = @[(id)[OXBase() colorWithAlphaComponent:.86].CGColor,
                          (id)[OXBase() colorWithAlphaComponent:.52].CGColor,(id)UIColor.clearColor.CGColor];
-    self.shade.locations = @[@0,@.36,@.74];
+    self.shade.startPoint=CGPointMake(.5,1); self.shade.endPoint=CGPointMake(.5,0); self.shade.locations = @[@0,@.4,@1];
     self.glow.style=OXPrimary;
     OXPaint(self.version,OXPanelFace);
     self.version.tintColor = OXAccent();
@@ -313,11 +375,11 @@ static CAGradientLayer *OXBackground(UIView *host) {
     NSArray *state = @[nick ?: @"",instance,version,@(busy),@(self.play.enabled),@(jitReady),@(NSProcessInfo.processInfo.thermalState)];
     if (!busy && [state isEqual:self.lastState]) return;
     self.lastState = state;
-    self.player.enabled = self.version.enabled = self.optionsButton.enabled = self.mods.enabled = self.controls.enabled = !busy;
+    self.libraryButton.enabled=self.systemButton.enabled=self.themeButton.enabled=self.player.enabled = self.version.enabled = self.optionsButton.enabled = self.mods.enabled = self.controls.enabled = !busy;
     NSString *mc = [version hasPrefix:@"fabric-loader-"] ? [version componentsSeparatedByString:@"-"].lastObject : version;
     NSString *jit = jitReady ? @"JAVA EDITION   /   JIT АКТИВЕН" : @"JAVA EDITION   /   НУЖЕН JIT";
     self.caption.text = OXInt(@"ox.cacheOnly",0) ? @"ТОЛЬКО КЭШ" : jit;
-    self.subtitle.text = [NSString stringWithFormat:@"Java %ld    /    %.0f %%    /    %@", (long)OXJavaForVersion(mc),getPrefFloat(@"video.resolution"), OXBudget() ? [NSString stringWithFormat:@"CPU %d   Фон %d",OXBudget(),OXChunkBudget(OXBudget())] : @"Стандарт"];
+    self.subtitle.text = [NSString stringWithFormat:@"Java %ld     ·     %.0f %%\n%@", (long)OXJavaForVersion(mc),getPrefFloat(@"video.resolution"), OXBudget() ? [NSString stringWithFormat:@"CPU %d   Фон %d",OXBudget(),OXChunkBudget(OXBudget())] : @"Стандарт"];
     [self.player setTitle:nick.length ? [@"Офлайн  ·  " stringByAppendingString:nick] : @"Задать ник" forState:UIControlStateNormal];
     NSString *label = PLProfiles.current.selectedProfile[@"oxID"] ? instance :
         ([version hasPrefix:@"fabric-"] ? @"Fabric" : @"Minecraft");

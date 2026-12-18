@@ -25,8 +25,8 @@
     CGContextRef ctx=UIGraphicsGetCurrentContext();
     CGContextSaveGState(ctx);
     [path addClip];
-    UIColor *left=bright?OXRGB(0xb12062):[OXPanel() colorWithAlphaComponent:.91];
-    UIColor *right=bright?(OXInt(@"ox.accent",0)?OXAccent():OXRGB(0xf02b47)):[OXPanel() colorWithAlphaComponent:.68];
+    UIColor *left=bright?OXRGB(0xd02039):[OXPanel() colorWithAlphaComponent:.91];
+    UIColor *right=bright?(OXInt(@"ox.accent",0)?OXAccent():OXRGB(0x7923c6)):[OXPanel() colorWithAlphaComponent:.68];
     NSArray *colors=@[(id)left.CGColor,(id)right.CGColor];
     CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
     CGGradientRef gradient=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,NULL);

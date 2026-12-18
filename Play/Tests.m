@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
         for (int w=568;w<=1366;w+=25) for (int compact=0;compact<=1;compact++) {
             int h=w/2;
             OXScene scene=OXCompose(w,h,compact);
-            CHECK(scene.nodes[OXControlsNav].y+scene.nodes[OXControlsNav].h<scene.nodes[OXCaption].y);
+            CHECK(scene.nodes[OXControlsNav].x+scene.nodes[OXControlsNav].w<scene.nodes[OXPlay].x);
             CHECK(scene.nodes[OXVersion].y+scene.nodes[OXVersion].h<scene.nodes[OXPlay].y);
             CHECK(scene.nodes[OXStats].x>scene.nodes[OXPlay].x+scene.nodes[OXPlay].w);
             for (int i=0;i<OXNodeCount;i++) {
