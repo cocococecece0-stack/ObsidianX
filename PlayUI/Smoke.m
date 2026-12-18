@@ -122,6 +122,10 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         REQUIRE([meter hitTest:CGPointMake(2,2) withEvent:nil]==nil);
         meter.note=[UILabel new];
         [meter gamePosition:[NSNotification notificationWithName:@"OXGamePosition" object:@"/execute in minecraft:overworld run tp @s -3.2 65.0 7.2 0 0"]];
+        REQUIRE([meter.note.text isEqual:@"-4  65  7  S"]);
+        [meter gamePosition:[NSNotification notificationWithName:@"OXGamePosition" object:@"/execute in minecraft:overworld run tp @s -3.2 65.0 7.2 -90 0"]];
+        REQUIRE([meter.note.text isEqual:@"-4  65  7  E"]);
+        [meter gamePosition:[NSNotification notificationWithName:@"OXGamePosition" object:@"/execute in minecraft:overworld run tp @s -3.2 65.0 7.2"]];
         REQUIRE([meter.note.text isEqual:@"-4  65  7"]);
         [self capture:@"Meter.png"];
         [meter removeFromSuperview];
