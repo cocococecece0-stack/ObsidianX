@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#import "OXStudio.h"
+#import "OXTheme.h"
+#import "PLProfiles.h"
+#import "LauncherPreferences.h"
+#import "utils.h"
+
+static NSArray *OXKeys(void) {
+    return @[@[@"Прыжок",@32],@[@"Удар",@(-3)],@[@"Блок",@(-4)],@[@"Сесть",@340],
+        @[@"Бег",@341],@[@"Сумка",@69],@[@"Чат",@84],@[@"Выброс",@81],@[@"Смена",@70],
+        @[@"Камера",@294],@[@"F3",@292],@[@"Esc",@256],@[@"Ввод",@257],@[@"Клав.",@(-1)],
+        @[@"Мышь",@(-5)],@[@"↑",@87],@[@"←",@65],@[@"↓",@83],@[@"→",@68],@[@"Меню",@(-9)]];
+}
+static NSDictionary *OXPad(NSInteger key, CGFloat x, CGFloat y, CGFloat size) {
+    return @{@"key":@(key),@"x":@(x),@"y":@(y),@"size":@(size),@"alpha":@.78};
+}
+static NSArray *OXPadDefaults(void) {
+    return @[OXPad(15,.125,.63,44),OXPad(16,.048,.80,44),OXPad(17,.125,.80,44),OXPad(18,.202,.80,44),
+        OXPad(3,.125,.97,42),OXPad(4,.045,.44,44),OXPad(0,.94,.87,58),OXPad(1,.82,.71,55),
+        OXPad(2,.94,.54,52),OXPad(5,.71,.86,43),OXPad(19,.016,.03,44),OXPad(11,.984,.03,43),
+        OXPad(13,.092,.03,44),OXPad(14,.17,.03,44),OXPad(6,.902,.03,43)];
+}
+static NSString *OXLayoutPath(NSString *name) {
+    if (!getenv("AME_HOME") || ![name hasPrefix:@"OX-"] || ![name hasSuffix:@".json"] ||
+        ![name isEqual:name.lastPathComponent]) return nil;
+    return [[@(getenv("AME_HOME")) stringByAppendingPathComponent:@"controlmap"] stringByAppendingPathComponent:name];
+}
+static BOOL OXValidPads(id list) {
+    if (![list isKindOfClass:NSArray.class] || ![list count] || [list count]>40) return NO;
+    BOOL menu = NO;
+    for (NSDictionary *p in list) {
+        if (![p isKindOfClass:NSDictionary.class]) return NO;
+        for (NSString *key in @[@"x",@"y",@"size",@"alpha",@"key"]) if (![p[key] isKindOfClass:NSNumber.class]) return NO;
+        if ([p[@"key"] unsignedIntegerValue]>=OXKeys().count || [p[@"size"] doubleValue]<32 || [p[@"size"] doubleValue]>90) return NO;
+        for (NSString *key in @[@"x",@"y",@"alpha"]) if ([p[key] doubleValue]<0 || [p[key] doubleValue]>1) return NO;
+        menu |= [p[@"key"] integerValue]==19;
+    }
+    return menu;
+}
+static NSDictionary *OXControls(NSArray *pads, NSInteger scale) {
+    NSMutableArray *buttons = [NSMutableArray array];
+    for (NSDictionary *p in pads) {
+        NSArray *action = OXKeys()[[p[@"key"] integerValue]];
+        NSInteger code = [action[1] integerValue];
+        [buttons addObject:@{@"name":action[0],@"keycodes":@[action[1],@0,@0,@0],
+            @"dynamicX":[NSString stringWithFormat:@"%.6f * (${screen_width} - ${width})",[p[@"x"] doubleValue]],
+            @"dynamicY":[NSString stringWithFormat:@"%.6f * (${screen_height} - ${height})",[p[@"y"] doubleValue]],
+            @"width":p[@"size"],@"height":p[@"size"],@"opacity":p[@"alpha"],@"cornerRadius":@60,
+            @"bgColor":@(0x991b102a),@"strokeColor":@(0xa3c39cff),@"strokeWidth":@1,
+            @"displayInGame":@YES,@"displayInMenu":@(code==256||code<0||code==257),
+            @"isToggle":@(code==340||code==341),@"isSwipeable":@(code==65||code==87||code==83||code==68),@"passThruEnabled":@NO}];
+    }
+    return @{@"version":@8,@"scaledAt":@(MAX(scale,1)),@"mControlDataList":buttons,
+             @"mDrawerDataList":@[],@"mJoystickDataList":@[],@"oxPads":pads};
+}
+@interface OXStudio ()
+@property(nonatomic,strong) UIView *canvas;
+@property(nonatomic,strong) UIScrollView *inspector;
+@property(nonatomic,strong) NSMutableArray *pads, *undo;
+@property(nonatomic,strong) UILabel *sizeText,*alphaText;
+@property(nonatomic,strong) UISlider *scale,*opacity;
+@property(nonatomic,strong) UIButton *action;
+@property(nonatomic) NSInteger selected;
+@property(nonatomic) CGFloat factor;
+@end
+@implementation OXStudio
+- (UIButton *)tool:(NSString *)label at:(CGFloat)y action:(SEL)sel {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    button.frame = CGRectMake(0,y,204,40);
+    button.backgroundColor = OXPanel();
+    button.tintColor = UIColor.whiteColor;
+    button.layer.cornerRadius = 12;
+    [button setTitle:label forState:0];
+    [button addTarget:self action:sel forControlEvents:UIControlEventTouchUpInside];
+    [self.inspector addSubview:button];
+    return button;
+}
+- (UISlider *)slider:(CGFloat)y low:(CGFloat)low high:(CGFloat)high {
+    UISlider *s = [[UISlider alloc] initWithFrame:CGRectMake(6,y,190,34)];
+    s.minimumValue = low; s.maximumValue = high;
+    s.minimumTrackTintColor = OXAccent();
+    [s addTarget:self action:@selector(checkpoint) forControlEvents:UIControlEventTouchDown];
+    [s addTarget:self action:@selector(adjust) forControlEvents:UIControlEventValueChanged];
+    [self.inspector addSubview:s];
+    return s;
+}
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    OXStyle(self);
+    self.title = @"Раскладка";
+    self.navigationItem.rightBarButtonItems = @[
+        [[UIBarButtonItem alloc] initWithTitle:@"Применить" style:UIBarButtonItemStyleDone target:self action:@selector(saveLayout)],
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(add)],
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemUndo target:self action:@selector(revert)]];
+    self.canvas = [UIView new];
+    self.canvas.clipsToBounds = YES;
+    self.canvas.layer.cornerRadius = 18;
+    self.canvas.backgroundColor = OXPanel();
+    [self.view addSubview:self.canvas];
+    self.inspector = [UIScrollView new];
+    [self.view addSubview:self.inspector];
+    self.inspector.contentSize = CGSizeMake(204,350);
+    self.action = [self tool:@"Действие" at:0 action:@selector(assignKey)];
+    self.sizeText = [[UILabel alloc] initWithFrame:CGRectMake(6,47,190,20)];
+    self.alphaText = [[UILabel alloc] initWithFrame:CGRectMake(6,106,190,20)];
+    for (UILabel *label in @[self.sizeText,self.alphaText]) {
+        label.font = [UIFont monospacedDigitSystemFontOfSize:14 weight:UIFontWeightMedium];
+        label.textColor = UIColor.whiteColor; [self.inspector addSubview:label];
+    }
+    self.scale = [self slider:68 low:32 high:90];
+    self.opacity = [self slider:128 low:.25 high:1];
+    [self tool:@"Отразить для левши" at:166 action:@selector(mirror)];
+    [self tool:@"Убрать кнопку" at:212 action:@selector(remove)];
+    [self tool:@"Начать заново" at:258 action:@selector(reset)];
+    [self tool:@"Вернуть прошлую" at:304 action:@selector(previous)];
+    NSString *file = OXLayoutPath([PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"]);
+    NSDictionary *layout = file ? parseJSONFromFile(file) : nil;
+    self.pads = [(OXValidPads(layout[@"oxPads"]) ? layout[@"oxPads"] : OXPadDefaults()) mutableCopy];
+    self.undo = [NSMutableArray array]; self.selected = MIN(6,self.pads.count-1);
+    [self build];
+}
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    CGRect rect = CGRectInset(self.view.safeAreaLayoutGuide.layoutFrame,12,6);
+    CGFloat w = MAX(1,rect.size.width-218), h = rect.size.height;
+    CGSize screen = self.view.bounds.size;
+    self.factor = MIN(w/MAX(1,screen.width),h/MAX(1,screen.height));
+    CGSize size = CGSizeMake(screen.width*self.factor,screen.height*self.factor);
+    self.canvas.frame = CGRectMake(rect.origin.x+(w-size.width)/2,CGRectGetMidY(rect)-size.height/2,size.width,size.height);
+    self.inspector.frame = CGRectMake(CGRectGetMaxX(rect)-204,rect.origin.y,204,h);
+    [self paint];
+}
+- (void)checkpoint {
+    if (self.undo.count==30) [self.undo removeObjectAtIndex:0];
+    [self.undo addObject:[self.pads copy]];
+}
+- (void)revert {
+    if (!self.undo.count) return;
+    self.pads = [self.undo.lastObject mutableCopy]; [self.undo removeLastObject];
+    self.selected = MIN(self.selected,self.pads.count-1); [self build];
+}
+- (void)reset { [self checkpoint]; self.pads = [OXPadDefaults() mutableCopy]; self.selected=6; [self build]; }
+- (void)build {
+    for (UIView *item in self.canvas.subviews) [item removeFromSuperview];
+    UIImageView *background = [[UIImageView alloc] initWithImage:[UIImage imageNamed:OXCover()]];
+    background.frame = self.canvas.bounds; background.contentMode = UIViewContentModeScaleAspectFill;
+    background.autoresizingMask = UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    background.alpha = .47;
+    [self.canvas addSubview:background];
+    for (NSInteger i=0;i<self.pads.count;i++) {
+        UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom]; b.tag = i;
+        b.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightBold];
+        b.titleLabel.adjustsFontSizeToFitWidth = YES; b.titleLabel.minimumScaleFactor = .55;
+        b.contentEdgeInsets = UIEdgeInsetsMake(0,3,0,3);
+        [b addTarget:self action:@selector(selectPad:) forControlEvents:UIControlEventTouchUpInside];
+        [b addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(move:)]];
+        [self.canvas addSubview:b];
+    }
+    [self refresh]; [self paint];
+}
+- (void)paint {
+    CGSize size = self.canvas.bounds.size;
+    for (UIButton *b in self.canvas.subviews) {
+        if (![b isKindOfClass:UIButton.class]) continue;
+        NSDictionary *p = self.pads[b.tag];
+        CGFloat d = [p[@"size"] doubleValue]*self.factor;
+        b.frame = CGRectMake([p[@"x"] doubleValue]*(size.width-d),[p[@"y"] doubleValue]*(size.height-d),d,d);
+        b.layer.cornerRadius = d*.35;
+        BOOL chosen = b.tag==self.selected;
+        b.layer.borderWidth = chosen?2:1;
+        b.layer.borderColor = (chosen ? UIColor.whiteColor : OXAccent()).CGColor;
+        b.backgroundColor = chosen ? OXRGB(0xbc1950) : OXBase();
+        b.alpha = chosen?1:[p[@"alpha"] doubleValue];
+        [b setTitle:OXKeys()[[p[@"key"] integerValue]][0] forState:0];
+    }
+}
+- (void)refresh {
+    NSDictionary *p = self.pads[self.selected];
+    self.scale.value = [p[@"size"] floatValue]; self.opacity.value = [p[@"alpha"] floatValue];
+    [self.action setTitle:[OXKeys()[[p[@"key"] integerValue]][0] stringByAppendingString:@"   ⌄"] forState:0];
+    self.sizeText.text = [NSString stringWithFormat:@"Размер   %.0f",self.scale.value];
+    self.alphaText.text = [NSString stringWithFormat:@"Видимость   %.0f %%",self.opacity.value*100];
+}
+- (void)selectPad:(UIButton *)b { self.selected=b.tag; [self.canvas bringSubviewToFront:b]; [self refresh]; [self paint]; }
+- (void)move:(UIPanGestureRecognizer *)g {
+    if (g.state==UIGestureRecognizerStateBegan) { [self checkpoint]; [self selectPad:(UIButton *)g.view]; }
+    CGPoint delta = [g translationInView:self.canvas];
+    [g setTranslation:CGPointZero inView:self.canvas];
+    NSMutableDictionary *p = [self.pads[self.selected] mutableCopy];
+    p[@"x"] = @(MIN(1,MAX(0,[p[@"x"] doubleValue]+delta.x/MAX(1,self.canvas.bounds.size.width-g.view.bounds.size.width))));
+    p[@"y"] = @(MIN(1,MAX(0,[p[@"y"] doubleValue]+delta.y/MAX(1,self.canvas.bounds.size.height-g.view.bounds.size.height))));
+    self.pads[self.selected]=p; [self paint];
+}
+- (void)adjust {
+    NSMutableDictionary *p = [self.pads[self.selected] mutableCopy];
+    p[@"size"]=@(round(self.scale.value)); p[@"alpha"]=@(self.opacity.value);
+    self.pads[self.selected]=p; [self refresh]; [self paint];
+}
+- (void)mirror {
+    [self checkpoint];
+    for (NSUInteger i=0;i<self.pads.count;i++) {
+        NSMutableDictionary *p=[self.pads[i] mutableCopy]; p[@"x"]=@(1-[p[@"x"] doubleValue]); self.pads[i]=p;
+    }
+    [self paint];
+}
+- (void)notice:(NSString *)text {
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Управление" message:text preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:a animated:YES completion:nil];
+}
+- (BOOL)protectedKey {
+    if ([self.pads[self.selected][@"key"] integerValue]!=19) return NO;
+    [self notice:@"Кнопка меню нужна для выхода из игры. Её можно передвинуть."];
+    return YES;
+}
+- (void)remove {
+    if ([self protectedKey]) return;
+    [self checkpoint]; [self.pads removeObjectAtIndex:self.selected]; self.selected=0; [self build];
+}
+- (void)assignKey { if (![self protectedKey]) [self pick:NO]; }
+- (void)add { if (self.pads.count<40) [self pick:YES]; else [self notice:@"Достигнут лимит в 40 кнопок."]; }
+- (void)pick:(BOOL)add {
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"Действие" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    for (NSInteger i=0;i<OXKeys().count-1;i++) {
+        [menu addAction:[UIAlertAction actionWithTitle:OXKeys()[i][0] style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+            [self checkpoint];
+            if (add) { self.selected=self.pads.count; [self.pads addObject:OXPad(i,.5,.5,52)]; }
+            else { NSMutableDictionary *p=[self.pads[self.selected] mutableCopy]; p[@"key"]=@(i); self.pads[self.selected]=p; }
+            [self build];
+        }]];
+    }
+    [menu addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
+    menu.popoverPresentationController.sourceView=self.action;
+    menu.popoverPresentationController.sourceRect=self.action.bounds;
+    [self presentViewController:menu animated:YES completion:nil];
+}
+- (BOOL)activate:(NSString *)name previous:(NSString *)old {
+    PLProfiles *profiles = PLProfiles.current;
+    NSMutableDictionary *root = [profiles.profileDict mutableCopy];
+    NSMutableDictionary *items = [profiles.profiles mutableCopy];
+    NSMutableDictionary *p = [profiles.selectedProfile mutableCopy];
+    if (!p || !profiles.selectedProfileName) return NO;
+    if (name.length) p[@"defaultTouchCtrl"]=name; else [p removeObjectForKey:@"defaultTouchCtrl"];
+    p[@"oxPreviousControl"]=old ?: @"";
+    items[profiles.selectedProfileName]=p;
+    root[@"profiles"]=items;
+    NSError *error=saveJSONToFile(root,profiles.profilePath);
+    if (error) { [self notice:error.localizedDescription]; return NO; }
+    profiles.profileDict=root;
+    return YES;
+}
+- (void)previous {
+    NSDictionary *p=PLProfiles.current.selectedProfile;
+    if (!OXLayoutPath(p[@"defaultTouchCtrl"])) { [self notice:@"Сейчас используется обычная раскладка."]; return; }
+    if ([self activate:p[@"oxPreviousControl"] previous:p[@"defaultTouchCtrl"]])
+        [self.navigationController popViewControllerAnimated:YES];
+}
+- (void)saveLayout {
+    NSMutableDictionary *p=PLProfiles.current.selectedProfile;
+    if (!p || !OXValidPads(self.pads)) { [self notice:@"Выберите игровой профиль и проверьте кнопки."]; return; }
+    NSString *old=p[@"defaultTouchCtrl"];
+    NSString *name=[NSString stringWithFormat:@"OX-%@.json",NSUUID.UUID.UUIDString];
+    NSString *path=OXLayoutPath(name);
+    NSError *err=nil;
+    NSDictionary *doc=OXControls(self.pads,getPrefFloat(@"control.button_scale") ?: 100);
+    NSData *data=[NSJSONSerialization dataWithJSONObject:doc options:0 error:&err];
+    if (!path || !data || ![NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&err] ||
+        ![data writeToFile:path options:NSDataWritingAtomic error:&err]) { [self notice:err.localizedDescription ?: @"Не удалось сохранить."]; return; }
+    if ([self activate:name previous:old]) [self.navigationController popViewControllerAnimated:YES];
+}
+@end

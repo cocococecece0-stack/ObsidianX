@@ -4,7 +4,7 @@ import shutil
 
 def integrate(edit):
     native = Path("Natives")
-    for name in ("OXDiagnostic.h", "OXDiagnostic.m", "OXPolicy.h", "OXOverlay.m", "OXTheme.h", "OXCatalog.m", "OXCatalog.h"):
+    for name in ("OXStudio.h", "OXStudio.m", "OXWork.h", "OXDiagnostic.h", "OXDiagnostic.m", "OXPolicy.h", "OXOverlay.m", "OXTheme.h", "OXCatalog.m", "OXCatalog.h"):
         shutil.copyfile(Path(__file__).with_name(name), native / name)
 
     def change(file, a, b):
@@ -15,7 +15,7 @@ def integrate(edit):
         i = text.index(start)
         change(file, text[i:text.index(end, i)], body)
 
-    change("CMakeLists.txt", "  OXSettings.m", "  OXSettings.m\n  OXOverlay.m\n  OXDiagnostic.m\n  OXCatalog.m")
+    change("CMakeLists.txt", "  OXSettings.m", "  OXSettings.m\n  OXStudio.m\n  OXOverlay.m\n  OXDiagnostic.m\n  OXCatalog.m")
     change("LauncherSplitViewController.m", "self.delegate = self;", """self.delegate = self;
     self.presentsWithGesture = NO;
     self.displayModeButtonVisibility = UISplitViewControllerDisplayModeButtonVisibilityNever;
@@ -153,9 +153,10 @@ void pojavRewindEvents() {
     change("JavaLauncher.m", '    margv[++margc] = "-Xms128M";', '''
     if ([NSUserDefaults.standardUserDefaults boolForKey:@"ox.legacyWait"])
         margv[++margc] = "-Dobsidian.legacyWait=true";
-    NSInteger workers = [NSUserDefaults.standardUserDefaults integerForKey:@"ox.workers"];
-    if (workers >= 2 && workers <= 4 && !launchJar) {
-        margv[++margc] = [NSString stringWithFormat:@"-XX:ActiveProcessorCount=%ld", (long)workers].UTF8String;
+    if (!launchJar) {
+        NSString *custom = [PLProfiles resolveKeyForCurrentProfile:@"javaArgs"];
+        for (NSString *option in OXWorkerArguments(OXBudget(),custom))
+            margv[++margc] = option.UTF8String;
     }
     margv[++margc] = "-Xms128M";''')
     change("LauncherProfilesViewController.m", '@"lastVersionId": @"latest-release"', '@"lastVersionId": @"1.20.5"')

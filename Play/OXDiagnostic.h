@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
-#import "OXPolicy.h"
+#import "OXWork.h"
 
 // Build a support log from typed fields. Never copy chat, launch arguments,
 // account records, file paths or arbitrary exception messages into an export.
@@ -80,7 +80,7 @@ static inline NSString *OXRecentCrash(NSString *game, NSDate *since) {
 
 static inline BOOL OXNeedsInputTicks(BOOL gyro, NSUInteger pads) { return gyro || pads > 0; }
 static inline NSString *OXSampleHeader(void) {
-    return @"seconds,fps,cpu_percent,thermal,low_power,glfw_calls,glfw_wait_ms,memory_warning\n";
+    return @"seconds,fps,cpu_percent,thermal,low_power,glfw_calls,glfw_wait_ms,memory_warning,render_est,server_est,jit_est,gc_est,worker_est,other_est\n";
 }
 static inline void OXAppendSample(NSMutableArray<NSString *> *rows, NSString *line) {
     if (rows.count >= 120) [rows removeObjectsInRange:NSMakeRange(0, rows.count-119)];

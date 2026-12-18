@@ -88,6 +88,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         REQUIRE([BaseAuthenticator.current.authData[@"username"] isEqual:@"Steve"]);
         REQUIRE([home.player.currentTitle containsString:@"Steve"]);
         REQUIRE([home.version.currentTitle containsString:@"1.20.5"]);
+        CGFloat wide = home.play.bounds.size.width;
         [self capture:@"Home.png"];
         REQUIRE(CGRectEqualToRect(home.glow.frame,home.play.bounds));
         REQUIRE(CGRectEqualToRect(home.shade.frame,home.hero.bounds));
@@ -113,11 +114,23 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             REQUIRE(getPrefBool(@"ox.cacheOnly") && getPrefBool(@"ox.compact"));
             [nav popViewControllerAnimated:NO];
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
-                REQUIRE(home.heroWidth.multiplier < .4);
+                REQUIRE(home.play.bounds.size.width < wide);
                 REQUIRE([home.caption.text containsString:@"КЭШ"]);
                 [self capture:@"Compact.png"];
                 REQUIRE(CGRectEqualToRect(home.glow.frame,home.play.bounds));
                 REQUIRE(CGRectEqualToRect(home.shade.frame,home.hero.bounds));
+                [home.controls sendActionsForControlEvents:UIControlEventTouchUpInside];
+                OXStudio *studio=(id)nav.topViewController;
+                REQUIRE([studio isKindOfClass:OXStudio.class]);
+                [studio.view layoutIfNeeded];
+                [self capture:@"Studio.png"];
+                [studio saveLayout];
+                [PLProfiles updateCurrent];
+                NSString *saved = PLProfiles.current.selectedProfile[@"defaultTouchCtrl"];
+                REQUIRE([saved hasPrefix:@"OX-"]);
+                NSDictionary *record = parseJSONFromFile([[output() stringByAppendingPathComponent:@"controlmap"] stringByAppendingPathComponent:saved]);
+                REQUIRE([record[@"version"] intValue]==8 && [record[@"mControlDataList"] count]==15);
+                REQUIRE([record[@"mControlDataList"][6][@"keycodes"][0] intValue]==32);
                 [home.optionsButton sendActionsForControlEvents:UIControlEventTouchUpInside];
                 OXSettings *diag = (id)nav.topViewController;
                 [diag.view layoutIfNeeded];
@@ -128,7 +141,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 NSString *raw = @"java.lang.NoClassDefFoundError: PrivateName --accessToken Secret";
                 REQUIRE([raw writeToFile:[output() stringByAppendingPathComponent:@"latestlog.old.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil]);
                 OXRecordLaunch(output(),@"1.20.5",@"java-21-openjdk",1024,1920,1080);
-                OXSample(@"1,60,120,1,0,40,150.0,0\n",YES);
+                OXSample(@"1,60,120,1,0,40,150.0,0,10,2,3,1,4,100\n",YES);
                 [diag.table.delegate tableView:diag.table didSelectRowAtIndexPath:row];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{
                     UINavigationController *modal = (id)(diag.presentedViewController ?: nav.presentedViewController);

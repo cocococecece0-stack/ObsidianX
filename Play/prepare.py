@@ -24,10 +24,12 @@ def edit(file, before, after):
 info = Path("Natives/Info.plist")
 plist = plistlib.loads(info.read_bytes())
 plist.update(CFBundleDisplayName="ObsidianX", CFBundleIdentifier="dev.obsidianx.play",
-             CFBundleShortVersionString="1.0", CFBundleVersion="101", UIRequiresFullScreen=True)
+             CFBundleShortVersionString="1.1408", CFBundleVersion="1408", CFBundleName="ObsidianX", CFBundleExecutable="ObsidianX", UIRequiresFullScreen=True)
 plist["CFBundleURLTypes"][0].update(CFBundleURLName="dev.obsidianx.play", CFBundleURLSchemes=["obsidianxplay"])
 for key in ["UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations~ipad"]:
     plist[key] = ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]
+plist["NSLocalNetworkUsageDescription"]="ObsidianX использует локальную сеть для поиска серверов игры."
+plist["NSMicrophoneUsageDescription"]="Микрофон используется модами голосового чата."
 info.write_bytes(plistlib.dumps(plist, sort_keys=False))
 from customize import customize
 customize(edit)
@@ -60,3 +62,18 @@ for v in (8,17,21,25):
 edit("Makefile", make[make.index("jre: native"):make.index("dep_mg:")], recipe+"\n")
 edit("Makefile", make[make.index("ifneq ($(call METHOD_DEPCHECK,ldid)"):make.index("ifneq ($(call METHOD_DEPCHECK,curl")], "")
 edit("Makefile", make[make.index("\tldid -S $(OUTPUTDIR)/Payload/"):make.index("\tchmod -R 755 $(OUTPUTDIR)/Payload")], "")
+
+# Keep Mach-O target names, JNI lookups and the bundle executable in sync.
+for rel in ["Natives/CMakeLists.txt", "Makefile", "Natives/main.m", "Natives/JavaLauncher.m",
+            "Natives/dyld_patch_platform.m", "JavaApp/src/lwjgl/org/lwjgl/glfw/GLFW.java",
+            "JavaApp/src/launcher/net/kdt/pojavlaunch/uikit/UIKit.java",
+            "JavaApp/src/launcher/net/kdt/pojavlaunch/value/MinecraftAccount.java"]:
+    src=Path(rel)
+    data=src.read_text(encoding="utf8")
+    if rel=="Natives/main.m":
+        data=data.replace('isNotSandboxed ? @"/AngelAuraAmethyst":@""','isNotSandboxed ? @"/ObsidianX":@""')
+    for token in ("AngelAuraAmethyst","Angel Aura Amethyst","Amethyst"):
+        data=data.replace(token,"ObsidianX")
+    src.write_bytes(data.encode("utf8"))
+cover = root / "Play" / "Eclipse.png"
+Path("Natives/resources/OXEclipse.png").write_bytes(cover.read_bytes())

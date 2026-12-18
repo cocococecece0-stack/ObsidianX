@@ -62,8 +62,9 @@ void OXDidSwap(void) { atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed);
     unsigned waits = 0;
     double waitMS = OXReadWaitMS(&waits);
     if (self.lastSample && elapsed > 0) {
-        NSString *line = [NSString stringWithFormat:@"%.1f,%.1f,%.1f,%ld,%d,%u,%.2f,%d\n",
-                          now-self.began,count/elapsed,work,(long)t,info.lowPowerModeEnabled,waits,waitMS,self.warned];
+        NSString *line = [NSString stringWithFormat:@"%.1f,%.1f,%.1f,%ld,%d,%u,%.2f,%d%@\n",
+                          now-self.began,count/elapsed,work,(long)t,info.lowPowerModeEnabled,waits,waitMS,self.warned,
+                          !OXInt(@"ox.noStats",0) ? OXThreadSample() : @",-1,-1,-1,-1,-1,-1"];
         OXSample(line, t != self.heat || self.warned);
         self.heat = t;
         [self.trace writeData:[line dataUsingEncoding:NSUTF8StringEncoding] error:nil];

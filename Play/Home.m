@@ -5,6 +5,8 @@
 #import "LauncherProfilesViewController.h"
 #import "OXSettings.h"
 #import "OXTheme.h"
+#import "OXDiagnostic.h"
+#import "OXStudio.h"
 #import "OXCatalog.h"
 #import "OXLocal.h"
 #import "utils.h"
@@ -130,7 +132,9 @@ void OXChoose(UIViewController *vc) {
 @property(nonatomic,strong) UIImageView *hero;
 @property(nonatomic,strong) UILabel *caption;
 @property(nonatomic,strong) UIStackView *stats;
-@property(nonatomic,strong) NSLayoutConstraint *heroWidth;
+@property(nonatomic,strong) UIImageView *mark;
+@property(nonatomic,strong) UILabel *build, *brand;
+@property(nonatomic,strong) UIButton *support;
 @property(nonatomic,strong) UIButton *mods, *controls;
 @property(nonatomic,strong) CAGradientLayer *glow, *shade;
 @property(nonatomic,strong) UILabel *subtitle;
@@ -177,129 +181,127 @@ static CAGradientLayer *OXBackground(UIView *host) {
 }
 - (UIButton *)row:(NSString *)name icon:(NSString *)symbol action:(SEL)action {
     UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
-    b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-    b.contentEdgeInsets = UIEdgeInsetsMake(0, 17, 0, 17);
-    b.titleEdgeInsets = UIEdgeInsetsMake(0, 12, 0, 0);
-    b.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    b.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     b.titleLabel.adjustsFontSizeToFitWidth = YES;
-    b.titleLabel.minimumScaleFactor = .65;
-    b.tintColor = OXColor(0xc2aaff);
+    b.titleLabel.minimumScaleFactor = .55;
+    b.titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    b.contentEdgeInsets = UIEdgeInsetsMake(0,12,0,12);
+    b.titleEdgeInsets = UIEdgeInsetsMake(0,6,0,-6);
     [b setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
     [b setTitle:name forState:UIControlStateNormal];
     [b setImage:[UIImage systemImageNamed:symbol] forState:UIControlStateNormal];
-    b.backgroundColor = OXColor(0x1c1b29);
-    b.layer.cornerRadius = 18;
+    b.layer.cornerRadius = 15;
     b.layer.cornerCurve = kCACornerCurveContinuous;
+    b.layer.borderColor = [UIColor.whiteColor colorWithAlphaComponent:.14].CGColor;
+    b.layer.borderWidth = 0.7;
     [b addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:b];
     return b;
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = OXBase();
-    UIStackView *columns = [UIStackView new];
-    columns.spacing = 18;
-    columns.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:columns];
-    UILayoutGuide *g = self.view.safeAreaLayoutGuide;
-    [NSLayoutConstraint activateConstraints:@[
-        [columns.leftAnchor constraintEqualToAnchor:g.leftAnchor constant:14],
-        [columns.rightAnchor constraintEqualToAnchor:g.rightAnchor constant:-14],
-        [columns.topAnchor constraintEqualToAnchor:g.topAnchor constant:14],
-        [columns.bottomAnchor constraintEqualToAnchor:g.bottomAnchor constant:-12]
-    ]];
-    UIImageView *hero = [[UIImageView alloc] initWithImage:[UIImage imageNamed:OXCover()]];
-    self.hero = hero;
-    hero.clipsToBounds = YES;
-    hero.contentMode = UIViewContentModeScaleAspectFill;
-    hero.layer.cornerRadius = 26;
-    hero.layer.cornerCurve = kCACornerCurveContinuous;
-    [columns addArrangedSubview:hero];
-    self.shade = OXBackground(hero);
-    self.shade.colors = @[(id)[UIColor colorWithRed:.23 green:.02 blue:.13 alpha:.38].CGColor,
-                          (id)UIColor.clearColor.CGColor,(id)OXRGB(0x110718).CGColor];
-    self.shade.locations = @[@0,@0.36,@1];
-    UIImageView *mark = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"OXMark"]];
-    mark.clipsToBounds = YES;
-    mark.layer.cornerRadius = 11;
-    mark.translatesAutoresizingMaskIntoConstraints = NO;
-    [hero addSubview:mark];
-    UILabel *edition = [self label:@"O B S I D I A N    /    1.0" size:12 color:0xffffff];
-    edition.translatesAutoresizingMaskIntoConstraints = NO;
-    [hero addSubview:edition];
-    self.caption = [self label:@"" size:13 color:0xffafca];
-    UILabel *brand = [self label:@"ObsidianX" size:36 color:0xffffff];
-    brand.font = [UIFont systemFontOfSize:36 weight:UIFontWeightBlack];
-    self.subtitle = [self label:@"" size:14 color:0xe3d9ef];
+    self.hero = [[UIImageView alloc] initWithImage:[UIImage imageNamed:OXCover()]];
+    self.hero.clipsToBounds = YES;
+    self.hero.contentMode = UIViewContentModeScaleAspectFill;
+    [self.view addSubview:self.hero];
+    self.shade = OXBackground(self.hero);
+    self.shade.startPoint = CGPointMake(0,0.5);
+    self.shade.endPoint = CGPointMake(1,0.5);
+    self.mark = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"OXMark"]];
+    self.mark.clipsToBounds = YES;
+    self.mark.layer.cornerRadius = 12;
+    self.brand = [self label:@"ObsidianX" size:23 color:0xffffff];
+    self.brand.font = [UIFont systemFontOfSize:23 weight:UIFontWeightBlack];
+    self.build = [self label:@"1.1408  PRE" size:11 color:0xffb1c7];
+    self.build.font = [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightBold];
+    self.caption = [self label:@"" size:12 color:0xd9baff];
+    self.subtitle = [self label:@"" size:12 color:0xe5d7ef];
     self.thermal = [self label:@"" size:13 color:0x8ee8cc];
-    self.memory = [self label:@"" size:13 color:0xe0cfe6];
-    self.memory.textAlignment = NSTextAlignmentRight;
+    self.memory = [self label:@"" size:12 color:0xd5cddd];
     self.stats = [[UIStackView alloc] initWithArrangedSubviews:@[self.thermal,self.memory]];
     self.stats.distribution = UIStackViewDistributionFillEqually;
-    UIStackView *title = [[UIStackView alloc] initWithArrangedSubviews:@[self.caption,brand,self.subtitle,self.stats]];
-    title.axis = UILayoutConstraintAxisVertical;
-    title.spacing = 4;
-    [title setCustomSpacing:15 afterView:self.subtitle];
-    title.translatesAutoresizingMaskIntoConstraints = NO;
-    [hero addSubview:title];
-    [NSLayoutConstraint activateConstraints:@[
-        [mark.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:16],
-        [mark.topAnchor constraintEqualToAnchor:hero.topAnchor constant:16],
-        [mark.widthAnchor constraintEqualToConstant:36],[mark.heightAnchor constraintEqualToConstant:36],
-        [edition.leadingAnchor constraintEqualToAnchor:mark.trailingAnchor constant:10],
-        [edition.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-10],
-        [edition.centerYAnchor constraintEqualToAnchor:mark.centerYAnchor],
-        [title.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:18],
-        [title.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor constant:-18],
-        [title.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:-18]
-    ]];
+    self.stats.layer.cornerRadius = 15;
+    self.stats.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:.57];
+    self.thermal.textAlignment = self.memory.textAlignment = NSTextAlignmentCenter;
+    for (UIView *v in @[self.mark,self.brand,self.build,self.caption,self.subtitle,self.stats]) [self.view addSubview:v];
     self.player = [self row:@"" icon:@"person.crop.circle.fill" action:@selector(choose)];
-    self.version = [self row:@"" icon:@"cube.fill" action:@selector(profiles)];
+    self.version = [self row:@"" icon:@"chevron.down.circle.fill" action:@selector(profiles)];
+    self.version.layer.borderWidth = 0;
+    self.version.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    self.version.contentEdgeInsets = UIEdgeInsetsMake(0,0,0,4);
+    self.version.titleLabel.font = [UIFont systemFontOfSize:32 weight:UIFontWeightHeavy];
     self.play = [self row:@"Играть" icon:@"play.fill" action:@selector(start:)];
-    self.optionsButton = [self row:@"Настройки" icon:@"gearshape.fill" action:@selector(options)];
-    self.mods = [self row:@"Моды" icon:@"square.stack.3d.up.fill" action:@selector(openMods)];
+    self.optionsButton = [self row:@"Настройки" icon:@"slider.horizontal.3" action:@selector(options)];
+    self.mods = [self row:@"Моды" icon:@"shippingbox.fill" action:@selector(openMods)];
     self.controls = [self row:@"Управление" icon:@"gamecontroller.fill" action:@selector(openControls)];
+    self.support = [self row:@"Отчёт" icon:@"waveform.path.ecg" action:@selector(report)];
     self.player.accessibilityIdentifier = @"ox.player";
     self.version.accessibilityIdentifier = @"ox.version";
     self.play.accessibilityIdentifier = @"ox.play";
     self.play.clipsToBounds = YES;
     self.play.tintColor = UIColor.whiteColor;
-    self.play.contentHorizontalAlignment = UIControlContentHorizontalAlignmentCenter;
     self.play.titleLabel.font = [UIFont systemFontOfSize:21 weight:UIFontWeightBold];
     self.glow = OXBackground(self.play);
-    self.glow.startPoint = CGPointMake(0,0.5);
-    self.glow.endPoint = CGPointMake(1,0.5);
-    UIStackView *pair = [[UIStackView alloc] initWithArrangedSubviews:@[self.controls,self.mods]];
-    pair.distribution = UIStackViewDistributionFillEqually;
-    pair.spacing = 10;
-    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[self.player,self.version,self.play,pair,self.optionsButton]];
-    stack.axis = UILayoutConstraintAxisVertical;
-    stack.distribution = UIStackViewDistributionFillEqually;
-    stack.spacing = 10;
-    [columns addArrangedSubview:stack];
+    self.glow.startPoint = CGPointMake(0,0.25);
+    self.glow.endPoint = CGPointMake(1,0.75);
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(playerChanged:) name:@"OXPlayerChanged" object:nil];
 }
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    CGRect safe = UIEdgeInsetsInsetRect(self.view.bounds,self.view.safeAreaInsets);
+    CGFloat w = safe.size.width, h = safe.size.height;
+    CGFloat pad = MIN(32,MAX(14,w*.032));
+    CGFloat x = CGRectGetMinX(safe)+pad, y = CGRectGetMinY(safe)+10;
+    w -= 2*pad;
+    CGFloat bottom = CGRectGetMaxY(safe)-10;
+    CGFloat dock = MIN(62, MAX(44,h*.145));
+    CGFloat left = MIN(438, w * (OXInt(@"ox.compact",0) ? .46 : .55));
+    CGFloat row = MIN(62, MAX(46,h*.16));
+    self.hero.frame = self.view.bounds;
+    self.mark.frame = CGRectMake(x,y,42,42);
+    self.brand.frame = CGRectMake(x+52,y+1,147,25);
+    self.build.frame = CGRectMake(x+53,y+27,140,14);
+    CGFloat profile = MIN(204,w*.30);
+    self.player.frame = CGRectMake(x+w-profile,y,profile,44);
+    self.stats.frame = CGRectMake(x+w-profile-184,y+4,174,36);
+    self.stats.hidden = OXInt(@"ox.hideStats",0) || w-profile<376;
+    CGFloat mid = (y+46+bottom-dock)*.5;
+    self.caption.frame = CGRectMake(x+2,mid-row-22,left,18);
+    self.version.frame = CGRectMake(x,mid-row-4,left,row);
+    self.subtitle.frame = CGRectMake(x+2,mid-2,left,18);
+    self.play.frame = CGRectMake(x,mid+26,left,row);
+    CGFloat unit = (w-30)/4;
+    NSInteger index = 0;
+    for (UIButton *b in @[self.mods,self.controls,self.support,self.optionsButton]) {
+        b.frame = CGRectMake(x+index*(unit+10),bottom-dock,unit,dock);
+        b.contentEdgeInsets = UIEdgeInsetsMake(0,unit<155?6:14,0,unit<155?6:14);
+        index++;
+    }
+}
+- (void)report { OXShareDiagnostics(self,self.support); }
 - (void)playerChanged:(NSNotification *)n { [self refresh]; }
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self.navigationController setToolbarHidden:YES animated:animated];
-    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-    self.hero.image = [UIImage imageNamed:[defaults boolForKey:@"ox.mountains"] ? @"OXMountains" : @"OXLandscape"];
+    self.hero.image = [UIImage imageNamed:OXCover()];
     OXStyle(self);
     [self.navigationController setNavigationBarHidden:YES animated:animated];
-    self.heroWidth.active = NO;
-    self.heroWidth = [self.hero.widthAnchor constraintEqualToAnchor:self.hero.superview.widthAnchor multiplier:OXInt(@"ox.compact",0) ? .35 : .48];
-    self.heroWidth.active = YES;
-    self.glow.colors = @[(id)OXRGB(0x6825c8).CGColor,(id)OXRGB(0xbc164a).CGColor,(id)OXRGB(0xc31030).CGColor];
-    if (OXInt(@"ox.accent",0)) self.glow.colors = @[(id)OXRGB(0x611c81).CGColor,(id)OXAccent().CGColor];
-    for (UIButton *button in @[self.player,self.version,self.controls,self.mods,self.optionsButton]) {
-        button.backgroundColor = OXPanel();
+    self.shade.colors = @[(id)[OXBase() colorWithAlphaComponent:.86].CGColor,
+                         (id)[OXBase() colorWithAlphaComponent:.52].CGColor,(id)UIColor.clearColor.CGColor];
+    self.shade.locations = @[@0,@.38,@.75];
+    self.glow.colors = @[(id)OXRGB(0x6930cf).CGColor,(id)OXRGB(0xb62569).CGColor,(id)OXRGB(0xe20f39).CGColor];
+    if (OXInt(@"ox.accent",0)) self.glow.colors = @[(id)OXRGB(0x511c77).CGColor,(id)OXAccent().CGColor];
+    self.version.tintColor = OXAccent();
+    for (UIButton *button in @[self.player,self.controls,self.mods,self.support,self.optionsButton]) {
+        button.backgroundColor = [OXPanel() colorWithAlphaComponent:.86];
         button.tintColor = OXAccent();
     }
-    self.stats.hidden = [defaults boolForKey:@"ox.hideStats"];
+    [self.view setNeedsLayout];
     [self refresh];
     __weak typeof(self) weakSelf = self;
     [self.timer invalidate];
     self.timer = [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *timer){ [weakSelf refresh]; }];
+    self.timer.tolerance = .2;
 }
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
@@ -317,11 +319,11 @@ static CAGradientLayer *OXBackground(UIView *host) {
     BOOL busy = [nav oxIsBusy];
     self.player.enabled = self.version.enabled = self.optionsButton.enabled = self.mods.enabled = self.controls.enabled = !busy;
     NSString *mc = [version hasPrefix:@"fabric-loader-"] ? [version componentsSeparatedByString:@"-"].lastObject : version;
-    NSString *jit = isJITEnabled(false) ? @"JIT АКТИВЕН" : @"JIT НЕ АКТИВЕН";
+    NSString *jit = isJITEnabled(false) ? @"JAVA EDITION   /   JIT АКТИВЕН" : @"JAVA EDITION   /   НУЖЕН JIT";
     self.caption.text = OXInt(@"ox.cacheOnly",0) ? @"ТОЛЬКО КЭШ" : jit;
-    self.subtitle.text = [NSString stringWithFormat:@"%@   /   %.0f %%   /   %@", @"ARM64", getPrefFloat(@"video.resolution"), [version hasPrefix:@"fabric-"] ? @"Fabric" : @"Java Edition"];
-    [self.player setTitle:nick.length ? [@"Офлайн   /   " stringByAppendingString:nick] : @"Создать локальный профиль" forState:UIControlStateNormal];
-    [self.version setTitle:[NSString stringWithFormat:@"%@  %@    /    Java %ld", [version hasPrefix:@"fabric-"] ? @"Fabric" : @"Minecraft", mc, (long)OXJavaForVersion(mc)] forState:UIControlStateNormal];
+    self.subtitle.text = [NSString stringWithFormat:@"Java %ld    ·    %.0f %%    ·    %@", (long)OXJavaForVersion(mc), getPrefFloat(@"video.resolution"), OXBudget() ? @"Бережный режим" : @"Стандарт"];
+    [self.player setTitle:nick.length ? [@"Офлайн  ·  " stringByAppendingString:nick] : @"Задать ник" forState:UIControlStateNormal];
+    [self.version setTitle:[NSString stringWithFormat:@"%@ %@", [version hasPrefix:@"fabric-"] ? @"Fabric" : @"Minecraft", mc] forState:UIControlStateNormal];
     NSString *title = busy ? [NSString stringWithFormat:@"Загрузка  %.0f%%   ·   Подробнее", nav.progressViewMain.progress*100] : (nick.length ? @"Играть" : @"Выбрать ник");
     if (!self.play.enabled) title = @"Проверка версий…";
     [self.play setTitle:title forState:UIControlStateNormal];
@@ -333,7 +335,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
 - (void)choose { OXChoose(self); }
 - (void)profiles { OXPush(self,[OXCatalog new]); }
 - (void)openMods { OXPush(self,[OXMods new]); }
-- (void)openControls { OXPush(self,[[OXSettings alloc] initWithPage:2]); }
+- (void)openControls { OXPush(self,[OXStudio new]); }
 - (void)options { [self.navigationController pushViewController:[OXSettings new] animated:YES]; }
 - (void)start:(UIButton *)button {
     if (!BaseAuthenticator.current) { [self choose]; return; }

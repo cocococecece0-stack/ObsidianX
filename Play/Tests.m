@@ -13,6 +13,17 @@ int main(int argc, char **argv) {
         CHECK([fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil]);
         NSString *game = [tmp stringByAppendingPathComponent:@"minecraft"];
         CHECK([fm createSymbolicLinkAtPath:game withDestinationPath:dir error:nil]);
+        CHECK(OXProcessorBudget(0,4000000000ULL,6)==3);
+        CHECK(OXProcessorBudget(0,8000000000ULL,6)==0 && OXProcessorBudget(1,4000000000ULL,6)==0);
+        CHECK(OXProcessorBudget(2,4000000000ULL,6)==2 && OXProcessorBudget(4,4000000000ULL,3)==3);
+        CHECK(OXWorkerArguments(0,nil).count==0 && OXWorkerArguments(3,@"-XX:ActiveProcessorCount=4").count==0);
+        CHECK(OXWorkerArguments(3,@"-Dmax.bg.threads=5").count==2);
+        CHECK([OXWorkerArguments(3,nil) containsObject:@"-Dmax.bg.threads=2"]);
+        CHECK(OXThreadGroup("Render thread")==0 && OXThreadGroup("Server thread")==1);
+        CHECK(OXThreadGroup("C2 CompilerThread0")==2 && OXThreadGroup("GC Thread#2")==3);
+        CHECK(OXThreadGroup("Worker-Main-2")==4 && OXThreadGroup("private name")==5);
+        CHECK([OXThreadSample() componentsSeparatedByString:@","].count==7);
+        NSLog(@"PASS automatic Java worker budget, overrides and thread groups");
         CHECK(!OXNeedsInputTicks(NO,0) && OXNeedsInputTicks(YES,0) && OXNeedsInputTicks(NO,1));
         CHECK([OXVersionLabel(@"fabric-loader-0.16.9-1.20.1") isEqual:@"Fabric 1.20.1"]);
         CHECK([OXVersionLabel(@"Nick.Secret") isEqual:@"custom"]);

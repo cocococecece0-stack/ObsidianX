@@ -2,6 +2,7 @@
 #import "OXSettings.h"
 #import "OXDiagnostic.h"
 #import "OXTheme.h"
+#import "OXStudio.h"
 #import "LauncherPreferences.h"
 #import "LauncherPreferencesViewController.h"
 #import "LauncherNavigationController.h"
@@ -33,13 +34,13 @@
             @[@"diagnostics",@"Поделиться диагностикой"],
             @[@"ox.hud",@"Плашка FPS и нагрева"],@[@"ox.opacity",@"Фон плашки",@[@35,@55,@75,@95]],
             @[@"ox.cpu",@"Загрузка CPU на плашке"],@[@"ox.trace",@"Записывать замеры в CSV"],@[@"resetHUD",@"Сбросить положение плашки"],@[@"advanced",@"Дополнительно"]]],
-        @[@"Графика",@"speedometer",@[
-            @[@"!ox.legacyWait",@"Ожидание событий GLFW"],@[@"workers",@"Потоки Java"],@[@"video.resolution",@"Разрешение, %",@[@50,@65,@75,@85,@100,@125,@150]],
+        @[@"Нагрузка",@"speedometer",@[
+            @[@"workers",@"Фоновая нагрузка Java"],@[@"!ox.legacyWait",@"Ожидание событий GLFW"],@[@"!ox.noStats",@"Статистика потоков"],@[@"video.resolution",@"Разрешение, %",@[@50,@65,@75,@85,@100,@125,@150]],
             @[@"ox.light",@"Лёгкая графика (по выбору)"],
             @[@"ox.chunks",@"Дальность в чанках",@[@2,@3,@4,@5,@6,@8]],@[@"renderer",@"Рендерер"],
             @[@"video.silence_other_audio",@"Останавливать музыку"],@[@"video.performance_hud",@"Диагностика Metal"]]],
         @[@"Управление",@"gamecontroller.fill",@[
-            @[@"edit",@"Редактор кнопок и раскладок"],@[@"touch",@"Профиль управления"],
+            @[@"studio",@"Схема кнопок"],@[@"edit",@"Классический редактор"],@[@"touch",@"Профиль управления"],
             @[@"control.button_scale",@"Размер кнопок",@[@65,@80,@90,@100,@110,@125,@150]],
             @[@"control.mouse_speed",@"Скорость курсора",@[@50,@75,@90,@100,@125,@150,@200]],
             @[@"control.press_duration",@"Удержание, мс",@[@180,@240,@320,@400,@500,@650]],
@@ -50,13 +51,19 @@
             @[@"control.gyroscope_invert_x_axis",@"Инверсия оси X"],@[@"control.hardware_hide",@"Прятать кнопки с геймпадом"]]],
         @[@"Стиль",@"paintpalette.fill",@[
             @[@"accent",@"Акцент"],@[@"ox.black",@"Чёрный фон OLED"],@[@"ox.mountains",@"Обложка с горами"],
-            @[@"ox.compact",@"Узкая обложка"],@[@"!ox.hideStats",@"Память и нагрев на главной"]]],
+            @[@"ox.compact",@"Компактный запуск"],@[@"ox.island",@"Обложка с островами"],@[@"!ox.hideStats",@"Память и нагрев на главной"]]],
         @[@"О проекте",@"info.circle.fill",@[
             @[@"author",@"vadimkapipirka"],@[@"repo",@"Код и предложения"],
-            @[@"info",@"ObsidianX  1.0  ·  101"],@[@"license",@"Игровая основа и лицензия"]]]
+            @[@"info",@"ObsidianX  1.1408 pre"],@[@"license",@"Игровая основа и лицензия"]]]
     ];
+    UIImageView *art = [[UIImageView alloc] initWithImage:[UIImage imageNamed:OXCover()]];
+    art.frame = self.view.bounds;
+    art.contentMode = UIViewContentModeScaleAspectFill;
+    art.autoresizingMask = UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    art.alpha = .28;
+    [self.view addSubview:art];
     self.rail = [UIStackView new];
-    self.rail.axis = UILayoutConstraintAxisVertical;
+    self.rail.axis = UILayoutConstraintAxisHorizontal;
     self.rail.spacing = 4;
     self.rail.distribution = UIStackViewDistributionFillEqually;
     self.table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
@@ -70,11 +77,12 @@
         b.tag = i;
         [b setImage:[UIImage systemImageNamed:self.pages[i][1]] forState:UIControlStateNormal];
         [b setTitle:[@"  " stringByAppendingString:self.pages[i][0]] forState:UIControlStateNormal];
-        b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-        b.contentEdgeInsets = UIEdgeInsetsMake(0,12,0,6);
+        b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentCenter;
+        b.contentEdgeInsets = UIEdgeInsetsMake(0,4,0,4);
         b.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
         b.titleLabel.adjustsFontSizeToFitWidth = YES;
-        b.layer.cornerRadius = 14;
+        b.layer.cornerRadius = 12;
+        b.titleLabel.minimumScaleFactor = .6;
         [b addTarget:self action:@selector(tab:) forControlEvents:UIControlEventTouchUpInside];
         [self.rail addArrangedSubview:b];
     }
@@ -84,14 +92,14 @@
     }
     UILayoutGuide *g = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [self.rail.widthAnchor constraintEqualToAnchor:g.widthAnchor multiplier:.26],
-        [self.rail.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:10],
-        [self.rail.topAnchor constraintEqualToAnchor:g.topAnchor constant:8],
-        [self.rail.bottomAnchor constraintEqualToAnchor:g.bottomAnchor constant:-8],
-        [self.table.leadingAnchor constraintEqualToAnchor:self.rail.trailingAnchor constant:14],
-        [self.table.topAnchor constraintEqualToAnchor:g.topAnchor constant:4],
-        [self.table.bottomAnchor constraintEqualToAnchor:g.bottomAnchor],
-        [self.table.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-10]
+        [self.rail.heightAnchor constraintEqualToConstant:44],
+        [self.rail.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:14],
+        [self.rail.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-14],
+        [self.rail.topAnchor constraintEqualToAnchor:g.topAnchor constant:4],
+        [self.table.topAnchor constraintEqualToAnchor:self.rail.bottomAnchor constant:9],
+        [self.table.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:14],
+        [self.table.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-14],
+        [self.table.bottomAnchor constraintEqualToAnchor:g.bottomAnchor]
     ]];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(update:) name:@"OXPlayerChanged" object:nil];
 }
@@ -109,12 +117,12 @@
 }
 - (void)apply {
     OXStyle(self);
-    self.title = self.pages[self.page][0];
+    self.title = @"Настройки   /   ObsidianX";
     for (UIButton *button in self.rail.arrangedSubviews) {
         BOOL on = button.tag == self.page;
         button.accessibilityTraits = UIAccessibilityTraitButton | (on ? UIAccessibilityTraitSelected : 0);
-        button.backgroundColor = on ? OXRGB(0x56142f) : OXPanel();
-        button.tintColor = on ? OXRGB(0xff7592) : OXAccent();
+        button.backgroundColor = on ? OXRGB(0x981543) : [OXPanel() colorWithAlphaComponent:.72];
+        button.tintColor = on ? UIColor.whiteColor : OXAccent();
         [button setTitleColor:on ? UIColor.whiteColor : OXRGB(0xdcd5ed) forState:UIControlStateNormal];
     }
     [self.table reloadData];
@@ -130,18 +138,22 @@
 - (NSString *)detail:(NSString *)key {
     if ([key isEqual:@"renderer"]) return getPrefObject(@"video.renderer") ?: @"auto";
     if ([key isEqual:@"profile"]) return BaseAuthenticator.current.authData[@"username"] ?: @"Выбрать";
-    if ([key isEqual:@"license"]) return @"Amethyst iOS · GPLv3";
+    if ([key isEqual:@"license"]) return @"Открытый код  ·  GPLv3";
     if ([key isEqual:@"info"]) return @"ARM64   /   Java 8 · 17 · 21 · 25";
     if ([key isEqual:@"author"]) return @"Автор   /   Telegram";
     if ([key isEqual:@"diagnostics"]) return @"Ошибки и последние 120 замеров. Перед отправкой откроется просмотр.";
     if ([key isEqual:@"repo"]) return @"GitHub";
-    if ([key isEqual:@"accent"]) return (@[@"Аметист / кармин",@"Кармин",@"Мята",@"Янтарь"])[MIN(3,MAX(0,OXInt(@"ox.accent",0)))];
+    if ([key isEqual:@"accent"]) return (@[@"Фиолетовый / кармин",@"Кармин",@"Мята",@"Янтарь"])[MIN(3,MAX(0,OXInt(@"ox.accent",0)))];
     if ([key isEqual:@"!ox.legacyWait"]) return @"Даёт процессору отдыхать между событиями. Сравните плавность после перезапуска игры.";
     if ([key isEqual:@"ox.cpu"]) return @"100 % соответствует одному ядру.";
     if ([key isEqual:@"ox.trace"]) return @"Один замер в секунду в папке приложения. Включите перед запуском.";
+    if ([key isEqual:@"!ox.noStats"]) return @"Оценка CPU по группам потоков. Имена не сохраняются.";
+    if ([key isEqual:@"studio"]) return @"Расставьте кнопки для выбранного инстанса, измените размеры и видимость.";
     if ([key isEqual:@"workers"]) {
-        NSInteger n = OXInt(@"ox.workers",0);
-        return n ? [NSString stringWithFormat:@"JVM видит %ld ядра · эксперимент",(long)n] : @"Авто · настройки JVM";
+        int n=OXBudget();
+        if (!n) return @"Стандарт JVM · фоновые задачи без дополнительного ограничения";
+        return [NSString stringWithFormat:@"%@  ·  JVM %d  /  фон %d. Применится после перезапуска.",
+             OXInt(@"ox.workers",0)==0?@"Авто":@"Вручную",n,n-1];
     }
     if ([key isEqual:@"ox.light"]) return @"Простая графика, минимум частиц. Применяется при запуске.";
     if ([key isEqual:@"ox.cacheOnly"]) return @"Без загрузки файлов игры. Сначала установите выбранную версию.";
@@ -155,7 +167,11 @@
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     cell.backgroundColor = UIColor.clearColor;
     UIView *bg = [UIView new];
-    bg.backgroundColor = OXPanel(); bg.layer.cornerRadius = 14;
+    bg.backgroundColor = [OXBase() colorWithAlphaComponent:.85]; bg.layer.cornerRadius = 13;
+    bg.layer.borderWidth = .5; bg.layer.borderColor = [UIColor.whiteColor colorWithAlphaComponent:.14].CGColor;
+    NSArray *symbols = @[@"circle.grid.2x2.fill",@"gauge.with.dots.needle.50percent",@"gamecontroller",@"paintbrush.fill",@"info.circle"];
+    cell.imageView.image = [UIImage systemImageNamed:symbols[self.page]];
+    cell.imageView.tintColor = OXAccent();
     UIView *container = [UIView new]; [container addSubview:bg];
     bg.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[[bg.leftAnchor constraintEqualToAnchor:container.leftAnchor],[bg.rightAnchor constraintEqualToAnchor:container.rightAnchor],[bg.topAnchor constraintEqualToAnchor:container.topAnchor constant:3],[bg.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-3]]];
@@ -198,7 +214,9 @@
     if ([key hasPrefix:@"ox."]) OXSet(key,on); else setPrefBool(key,on);
     if ([key isEqual:@"ox.cacheOnly"] || [key isEqual:@"ox.wifi"])
         [[NSNotificationCenter defaultCenter] postNotificationName:@"OXNetworkChanged" object:nil];
-    if ([key isEqual:@"ox.black"]) [self apply];
+    if (on && [key isEqual:@"ox.island"]) OXSet(@"ox.mountains",0);
+    if (on && [key isEqual:@"ox.mountains"]) OXSet(@"ox.island",0);
+    if ([key isEqual:@"ox.black"] || [key isEqual:@"ox.mountains"] || [key isEqual:@"ox.island"]) [self apply];
 }
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [table deselectRowAtIndexPath:ip animated:YES];
@@ -208,24 +226,25 @@
     if ([key isEqual:@"diagnostics"]) { OXShareDiagnostics(self,table); return; }
     if ([key isEqual:@"profile"]) { OXChoose(self); return; }
     if ([key isEqual:@"advanced"]) { OXPush(self,[LauncherPreferencesViewController new]); return; }
+    if ([key isEqual:@"studio"]) { OXPush(self,[OXStudio new]); return; }
     if ([key isEqual:@"edit"]) { [(LauncherNavigationController *)self.navigationController enterCustomControls]; return; }
     if ([key isEqual:@"resetHUD"]) {
         for (NSString *k in @[@"ox.hudX",@"ox.hudY"]) [NSUserDefaults.standardUserDefaults removeObjectForKey:k];
         [table cellForRowAtIndexPath:ip].detailTextLabel.text = @"Положение сброшено"; return;
     }
-    NSDictionary *links = @{@"author":@"https://t.me/vadimkapipirka",@"repo":@"https://github.com/cocococecece0-stack/ObsidianX",@"license":@"https://github.com/AngelAuraMC/Amethyst-iOS/blob/f98c4133c72d39e06ceac42b57cc4477c52105fc/LICENSE"};
+    NSDictionary *links = @{@"author":@"https://t.me/vadimkapipirka",@"repo":@"https://github.com/cocococecece0-stack/ObsidianX",@"license":@"https://github.com/cocococecece0-stack/ObsidianX/blob/main/THIRD_PARTY.md"};
     if (links[key]) { [UIApplication.sharedApplication openURL:[NSURL URLWithString:links[key]] options:@{} completionHandler:nil]; return; }
     NSArray *values = row.count == 3 ? row[2] : nil;
-    if ([key isEqual:@"accent"]) values = @[@"Аметист / кармин",@"Кармин",@"Мята",@"Янтарь"];
+    if ([key isEqual:@"accent"]) values = @[@"Фиолетовый / кармин",@"Кармин",@"Мята",@"Янтарь"];
     if ([key isEqual:@"renderer"]) values = getRendererNames(NO);
-    if ([key isEqual:@"workers"]) values = @[@"Авто",@"2 ядра",@"3 ядра",@"4 ядра"];
+    if ([key isEqual:@"workers"]) values = @[@"Авто по памяти",@"Стандарт JVM",@"2 CPU · 1 фоновый",@"3 CPU · 2 фоновых",@"4 CPU · 3 фоновых"];
     if ([key isEqual:@"touch"]) values = @[@"Точные касания",@"Стандарт",@"Крупные кнопки"];
     if (!values.count) return;
     UIAlertController *menu = [UIAlertController alertControllerWithTitle:row[1] message:nil preferredStyle:UIAlertControllerStyleActionSheet];
     [values enumerateObjectsUsingBlock:^(id v, NSUInteger i, BOOL *stop) {
         [menu addAction:[UIAlertAction actionWithTitle:[v description] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             if ([key isEqual:@"workers"]) {
-                OXSet(@"ox.workers",i ? i+1 : 0);
+                OXSet(@"ox.workers",i);
             } else if ([key isEqual:@"touch"]) {
                 setPrefFloat(@"control.button_scale", [(@[@80,@100,@125])[i] floatValue]);
                 setPrefFloat(@"control.mouse_speed", [(@[@65,@100,@85])[i] floatValue]);
