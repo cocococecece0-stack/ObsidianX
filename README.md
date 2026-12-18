@@ -6,7 +6,9 @@
 
 **[Скачать IPA](https://github.com/cocococecece0-stack/ObsidianX/releases/tag/v1.1409-pre) · [Рассказать об ошибке или предложить идею](https://github.com/cocococecece0-stack/ObsidianX/issues/new) · [Сборки](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/play.yml)**
 
-![Обложка Sunset](Play/Sunset.png)
+![Главная на симуляторе iPhone](Docs/Preview/ios9-Home.png)
+
+[Редактор](Docs/Preview/ios9-Studio.png) · [Настройки](Docs/Preview/ios9-Settings.png)
 
 ## Что нового в 1.1409 pre
 
@@ -72,13 +74,19 @@
 
 При критическом нагреве старт блокируется. Если iOS показывает предупреждение о температуре, прекратите игру и дайте телефону остыть по [инструкции Apple](https://support.apple.com/118431). Нагрев возможен даже при исправном лаунчере.
 
-## Android · экспериментальная сборка
+## Android 0.1 alpha
 
-[Скачать APK ARM64](https://github.com/cocococecece0-stack/ObsidianX/releases/tag/android-v1.1408-pre) · [Сборка](.github/workflows/android.yml) · [Изменения](Android/prepare.py)
+[Скачать APK](https://github.com/cocococecece0-stack/ObsidianX/releases/tag/android-v0.1-alpha) · [Код Android](Android/) · [Сборка и проверка](.github/workflows/android.yml)
 
-Это отдельная отладочная сборка на основе [Zalith Launcher 2](https://github.com/MovTery/ZalithLauncher2/tree/dbf5a414504cdeb584d9e8fb437078b77b512ba4) под GPLv3. Интерфейс, управление и менеджер игры принадлежат Android-основе. В этом выпуске добавлены идентификатор приложения, значок ObsidianX и профиль фоновой работы. При настройке памяти JVM до 1600 МБ запрашивается не более трёх процессоров, выше — до четырёх. Это ориентир для JVM. Ограничение FPS не добавлялось.
+Независимое приложение на Java и Android SDK с идентификатором dev.obsidianx.mobile. Старый порт 1.1408 на базе Zalith находится в истории релизов и не обновляется этой сборкой. Новое приложение не переносит данные из прежнего пакета.
 
-Для Android нужен файл APK. Включите установку из выбранного источника только если доверяете загруженному файлу. Это debug-сборка с временным сертификатом. При смене ключа обновление поверх старой версии может быть недоступно. Сохраняйте миры отдельно. Ключи OAuth и CurseForge не предоставлены, работа этих сервисов не проверена. Редактор Eclipse и отчёт iOS не перенесены. Запуск игры и нагрев на физическом Android пока не проверены.
+Создайте локального игрока, выберите тему и откройте «Версии». Каталог загружается с сервера Mojang. При создании инстанса приложение проверяет SHA-1 файла версии, определяет требуемую Java и создаёт папки saves, mods, config и logs. Для первого скачивания нужна сеть. Игровая JVM, рендерер и загрузка клиента в Android 0.1 пока отсутствуют. Запуск Minecraft недоступен. Для каждой сборки создаётся временная отладочная подпись.
+
+### Снимки с эмулятора Android
+
+![Главная Android](Docs/Preview/native-Home.png)
+
+[Инстанс 1.20.1](Docs/Preview/native-Instance.png) · [Игроки](Docs/Preview/native-Players.png) · [Оформление](Docs/Preview/native-Style.png)
 
 ## Как развивался проект
 
