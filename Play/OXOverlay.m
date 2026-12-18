@@ -6,13 +6,26 @@
 #import "OXDiagnostic.h"
 extern double OXReadWaitMS(unsigned *calls);
 
-static atomic_uint swaps;
+static atomic_uint swaps, slowFrames, stalls, worst;
+static atomic_bool resetWindow;
 static double OXCPU(void) {
     struct rusage u = {0};
     getrusage(RUSAGE_SELF,&u);
     return u.ru_utime.tv_sec + u.ru_stime.tv_sec + (u.ru_utime.tv_usec+u.ru_stime.tv_usec)*1e-6;
 }
-void OXDidSwap(void) { atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed); }
+void OXDidSwap(void) {
+    static _Thread_local double last;
+    double now=CACurrentMediaTime();
+    if (last && !atomic_exchange(&resetWindow,false)) {
+        unsigned ms = (unsigned)MIN(60000.,(now-last)*1000.+.5);
+        if (ms>33) atomic_fetch_add(&slowFrames,1);
+        if (ms>=100) atomic_fetch_add(&stalls,1);
+        unsigned old=atomic_load(&worst);
+        while (ms>old && !atomic_compare_exchange_weak(&worst,&old,ms)) {}
+    }
+    last=now;
+    atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed);
+}
 
 @interface OXMeter : UIView
 @property(nonatomic,strong) UILabel *badge;
@@ -59,12 +72,13 @@ void OXDidSwap(void) { atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed);
     double work = self.lastSample && elapsed > 0 ? MAX(0,100*(cpu-self.lastCPU)/elapsed) : 0;
     self.lastCPU = cpu;
     unsigned int count = atomic_exchange(&swaps,0);
+    unsigned slow=atomic_exchange(&slowFrames,0), hangs=atomic_exchange(&stalls,0), maximum=atomic_exchange(&worst,0);
     unsigned waits = 0;
     double waitMS = OXReadWaitMS(&waits);
     if (self.lastSample && elapsed > 0) {
-        NSString *line = [NSString stringWithFormat:@"%.1f,%.1f,%.1f,%ld,%d,%u,%.2f,%d%@\n",
+        NSString *line = [NSString stringWithFormat:@"%.1f,%.1f,%.1f,%ld,%d,%u,%.2f,%d%@,%u,%u,%u\n",
                           now-self.began,count/elapsed,work,(long)t,info.lowPowerModeEnabled,waits,waitMS,self.warned,
-                          !OXInt(@"ox.noStats",0) ? OXThreadSample() : @",-1,-1,-1,-1,-1,-1"];
+                          (!OXInt(@"ox.noStats",1) ? OXThreadSample() : @",-1,-1,-1,-1,-1,-1"),slow,hangs,maximum];
         OXSample(line, t != self.heat || self.warned);
         self.heat = t;
         [self.trace writeData:[line dataUsingEncoding:NSUTF8StringEncoding] error:nil];
@@ -76,8 +90,13 @@ void OXDidSwap(void) { atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed);
         [NSString stringWithFormat:@"%@ FPS  •  %@",rate,self.warned ? @"Мало ОЗУ" : OXHeat(t)];
     if (OXInt(@"ox.cpu",0) && t<3 && !self.warned)
         self.badge.text = [self.badge.text stringByAppendingFormat:@"  •  CPU %.0f%%",work];
+    if (OXInt(@"ox.jank",0) && t<3 && !self.warned)
+        self.badge.text = [self.badge.text stringByAppendingFormat:@"  •  %u мс",maximum];
     self.badge.textColor = t >= 2 || self.warned ? [UIColor colorWithRed:1 green:.4 blue:.47 alpha:1] : UIColor.whiteColor;
     self.warned = NO;
+}
+- (void)resume:(NSNotification *)note {
+    atomic_store(&resetWindow,true); self.lastSample=0; [self poll];
 }
 - (void)memory:(NSNotification *)note { self.warned = YES; [self poll]; }
 - (void)didMoveToWindow {
@@ -96,7 +115,8 @@ void OXDidSwap(void) { atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed);
         }
     }
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(memory:) name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
-    [self poll];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(resume:) name:UIApplicationDidBecomeActiveNotification object:nil];
+    [self resume:nil];
     __weak OXMeter *weak = self;
     self.timer = [NSTimer timerWithTimeInterval:1 repeats:YES block:^(NSTimer *timer){ [weak poll]; }];
     [[NSRunLoop mainRunLoop] addTimer:self.timer forMode:NSRunLoopCommonModes];
@@ -107,7 +127,7 @@ void OXDidSwap(void) { atomic_fetch_add_explicit(&swaps,1,memory_order_relaxed);
 void OXAttachMeter(UIView *host) {
     OXMeter *meter = [[OXMeter alloc] initWithFrame:host.bounds];
     meter.autoresizingMask = UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    UILabel *badge = [[UILabel alloc] initWithFrame:CGRectMake(0,0,OXInt(@"ox.cpu",0)?240:156,34)];
+    UILabel *badge = [[UILabel alloc] initWithFrame:CGRectMake(0,0,OXInt(@"ox.jank",0)?290:(OXInt(@"ox.cpu",0)?240:156),34)];
     badge.backgroundColor = [UIColor colorWithRed:.055 green:.035 blue:.1 alpha:OXInt(@"ox.opacity",75)/100.0];
     badge.layer.cornerRadius = 13;
     badge.layer.borderColor = [UIColor colorWithRed:.73 green:.4 blue:1 alpha:.45].CGColor;

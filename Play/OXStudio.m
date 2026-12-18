@@ -16,8 +16,8 @@ static NSDictionary *OXPad(NSInteger key, CGFloat x, CGFloat y, CGFloat size) {
 }
 static NSArray *OXPadDefaults(void) {
     return @[OXPad(15,.125,.63,44),OXPad(16,.048,.80,44),OXPad(17,.125,.80,44),OXPad(18,.202,.80,44),
-        OXPad(3,.125,.97,42),OXPad(4,.045,.44,44),OXPad(0,.94,.87,58),OXPad(1,.82,.71,55),
-        OXPad(2,.94,.54,52),OXPad(5,.71,.86,43),OXPad(19,.016,.03,44),OXPad(11,.984,.03,43),
+        OXPad(3,.125,.97,42),OXPad(4,.045,.44,44),OXPad(0,.97,.96,80),OXPad(1,.815,.69,68),
+        OXPad(2,.96,.53,66),OXPad(5,.71,.86,43),OXPad(19,.016,.03,44),OXPad(11,.984,.03,43),
         OXPad(13,.092,.03,44),OXPad(14,.17,.03,44),OXPad(6,.902,.03,43)];
 }
 static NSString *OXLayoutPath(NSString *name) {
@@ -31,13 +31,13 @@ static BOOL OXValidPads(id list) {
     for (NSDictionary *p in list) {
         if (![p isKindOfClass:NSDictionary.class]) return NO;
         for (NSString *key in @[@"x",@"y",@"size",@"alpha",@"key"]) if (![p[key] isKindOfClass:NSNumber.class]) return NO;
-        if ([p[@"key"] unsignedIntegerValue]>=OXKeys().count || [p[@"size"] doubleValue]<32 || [p[@"size"] doubleValue]>90) return NO;
+        if ([p[@"key"] unsignedIntegerValue]>=OXKeys().count || [p[@"size"] doubleValue]<32 || [p[@"size"] doubleValue]>150) return NO;
         for (NSString *key in @[@"x",@"y",@"alpha"]) if ([p[key] doubleValue]<0 || [p[key] doubleValue]>1) return NO;
         menu |= [p[@"key"] integerValue]==19;
     }
     return menu;
 }
-static NSDictionary *OXControls(NSArray *pads, NSInteger scale) {
+static NSDictionary *OXControls(NSArray *pads) {
     NSMutableArray *buttons = [NSMutableArray array];
     for (NSDictionary *p in pads) {
         NSArray *action = OXKeys()[[p[@"key"] integerValue]];
@@ -50,7 +50,7 @@ static NSDictionary *OXControls(NSArray *pads, NSInteger scale) {
             @"displayInGame":@YES,@"displayInMenu":@(code==256||code<0||code==257),
             @"isToggle":@(code==340||code==341),@"isSwipeable":@(code==65||code==87||code==83||code==68),@"passThruEnabled":@NO}];
     }
-    return @{@"version":@8,@"scaledAt":@(MAX(scale,1)),@"mControlDataList":buttons,
+    return @{@"version":@8,@"scaledAt":@100,@"mControlDataList":buttons,
              @"mDrawerDataList":@[],@"mJoystickDataList":@[],@"oxPads":pads};
 }
 @interface OXStudio ()
@@ -99,7 +99,8 @@ static NSDictionary *OXControls(NSArray *pads, NSInteger scale) {
     [self.view addSubview:self.canvas];
     self.inspector = [UIScrollView new];
     [self.view addSubview:self.inspector];
-    self.inspector.contentSize = CGSizeMake(204,350);
+    self.inspector.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
+    self.inspector.contentSize = CGSizeMake(204,446);
     self.action = [self tool:@"Действие" at:0 action:@selector(assignKey)];
     self.sizeText = [[UILabel alloc] initWithFrame:CGRectMake(6,47,190,20)];
     self.alphaText = [[UILabel alloc] initWithFrame:CGRectMake(6,106,190,20)];
@@ -107,12 +108,14 @@ static NSDictionary *OXControls(NSArray *pads, NSInteger scale) {
         label.font = [UIFont monospacedDigitSystemFontOfSize:14 weight:UIFontWeightMedium];
         label.textColor = UIColor.whiteColor; [self.inspector addSubview:label];
     }
-    self.scale = [self slider:68 low:32 high:90];
+    self.scale = [self slider:68 low:32 high:150];
     self.opacity = [self slider:128 low:.25 high:1];
     [self tool:@"Отразить для левши" at:166 action:@selector(mirror)];
     [self tool:@"Убрать кнопку" at:212 action:@selector(remove)];
     [self tool:@"Начать заново" at:258 action:@selector(reset)];
     [self tool:@"Вернуть прошлую" at:304 action:@selector(previous)];
+    [self tool:@"Увеличить все на 15 %" at:350 action:@selector(enlarge)];
+    [self tool:@"Уменьшить все на 15 %" at:396 action:@selector(shrink)];
     NSString *file = OXLayoutPath([PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"]);
     NSDictionary *layout = file ? parseJSONFromFile(file) : nil;
     self.pads = [(OXValidPads(layout[@"oxPads"]) ? layout[@"oxPads"] : OXPadDefaults()) mutableCopy];
@@ -149,8 +152,8 @@ static NSDictionary *OXControls(NSArray *pads, NSInteger scale) {
     [self.canvas addSubview:background];
     for (NSInteger i=0;i<self.pads.count;i++) {
         UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom]; b.tag = i;
-        b.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightBold];
-        b.titleLabel.adjustsFontSizeToFitWidth = YES; b.titleLabel.minimumScaleFactor = .55;
+        b.titleLabel.font = [UIFont systemFontOfSize:11 weight:UIFontWeightBold];
+        b.titleLabel.adjustsFontSizeToFitWidth = YES; b.titleLabel.minimumScaleFactor = .48; b.titleLabel.lineBreakMode = NSLineBreakByClipping;
         b.contentEdgeInsets = UIEdgeInsetsMake(0,3,0,3);
         [b addTarget:self action:@selector(selectPad:) forControlEvents:UIControlEventTouchUpInside];
         [b addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(move:)]];
@@ -163,22 +166,28 @@ static NSDictionary *OXControls(NSArray *pads, NSInteger scale) {
     for (UIButton *b in self.canvas.subviews) {
         if (![b isKindOfClass:UIButton.class]) continue;
         NSDictionary *p = self.pads[b.tag];
-        CGFloat d = [p[@"size"] doubleValue]*self.factor;
+        CGFloat d = [p[@"size"] doubleValue]*self.factor*(getPrefFloat(@"control.button_scale") ?: 100)/100.;
         b.frame = CGRectMake([p[@"x"] doubleValue]*(size.width-d),[p[@"y"] doubleValue]*(size.height-d),d,d);
         b.layer.cornerRadius = d*.35;
         BOOL chosen = b.tag==self.selected;
         b.layer.borderWidth = chosen?2:1;
         b.layer.borderColor = (chosen ? UIColor.whiteColor : OXAccent()).CGColor;
         b.backgroundColor = chosen ? OXRGB(0xbc1950) : OXBase();
-        b.alpha = chosen?1:[p[@"alpha"] doubleValue];
-        [b setTitle:OXKeys()[[p[@"key"] integerValue]][0] forState:0];
+        b.alpha = [p[@"alpha"] doubleValue];
+        NSInteger action=[p[@"key"] integerValue];
+        NSDictionary *icons=@{@0:@"arrow.up",@1:@"hand.tap.fill",@2:@"cube.fill",@3:@"arrow.down.to.line",@4:@"bolt.fill",@5:@"bag.fill",@6:@"message.fill",@13:@"keyboard",@14:@"cursorarrow",@19:@"line.3.horizontal"};
+        NSString *symbol=icons[@(action)];
+        b.accessibilityLabel=OXKeys()[action][0];
+        UIImage *icon=symbol?[UIImage systemImageNamed:symbol]:nil;
+        [b setImage:icon forState:0]; b.tintColor=UIColor.whiteColor;
+        [b setTitle:icon?nil:b.accessibilityLabel forState:0];
     }
 }
 - (void)refresh {
     NSDictionary *p = self.pads[self.selected];
     self.scale.value = [p[@"size"] floatValue]; self.opacity.value = [p[@"alpha"] floatValue];
     [self.action setTitle:[OXKeys()[[p[@"key"] integerValue]][0] stringByAppendingString:@"   ⌄"] forState:0];
-    self.sizeText.text = [NSString stringWithFormat:@"Размер   %.0f",self.scale.value];
+    self.sizeText.text = [NSString stringWithFormat:@"%.0f pt   ×   %.0f %%",self.scale.value,getPrefFloat(@"control.button_scale") ?: 100];
     self.alphaText.text = [NSString stringWithFormat:@"Видимость   %.0f %%",self.opacity.value*100];
 }
 - (void)selectPad:(UIButton *)b { self.selected=b.tag; [self.canvas bringSubviewToFront:b]; [self refresh]; [self paint]; }
@@ -196,6 +205,17 @@ static NSDictionary *OXControls(NSArray *pads, NSInteger scale) {
     p[@"size"]=@(round(self.scale.value)); p[@"alpha"]=@(self.opacity.value);
     self.pads[self.selected]=p; [self refresh]; [self paint];
 }
+- (void)resizeAll:(CGFloat)multiplier {
+    [self checkpoint];
+    for (NSInteger i=0;i<self.pads.count;i++) {
+        NSMutableDictionary *p=[self.pads[i] mutableCopy];
+        p[@"size"]=@(MIN(150,MAX(32,round([p[@"size"] doubleValue]*multiplier))));
+        self.pads[i]=p;
+    }
+    [self refresh]; [self paint];
+}
+- (void)enlarge { [self resizeAll:1.15]; }
+- (void)shrink { [self resizeAll:.85]; }
 - (void)mirror {
     [self checkpoint];
     for (NSUInteger i=0;i<self.pads.count;i++) {
@@ -262,7 +282,7 @@ static NSDictionary *OXControls(NSArray *pads, NSInteger scale) {
     NSString *name=[NSString stringWithFormat:@"OX-%@.json",NSUUID.UUID.UUIDString];
     NSString *path=OXLayoutPath(name);
     NSError *err=nil;
-    NSDictionary *doc=OXControls(self.pads,getPrefFloat(@"control.button_scale") ?: 100);
+    NSDictionary *doc=OXControls(self.pads);
     NSData *data=[NSJSONSerialization dataWithJSONObject:doc options:0 error:&err];
     if (!path || !data || ![NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&err] ||
         ![data writeToFile:path options:NSDataWritingAtomic error:&err]) { [self notice:err.localizedDescription ?: @"Не удалось сохранить."]; return; }

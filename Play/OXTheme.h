@@ -12,7 +12,7 @@ static inline UIColor *OXAccent(void) {
 }
 static inline UIColor *OXBase(void) { return OXRGB(OXInt(@"ox.black",0) ? 0x000000 : 0x0e0916); }
 static inline UIColor *OXPanel(void) { return OXRGB(OXInt(@"ox.black",0) ? 0x17141c : 0x211833); }
-static inline NSString *OXCover(void) { return OXInt(@"ox.mountains",0) ? @"OXMountains" : OXInt(@"ox.island",0) ? @"OXLandscape" : @"OXEclipse"; }
+static inline NSString *OXCover(void) { return OXInt(@"ox.mountains",0) ? @"OXMountains" : OXInt(@"ox.island",0) ? @"OXLandscape" : OXInt(@"ox.eclipse",0) ? @"OXEclipse" : @"OXSunset"; }
 static inline void OXStyle(UIViewController *vc) {
     vc.view.backgroundColor = OXBase();
     vc.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;

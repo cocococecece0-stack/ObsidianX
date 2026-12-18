@@ -43,7 +43,7 @@ void OXRecordLaunch(NSString *game, NSString *version, NSString *javaHome, int h
         @"java":@(parts.count >= 2 ? [parts[1] integerValue] : 0),
         @"renderer":label, @"heap":@(heap), @"width":@(width), @"height":@(height),
         @"wait":@(!OXInt(@"ox.legacyWait",0)), @"cpu_budget":@(OXBudget()),
-        @"light":@(OXInt(@"ox.light",0))
+        @"chunk_workers":@(OXBackground(OXBudget())),@"light":@(OXInt(@"ox.light",0))
     } mutableCopy];
     dispatch_sync(OXReports(), ^{
         session = record;
@@ -71,12 +71,12 @@ static NSString *OXReport(void) {
     NSProcessInfo *info = NSProcessInfo.processInfo;
     NSOperatingSystemVersion os = info.operatingSystemVersion;
     NSMutableString *out = [NSMutableString stringWithFormat:
-        @"ObsidianX 1.1408 pre (1408) / diagnostics 3\n%s / iOS %ld.%ld.%ld / RAM %llu MiB\n",
+        @"ObsidianX 1.1409 pre (1409) / diagnostics 4\n%s / iOS %ld.%ld.%ld / RAM %llu MiB\n",
         u.machine,(long)os.majorVersion,(long)os.minorVersion,(long)os.patchVersion,info.physicalMemory>>20];
     NSString *home = OXHome();
     if (s) {
         [out appendFormat:@"Minecraft %@ / Java %@ / renderer %@\n",s[@"version"],s[@"java"],s[@"renderer"]];
-        for (NSString *key in @[@"width",@"height",@"heap",@"wait",@"cpu_budget",@"light",@"exit"]) {
+        for (NSString *key in @[@"width",@"height",@"heap",@"wait",@"cpu_budget",@"chunk_workers",@"light",@"exit"]) {
             if (s[key]) [out appendFormat:@"%@=%ld ",key,(long)[s[key] integerValue]];
         }
         [out appendString:@"\n"];

@@ -55,6 +55,9 @@ def integrate(edit):
         [options setKey:@"renderDistance" value:[@(OXInt(@"ox.chunks",4)) stringValue]];
         [options setKey:@"simulationDistance" value:@"5"];
         [options setKey:@"mipmapLevels" value:@"0"];
+        [options setKey:@"biomeBlendRadius" value:[@(OXInt(@"ox.blend",0)) stringValue]];
+        [options setKey:@"entityDistanceScaling" value:[NSString stringWithFormat:@"%.2f",OXInt(@"ox.entities",75)/100.0]];
+        [options setKey:@"ao" value:OXInt(@"ox.ao",0) ? @"true" : @"false"];
     }
     [options save];''')
     nav = "LauncherNavigationController.m"

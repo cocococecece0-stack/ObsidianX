@@ -137,6 +137,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 [studio.view layoutIfNeeded];
                 [self capture:@"Studio.png"];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
+                setPrefFloat(@"control.button_scale",150);
                 [studio saveLayout];
                 [PLProfiles updateCurrent];
                 NSString *saved = PLProfiles.current.selectedProfile[@"defaultTouchCtrl"];
@@ -144,6 +145,8 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 NSDictionary *record = parseJSONFromFile([[output() stringByAppendingPathComponent:@"controlmap"] stringByAppendingPathComponent:saved]);
                 REQUIRE([record[@"version"] intValue]==8 && [record[@"mControlDataList"] count]==15);
                 REQUIRE([record[@"mControlDataList"][6][@"keycodes"][0] intValue]==32);
+                REQUIRE([record[@"scaledAt"] intValue]==100);
+                REQUIRE([record[@"mControlDataList"][6][@"width"] intValue]*150/[record[@"scaledAt"] intValue]==120);
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 [home.optionsButton sendActionsForControlEvents:UIControlEventTouchUpInside];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
@@ -156,7 +159,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 NSString *raw = @"java.lang.NoClassDefFoundError: PrivateName --accessToken Secret";
                 REQUIRE([raw writeToFile:[output() stringByAppendingPathComponent:@"latestlog.old.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil]);
                 OXRecordLaunch(output(),@"1.20.5",@"java-21-openjdk",1024,1920,1080);
-                OXSample(@"1,60,120,1,0,40,150.0,0,10,2,3,1,4,100\n",YES);
+                OXSample(@"1,60,120,1,0,40,150.0,0,10,2,3,1,4,100,0,0,17\n",YES);
                 [diag.table.delegate tableView:diag.table didSelectRowAtIndexPath:row];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{
                     UINavigationController *modal = (id)(diag.presentedViewController ?: nav.presentedViewController);

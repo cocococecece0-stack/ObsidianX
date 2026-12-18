@@ -16,11 +16,19 @@ static inline int OXBudget(void) {
     NSProcessInfo *p = NSProcessInfo.processInfo;
     return OXProcessorBudget(OXInt(@"ox.workers",0),p.physicalMemory,p.processorCount);
 }
+// Keep a core available for the integrated server. The common pool may still
+// use two workers, but the chunk pool can be constrained independently.
+static inline int OXBackground(int budget) {
+    if (budget<2) return 0;
+    NSInteger setting=OXInt(@"ox.background",0);
+    if (setting==0) return NSProcessInfo.processInfo.physicalMemory<=4608ULL*1024*1024 ? 1 : budget-1;
+    return (int)MIN(budget-1,MAX(1,setting));
+}
 static inline NSArray<NSString *> *OXWorkerArguments(int budget, NSString *custom) {
     if (budget < 2 || budget > 4 || [custom containsString:@"-XX:ActiveProcessorCount="]) return @[];
     NSMutableArray *result = [NSMutableArray array];
     NSDictionary *settings = @{@"-XX:ActiveProcessorCount=":@(budget),
-        @"-Dmax.bg.threads=":@(budget-1),
+        @"-Dmax.bg.threads=":@(OXBackground(budget)),
         @"-Djava.util.concurrent.ForkJoinPool.common.parallelism=":@(budget-1)};
     for (NSString *key in [settings.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
         if (![custom containsString:key]) [result addObject:[key stringByAppendingString:[settings[key] stringValue]]];

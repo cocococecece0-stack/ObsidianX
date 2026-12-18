@@ -211,8 +211,11 @@ static CAGradientLayer *OXBackground(UIView *host) {
     self.mark.clipsToBounds = YES;
     self.mark.layer.cornerRadius = 12;
     self.brand = [self label:@"ObsidianX" size:23 color:0xffffff];
-    self.brand.font = [UIFont systemFontOfSize:23 weight:UIFontWeightBlack];
-    self.build = [self label:@"1.1408  PRE" size:11 color:0xffb1c7];
+    self.brand.font = [UIFont systemFontOfSize:52 weight:UIFontWeightBlack];
+    NSMutableAttributedString *wordmark=[[NSMutableAttributedString alloc] initWithString:@"ObsidianX" attributes:@{NSKernAttributeName:@(-2.4)}];
+    [wordmark addAttribute:NSForegroundColorAttributeName value:OXRGB(0xff385d) range:NSMakeRange(8,1)];
+    self.brand.attributedText=wordmark;
+    self.build = [self label:@"1.1409    /    PRE" size:11 color:0xffb1c7];
     self.build.font = [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightBold];
     self.caption = [self label:@"" size:12 color:0xd9baff];
     self.subtitle = [self label:@"" size:12 color:0xe5d7ef];
@@ -226,15 +229,23 @@ static CAGradientLayer *OXBackground(UIView *host) {
     for (UIView *v in @[self.mark,self.brand,self.build,self.caption,self.subtitle,self.stats]) [self.view addSubview:v];
     self.player = [self row:@"" icon:@"person.crop.circle.fill" action:@selector(choose)];
     self.version = [self row:@"" icon:@"chevron.down.circle.fill" action:@selector(profiles)];
-    self.version.layer.borderWidth = 0;
+    self.version.layer.borderWidth = .7;
+    self.version.backgroundColor = [OXPanel() colorWithAlphaComponent:.68];
     self.version.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-    self.version.contentEdgeInsets = UIEdgeInsetsMake(0,0,0,4);
-    self.version.titleLabel.font = [UIFont systemFontOfSize:32 weight:UIFontWeightHeavy];
+    self.version.contentEdgeInsets = UIEdgeInsetsMake(0,14,0,7);
+    self.version.titleLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
     self.play = [self row:@"Играть" icon:@"play.fill" action:@selector(start:)];
     self.optionsButton = [self row:@"Настройки" icon:@"slider.horizontal.3" action:@selector(options)];
     self.mods = [self row:@"Моды" icon:@"shippingbox.fill" action:@selector(openMods)];
     self.controls = [self row:@"Управление" icon:@"gamecontroller.fill" action:@selector(openControls)];
     self.support = [self row:@"Отчёт" icon:@"waveform.path.ecg" action:@selector(report)];
+    for (UIButton *btn in @[self.controls,self.mods,self.support,self.optionsButton]) {
+        btn.accessibilityLabel = btn.currentTitle;
+        [btn setTitle:nil forState:UIControlStateNormal];
+        btn.contentEdgeInsets=UIEdgeInsetsZero;
+        btn.layer.cornerRadius=16;
+        [btn setPreferredSymbolConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold] forImageInState:UIControlStateNormal];
+    }
     self.player.accessibilityIdentifier = @"ox.player";
     self.version.accessibilityIdentifier = @"ox.version";
     self.play.accessibilityIdentifier = @"ox.play";
@@ -250,33 +261,29 @@ static CAGradientLayer *OXBackground(UIView *host) {
     [super viewDidLayoutSubviews];
     CGRect safe = UIEdgeInsetsInsetRect(self.view.bounds,self.view.safeAreaInsets);
     CGFloat w = safe.size.width, h = safe.size.height;
-    CGFloat pad = MIN(32,MAX(14,w*.032));
-    CGFloat x = CGRectGetMinX(safe)+pad, y = CGRectGetMinY(safe)+10;
-    w -= 2*pad;
-    CGFloat bottom = CGRectGetMaxY(safe)-10;
-    CGFloat dock = MIN(62, MAX(44,h*.145));
-    CGFloat left = MIN(438, w * (OXInt(@"ox.compact",0) ? .46 : .55));
-    CGFloat row = MIN(62, MAX(46,h*.16));
+    CGFloat x = CGRectGetMinX(safe)+12, y=CGRectGetMinY(safe);
+    CGFloat side=MIN(54,MAX(44,(h-48)/5));
     self.hero.frame = self.view.bounds;
-    self.mark.frame = CGRectMake(x,y,42,42);
-    self.brand.frame = CGRectMake(x+52,y+1,147,25);
-    self.build.frame = CGRectMake(x+53,y+27,140,14);
-    CGFloat profile = MIN(204,w*.30);
-    self.player.frame = CGRectMake(x+w-profile,y,profile,44);
-    self.stats.frame = CGRectMake(x+w-profile-184,y+4,174,36);
-    self.stats.hidden = OXInt(@"ox.hideStats",0) || w-profile<376;
-    CGFloat mid = (y+46+bottom-dock)*.5;
-    self.caption.frame = CGRectMake(x+2,mid-row-22,left,18);
-    self.version.frame = CGRectMake(x,mid-row-4,left,row);
-    self.subtitle.frame = CGRectMake(x+2,mid-2,left,18);
-    self.play.frame = CGRectMake(x,mid+26,left,row);
-    CGFloat unit = (w-30)/4;
-    NSInteger index = 0;
-    for (UIButton *b in @[self.mods,self.controls,self.support,self.optionsButton]) {
-        b.frame = CGRectMake(x+index*(unit+10),bottom-dock,unit,dock);
-        b.contentEdgeInsets = UIEdgeInsetsMake(0,unit<155?6:14,0,unit<155?6:14);
+    self.mark.frame=CGRectMake(x+3,y+13,side-6,side-6);
+    NSInteger index=0;
+    for (UIButton *btn in @[self.controls,self.mods,self.support,self.optionsButton]) {
+        btn.frame=CGRectMake(x,CGRectGetMaxY(safe)-10-(4-index)*side-(3-index)*6,side,side);
         index++;
     }
+    CGFloat left=x+side+MAX(22,w*.047);
+    CGFloat width=MIN(396,w*(OXInt(@"ox.compact",0) ? .34 : .405));
+    CGFloat right=CGRectGetMaxX(safe)-14;
+    CGFloat by=y+MAX(60,(h-226)*.52);
+    self.build.frame=CGRectMake(left,y+15,width,28);
+    self.player.frame=CGRectMake(right-MIN(186,w*.27),y+8,MIN(186,w*.27),44);
+    self.caption.frame=CGRectMake(left,by,width,17);
+    self.brand.frame=CGRectMake(left-2,by+15,width+16,60);
+    self.subtitle.frame=CGRectMake(left,by+79,width,19);
+    self.version.frame=CGRectMake(left,by+112,width,44);
+    self.play.frame=CGRectMake(left,by+166,width,MIN(62,h*.16));
+    self.stats.frame=CGRectMake(right-186,CGRectGetMaxY(safe)-47,186,36);
+    self.stats.hidden=OXInt(@"ox.hideStats",0);
+
 }
 - (void)report { OXShareDiagnostics(self,self.support); }
 - (void)playerChanged:(NSNotification *)n { [self refresh]; }
@@ -289,7 +296,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
     self.shade.colors = @[(id)[OXBase() colorWithAlphaComponent:.86].CGColor,
                          (id)[OXBase() colorWithAlphaComponent:.52].CGColor,(id)UIColor.clearColor.CGColor];
     self.shade.locations = @[@0,@.38,@.75];
-    self.glow.colors = @[(id)OXRGB(0x6930cf).CGColor,(id)OXRGB(0xb62569).CGColor,(id)OXRGB(0xe20f39).CGColor];
+    self.glow.colors = @[(id)OXRGB(0x8335ed).CGColor,(id)OXRGB(0xd62368).CGColor,(id)OXRGB(0xf01e42).CGColor];
     if (OXInt(@"ox.accent",0)) self.glow.colors = @[(id)OXRGB(0x511c77).CGColor,(id)OXAccent().CGColor];
     self.version.tintColor = OXAccent();
     for (UIButton *button in @[self.player,self.controls,self.mods,self.support,self.optionsButton]) {
@@ -321,7 +328,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
     NSString *mc = [version hasPrefix:@"fabric-loader-"] ? [version componentsSeparatedByString:@"-"].lastObject : version;
     NSString *jit = isJITEnabled(false) ? @"JAVA EDITION   /   JIT АКТИВЕН" : @"JAVA EDITION   /   НУЖЕН JIT";
     self.caption.text = OXInt(@"ox.cacheOnly",0) ? @"ТОЛЬКО КЭШ" : jit;
-    self.subtitle.text = [NSString stringWithFormat:@"Java %ld    ·    %.0f %%    ·    %@", (long)OXJavaForVersion(mc), getPrefFloat(@"video.resolution"), OXBudget() ? @"Бережный режим" : @"Стандарт"];
+    self.subtitle.text = [NSString stringWithFormat:@"Java %ld    /    %.0f %%    /    %@", (long)OXJavaForVersion(mc),getPrefFloat(@"video.resolution"), OXBudget() ? [NSString stringWithFormat:@"CPU %d   Фон %d",OXBudget(),OXBackground(OXBudget())] : @"Стандарт"];
     [self.player setTitle:nick.length ? [@"Офлайн  ·  " stringByAppendingString:nick] : @"Задать ник" forState:UIControlStateNormal];
     [self.version setTitle:[NSString stringWithFormat:@"%@ %@", [version hasPrefix:@"fabric-"] ? @"Fabric" : @"Minecraft", mc] forState:UIControlStateNormal];
     NSString *title = busy ? [NSString stringWithFormat:@"Загрузка  %.0f%%   ·   Подробнее", nav.progressViewMain.progress*100] : (nick.length ? @"Играть" : @"Выбрать ник");

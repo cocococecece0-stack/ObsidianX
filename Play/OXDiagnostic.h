@@ -80,7 +80,7 @@ static inline NSString *OXRecentCrash(NSString *game, NSDate *since) {
 
 static inline BOOL OXNeedsInputTicks(BOOL gyro, NSUInteger pads) { return gyro || pads > 0; }
 static inline NSString *OXSampleHeader(void) {
-    return @"seconds,fps,cpu_percent,thermal,low_power,glfw_calls,glfw_wait_ms,memory_warning,render_est,server_est,jit_est,gc_est,worker_est,other_est\n";
+    return @"seconds,fps,cpu_percent,thermal,low_power,glfw_calls,glfw_wait_ms,memory_warning,render_est,server_est,jit_est,gc_est,worker_est,other_est,slow_33ms,stalls_100ms,longest_ms\n";
 }
 static inline void OXAppendSample(NSMutableArray<NSString *> *rows, NSString *line) {
     if (rows.count >= 120) [rows removeObjectsInRange:NSMakeRange(0, rows.count-119)];

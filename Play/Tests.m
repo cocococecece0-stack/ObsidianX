@@ -18,7 +18,11 @@ int main(int argc, char **argv) {
         CHECK(OXProcessorBudget(2,4000000000ULL,6)==2 && OXProcessorBudget(4,4000000000ULL,3)==3);
         CHECK(OXWorkerArguments(0,nil).count==0 && OXWorkerArguments(3,@"-XX:ActiveProcessorCount=4").count==0);
         CHECK(OXWorkerArguments(3,@"-Dmax.bg.threads=5").count==2);
+        [NSUserDefaults.standardUserDefaults setInteger:1 forKey:@"ox.background"];
+        CHECK([OXWorkerArguments(4,nil) containsObject:@"-Dmax.bg.threads=1"]);
+        [NSUserDefaults.standardUserDefaults setInteger:3 forKey:@"ox.background"];
         CHECK([OXWorkerArguments(3,nil) containsObject:@"-Dmax.bg.threads=2"]);
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:@"ox.background"];
         CHECK(OXThreadGroup("Render thread")==0 && OXThreadGroup("Server thread")==1);
         CHECK(OXThreadGroup("C2 CompilerThread0")==2 && OXThreadGroup("GC Thread#2")==3);
         CHECK(OXThreadGroup("Worker-Main-2")==4 && OXThreadGroup("private name")==5);
