@@ -1,4 +1,28 @@
 import SwiftUI
+import UIKit
+import Combine
+
+enum LauncherIcon: String, CaseIterable, Identifiable {
+    case original = "ObsidianX", crimson = "Crimson", sunset = "Sunset"
+    var id: Self { self }
+    var bundleName: String? {
+        switch self {
+        case .original: return nil
+        case .crimson: return "AppIcon-Dark"
+        case .sunset: return "AppIcon-Development"
+        }
+    }
+}
+
+enum IconChangeFailure: LocalizedError {
+    case unavailable, busy
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: return "iOS или текущая подпись не поддерживает смену иконки."
+        case .busy: return "Дождитесь завершения смены иконки."
+        }
+    }
+}
 
 private extension Color {
     init(rgb: Int) {
@@ -55,6 +79,48 @@ struct OXPalette {
 
 final class ThemeManager: ObservableObject {
     private let defaults: UserDefaults
+    static let privacyKey = "ox.streamer"
+    private var observer: AnyCancellable?
+    @Published private(set) var changingIcon = false
+    @Published var streamerMode: Bool {
+        didSet {
+            if defaults.bool(forKey: Self.privacyKey) != streamerMode {
+                defaults.set(streamerMode, forKey: Self.privacyKey)
+            }
+        }
+    }
+
+    @MainActor var icon: LauncherIcon? {
+        let name = UIApplication.shared.alternateIconName
+        return LauncherIcon.allCases.first { $0.bundleName == name }
+    }
+
+    @MainActor func setIcon(_ choice: LauncherIcon) async throws {
+        guard !changingIcon else { throw IconChangeFailure.busy }
+        guard icon != choice else { return }
+        let app = UIApplication.shared
+        guard app.supportsAlternateIcons else { throw IconChangeFailure.unavailable }
+        changingIcon = true
+        defer { changingIcon = false }
+        try await app.setAlternateIconName(choice.bundleName)
+    }
+
+    func playerLabel(_ name: String) -> String {
+        streamerMode ? "Player" : name
+    }
+
+    func serverLabel(_ server: DirectServer) -> String {
+        streamerMode ? "Server" : server.address
+    }
+
+    // Never pass raw authentication data to the view or the support report.
+    func diagnosticLabel(_ value: String) -> String {
+        guard !streamerMode else { return "Скрыто в режиме стримера" }
+        return value.components(separatedBy: .newlines).map { line in
+            let secrets = ["token", "authorization", "bearer", "sessionid", "password", "cookie"]
+            return secrets.contains(where: { line.localizedCaseInsensitiveContains($0) }) ? "[скрыто]" : line
+        }.joined(separator: "\n")
+    }
     private static let key = "ObsidianX.home.theme"
     @Published var preset: ThemePreset {
         didSet { custom = nil; defaults.removeObject(forKey: "ox.customTheme"); defaults.set(preset.rawValue, forKey: Self.key) }
@@ -81,7 +147,16 @@ final class ThemeManager: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        streamerMode = defaults.bool(forKey: Self.privacyKey)
         preset = ThemePreset(rawValue: defaults.string(forKey: Self.key) ?? "") ?? .crimson
         if let data = defaults.data(forKey: "ox.customTheme") { try? install(data) }
+        // Existing @AppStorage switches and the Objective-C HUD use the same key.
+        observer = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification, object: defaults)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                let value = self.defaults.bool(forKey: Self.privacyKey)
+                if self.streamerMode != value { self.streamerMode = value }
+            }
     }
 }

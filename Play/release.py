@@ -39,8 +39,16 @@ def integrate(edit):
     change(surface, '#import "authenticator/BaseAuthenticator.h"', '#import "authenticator/BaseAuthenticator.h"\n#import "OXPolicy.h"')
     change(surface, '    [self launchMinecraft];', '''    extern void OXAttachMeter(UIView *);
     OXAttachMeter(self.view);
-    if (!OXInt(@"ox.streamer",0) && PLProfiles.current.selectedProfileName)
-        [NSUserDefaults.standardUserDefaults setObject:PLProfiles.current.selectedProfileName forKey:@"ox.recent"];
+    if (!OXInt(@"ox.streamer",0) && PLProfiles.current.selectedProfileName) {
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        NSString *name = PLProfiles.current.selectedProfileName;
+        [defaults setObject:name forKey:@"ox.recent"];
+        NSMutableArray *items = [[defaults stringArrayForKey:@"ox.history"] mutableCopy] ?: [NSMutableArray array];
+        [items removeObject:name];
+        [items insertObject:name atIndex:0];
+        if (items.count > 8) [items removeObjectsInRange:NSMakeRange(8,items.count-8)];
+        [defaults setObject:items forKey:@"ox.history"];
+    }
     [self launchMinecraft];''')
     change(surface, '        launchJVM(', '''        if (minVersion <= 0) minVersion = (int)OXJavaForVersion(self.metadata[@"inheritsFrom"] ?: self.metadata[@"id"]);
         launchJVM(''')

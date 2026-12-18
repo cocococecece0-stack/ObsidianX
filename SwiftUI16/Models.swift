@@ -1,4 +1,5 @@
-import SwiftUI
+import Foundation
+import Darwin
 
 enum LauncherRoute: String, Identifiable, CaseIterable {
     case play = "Play"
@@ -33,118 +34,84 @@ enum InputPreset: String, CaseIterable {
     }
 }
 
-struct GameInstance: Identifiable {
+struct GameInstance: Identifiable, Codable, Equatable {
     var id: String { name }
     let name, version: String
-    var loader: String { version.hasPrefix("fabric-loader-") ? "Fabric" : "Java Edition" }
+    var loader: String {
+        let key = version.lowercased()
+        if key.contains("neoforge") { return "NeoForge" }
+        if key.contains("forge") { return "Forge" }
+        if key.contains("fabric-loader") { return "Fabric" }
+        if key.contains("quilt-loader") { return "Quilt" }
+        return "Vanilla"
+    }
     var symbol: String { loader == "Fabric" ? "scroll.fill" : "cube.fill" }
     var release: String { loader == "Fabric" ? String(version.split(separator: "-").last ?? "") : version }
 }
 
-typealias CoreCall = (String, NSDictionary) -> NSDictionary
+struct DirectServer: Identifiable, Codable, Equatable {
+    let id: UUID
+    var name: String
+    let address: String
+    var favorite: Bool
+    var lastPlayed: Date?
 
-final class LauncherModel: ObservableObject {
-    @Published var route = LauncherRoute.play
-    @Published var error: String?
-    @Published var instances = [GameInstance]()
-    @Published var selectedID = ""
-    @Published var username = ""
-    @Published var cover = "OXFortress"
-    @Published var compact = false
-    @Published var hideStats = false
-    @Published var status = ""
-    @Published var busy = false
-    @Published var ready = false
-    @Published var input: InputPreset?
-    @Published var fpsOverlay = false
-    @Published var consoleLogs = false
-    @Published var ram = 1024
-    @Published var autoRAM = true
-    @Published var ramLimit = 2048
-    @Published var java = "0"
-    @Published var arguments = ""
-    @Published var renderer = ""
-    @Published var renderers = [String:String]()
-    // Cache only downsampled artwork. UIKit evicts it under memory pressure.
-    private let images = NSCache<NSString, UIImage>()
-    func artwork(_ asset: String, small: Bool = false) -> Image {
-        let key = (asset + (small ? ".thumb" : ".banner")) as NSString
-        if let image = images.object(forKey: key) { return Image(uiImage: image) }
-        let result = call("art", ["asset": asset, "small": small])
-        guard let image = result["image"] as? UIImage else { return Image(systemName: "cube.fill") }
-        images.setObject(image, forKey: key)
-        return Image(uiImage: image)
+    init?(name: String, address: String, favorite: Bool = true) {
+        let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Self.valid(value) else { return nil }
+        self.id = UUID()
+        self.name = name
+        self.address = value
+        self.favorite = favorite
     }
 
-    let call: CoreCall
-    var current: GameInstance {
-        instances.first { $0.id == selectedID } ?? GameInstance(name: "Choose version", version: "—")
-    }
-
-    init(call: @escaping CoreCall) { self.call = call }
-
-    func update(_ d: NSDictionary) {
-        if #available(iOS 16.2, *) { DownloadDisplay.shared.refresh(d) }
-        if let text = d["status"] as? String, status != text { status = text }
-        if let flag = d["busy"] as? Bool, busy != flag { busy = flag }
-        if let flag = d["ready"] as? Bool, ready != flag { ready = flag }
-        guard let names = d["names"] as? [String], let versions = d["versions"] as? [String:String] else { return }
-        cover = d["cover"] as? String ?? "OXFortress"
-        compact = d["compact"] as? Bool ?? false
-        hideStats = d["hideStats"] as? Bool ?? false
-        instances = names.map { GameInstance(name: $0, version: versions[$0] ?? "—") }
-        selectedID = d["selected"] as? String ?? ""
-        username = d["user"] as? String ?? ""
-        input = InputPreset(rawValue: d["input"] as? String ?? "")
-        fpsOverlay = d["hud"] as? Bool ?? false
-        consoleLogs = d["logs"] as? Bool ?? false
-        ramLimit = d["limit"] as? Int ?? 2048
-        autoRAM = d["auto"] as? Bool ?? true
-        ram = min(ramLimit, max(512, d["ram"] as? Int ?? 1024))
-        java = d["java"] as? String ?? "0"
-        arguments = d["args"] as? String ?? ""
-        renderer = d["renderer"] as? String ?? ""
-        renderers = d["renderers"] as? [String:String] ?? [:]
-    }
-
-    @discardableResult func send(_ command: String, _ data: NSDictionary = [:]) -> Bool {
-        let reply = call(command, data)
-        if let reason = reply["error"] as? String { error = reason; return false }
-        update(reply)
-        return true
-    }
-
-    func directory(_ name: String) -> URL? {
-        guard let path = call("folder", ["name": name])["path"] as? String else { return nil }
-        return URL(fileURLWithPath: path)
-    }
-
-    func select(_ id: String) { send("select", ["name": id]) }
-    func flag(_ key: String, _ path: ReferenceWritableKeyPath<LauncherModel,Bool>) -> Binding<Bool> {
-        Binding(get: { self[keyPath: path] }, set: { value in
-            if self.send(key, ["value": value]) { self[keyPath: path] = value }
-        })
-    }
-
-    var memory: Binding<Int> {
-        Binding(get: { self.ram }, set: { value in
-            if self.send("ram", ["value": value]) { self.autoRAM = false; self.ram = value }
-        })
+    static func valid(_ value: String) -> Bool {
+        guard !value.isEmpty, value.utf8.count <= 259,
+              value.utf8.allSatisfy({ (33...126).contains($0) }) else { return false }
+        let suffix: String
+        if value.hasPrefix("["), let end = value.firstIndex(of: "]") {
+            var ip = in6_addr()
+            let literal = String(value[value.index(after: value.startIndex)..<end])
+            guard inet_pton(AF_INET6, literal, &ip) == 1 else { return false }
+            suffix = String(value[value.index(after: end)...])
+        } else {
+            let host = String(value.prefix { $0 != ":" })
+            guard !host.isEmpty, host.count <= 253 else { return false }
+            if host.allSatisfy({ $0.isNumber || $0 == "." }) {
+                var ip = in_addr()
+                guard inet_pton(AF_INET, host, &ip) == 1 else { return false }
+            } else {
+                for label in host.split(separator: ".", omittingEmptySubsequences: false) {
+                    guard (1...63).contains(label.count), label.first != "-", label.last != "-",
+                          label.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }) else { return false }
+                }
+            }
+            suffix = String(value.dropFirst(host.count))
+        }
+        if suffix.isEmpty { return true }
+        let port = suffix.dropFirst()
+        return suffix.first == ":" && port.count <= 5 && port.allSatisfy(\.isNumber) && (UInt16(port) ?? 0) > 0
     }
 }
 
-@objc(OXShell) final class Shell: NSObject {
-    private let model: LauncherModel
-    private let theme = ThemeManager()
-    @objc(initWithCall:) init(call: @escaping CoreCall) {
-        model = LauncherModel(call: call)
-        super.init()
-    }
-    @objc func controller() -> UIViewController {
-        UIHostingController(rootView: MainView(model: model, theme: theme))
-    }
-    @objc func update(_ data: NSDictionary) { model.update(data) }
-    @objc func show(_ route: String) {
-        if let page = LauncherRoute(rawValue: route) { model.route = page }
-    }
+struct InstalledMod: Identifiable, Codable, Equatable {
+    var id: String { filename }
+    let filename: String
+    var enabled: Bool
 }
+
+// Reuse StudioPad's IDs, codec, groups and native key mapping.
+typealias ControlButtonModel = StudioPad
+
+struct LauncherConfiguration: Codable, Equatable {
+    var java = "0"
+    var arguments = ""
+    var renderer = "auto"
+    var automaticMemory = true
+    var memoryMiB = 1024
+    var fpsOverlay = true
+    var consoleLogs = false
+}
+
+// Compatibility for existing Home, Studio, Library, Settings and the hosting bridge.
+typealias LauncherModel = LauncherViewModel

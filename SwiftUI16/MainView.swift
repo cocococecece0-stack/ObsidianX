@@ -5,7 +5,7 @@ struct MainView: View {
     @ObservedObject var theme: ThemeManager
     private var p: OXPalette { theme.palette }
 
-    @State private var splash = UserDefaults.standard.object(forKey: "ox.splash") as? Bool ?? true
+    @AppStorage("ox.splash") private var splash = true
     var body: some View {
         Group {
             switch model.route {
@@ -20,21 +20,21 @@ struct MainView: View {
         .background(p.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .overlay {
-            if splash {
+            if model.preparing || (model.launching && splash) {
                 ZStack {
                     p.background.ignoresSafeArea()
                     VStack {
                         model.artwork(model.cover).resizable().scaledToFill().frame(width: 282, height: 108).clipped().cornerRadius(16)
                         Text("ObsidianX").font(.largeTitle.bold()).foregroundStyle(p.brand)
+                        Text(model.preparing ? "Копируем config и mods…" : model.status).foregroundStyle(p.secondary)
                     }
-                }.onTapGesture { splash = false }
-                    .task { try? await Task.sleep(nanoseconds: 550_000_000); splash = false }
+                }
             }
         }
         .alert("ObsidianX", isPresented: Binding(get: { model.error != nil },
             set: { if !$0 { model.error = nil } })) {
             Button("OK") { model.error = nil }
-        } message: { Text(model.error ?? "") }
+        } message: { Text(theme.streamerMode ? "Детали скрыты в режиме стримера" : model.error ?? "") }
     }
 }
 

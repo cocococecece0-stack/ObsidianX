@@ -3,7 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var model: LauncherModel
     @ObservedObject var theme: ThemeManager
-    @AppStorage("ox.streamer") var streamer = false
+    private var streamer: Bool { theme.streamerMode }
     @State private var diagnostics = false
     @State private var utilities = false
     @State private var page = 1
@@ -23,38 +23,31 @@ struct SettingsView: View {
                     }
                     Button("Диагностика") { diagnostics = true }.padding(5)
                     Button("Инструменты") { utilities = true }.padding(5)
-                    Button("Advanced…") { model.send("advanced") }.padding(8)
+                    Button("Advanced…") { model.send("advanced") }.disabled(streamer).padding(8)
                 }.frame(maxWidth: .infinity, alignment: .leading) }.frame(width: g.size.width * 0.22)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(streamer ? "Instance" : model.current.name).font(.headline)
                         if page == 0 {
-                            Toggle("Streamer Mode", isOn: $streamer)
+                            Toggle("Streamer Mode", isOn: $theme.streamerMode)
                             Toggle("FPS Overlay", isOn: model.flag("hud", \.fpsOverlay))
                             Toggle("Console Logs", isOn: model.flag("logs", \.consoleLogs))
-                            Button("Choose player") { model.send("player") }
+                            Button("Choose player") { model.send("player") }.disabled(streamer)
                             Button("Share diagnostics") { model.send("diagnostics") }
                         } else if page == 1 {
                             Picker("Java", selection: $model.java) {
                                 ForEach(["0","8","17","21","25"], id: \.self) { Text($0 == "0" ? "Auto" : $0).tag($0) }
                             }.pickerStyle(.segmented)
                             Text("The version minimum takes priority.").foregroundColor(p.secondary)
-                            TextField("JVM arguments", text: $model.arguments)
+                            Group { if streamer { Text("Аргументы скрыты") } else { TextField("JVM arguments", text: $model.arguments) } }
                                 .autocorrectionDisabled().textInputAutocapitalization(.never)
                                 .padding(9).tile(p)
                             Toggle("Auto RAM", isOn: model.flag("auto", \.autoRAM))
-                            Menu("JVM Arguments Builder +") {
+                            DisclosureGroup("JVM Arguments Builder") {
                                 ForEach(["-XX:+UseStringDeduplication","-XX:+DisableExplicitGC","-Dfile.encoding=UTF-8","-XX:ActiveProcessorCount=2","-XX:ActiveProcessorCount=4"], id: \.self) { flag in
-                                    Button(flag) {
-                                        let key = flag.components(separatedBy: "=")[0]
-                                        var flags = model.arguments.split(separator: " ").map(String.init)
-                                        flags.removeAll { $0 == key || $0.hasPrefix(key + "=") }
-                                        flags.append(flag)
-                                        model.arguments = flags.joined(separator: " ")
-                                    }
+                                    Toggle(flag, isOn: argument(flag))
                                 }
-                                Button("Очистить") { model.arguments = "" }
-                            }
+                            }.disabled(streamer)
                             Text("Manual limit · \(model.ram) MiB")
                             MemorySlider(value: model.memory, limit: model.ramLimit, p: p)
                         } else if page == 2 {
@@ -64,7 +57,7 @@ struct SettingsView: View {
                                     Text(model.renderers[key] ?? key).tag(key)
                                 }
                             }
-                            Button("Resolution & performance") { model.send("performance") }
+                            Button("Resolution & performance") { model.send("performance") }.disabled(streamer)
                         } else {
                             ThemeTools(theme: theme)
                             Menu("Иконка приложения") {
@@ -104,9 +97,20 @@ struct SettingsView: View {
         .sheet(isPresented: $diagnostics) { DiagnosticsView(model: model) }
         .sheet(isPresented: $utilities) { ToolsView(model: model) }
     }
+    private func argument(_ flag: String) -> Binding<Bool> {
+        Binding(get: { model.arguments.split(separator: " ").contains(Substring(flag)) }, set: { enabled in
+            let prefix = flag.components(separatedBy: "=")[0]
+            var flags = model.arguments.split(separator: " ").map(String.init)
+            flags.removeAll { $0 == prefix || $0.hasPrefix(prefix + "=") }
+            if enabled { flags.append(flag) }
+            model.arguments = flags.joined(separator: " ")
+        })
+    }
+
     private func icon(_ name: String?) {
-        UIApplication.shared.setAlternateIconName(name) { error in
-            if let error { DispatchQueue.main.async { model.error = error.localizedDescription } }
+        guard let icon = LauncherIcon.allCases.first(where: { $0.bundleName == name }) else { return }
+        Task { @MainActor in
+            do { try await theme.setIcon(icon) } catch { model.error = error.localizedDescription }
         }
     }
 }

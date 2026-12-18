@@ -11,6 +11,7 @@ struct HomeShortcuts: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text("News & Shortcuts").bold()
+            ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 Link(destination: URL(string: "https://github.com/cocococecece0-stack/ObsidianX/releases")!) {
                     card("OXShard", "Release notes")
@@ -23,6 +24,19 @@ struct HomeShortcuts: View {
                 }
                 .disabled(model.busy || !model.ready)
                 .accessibilityIdentifier("ox.direct")
+                if !streamer {
+                    ForEach(model.servers) { server in
+                        Button { model.connect(server.id) } label: {
+                            card("OXFortress", server.name).lineLimit(1)
+                        }
+                        .disabled(model.busy || !model.ready)
+                        .contextMenu {
+                            Text(server.address)
+                            Button("Удалить", role: .destructive) { model.removeServer(server.id) }
+                        }
+                    }
+                }
+            }.padding(.horizontal, 1)
             }
         }
         .padding(9).tile(palette)
@@ -37,6 +51,13 @@ struct HomeShortcuts: View {
                     .privacySensitive()
             }
             Button("Cancel", role: .cancel) { address = "" }
+            if !streamer {
+                Button("В избранное") {
+                    let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
+                    address = ""
+                    DispatchQueue.main.async { model.addServer(name: value, address: value) }
+                }
+            }
             Button("Connect") {
                 let target = address.trimmingCharacters(in: .whitespacesAndNewlines)
                 address = ""

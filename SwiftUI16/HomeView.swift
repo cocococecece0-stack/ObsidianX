@@ -4,7 +4,7 @@ import SwiftUI
 struct HomeView: View {
     @ObservedObject var model: LauncherModel
     @ObservedObject var theme: ThemeManager
-    @AppStorage("ox.streamer") private var streamer = false
+    private var streamer: Bool { theme.streamerMode }
     private var p: OXPalette { theme.palette }
 
     private func title(for game: GameInstance) -> String {
@@ -158,7 +158,16 @@ struct HomeView: View {
 
     private var installed: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Instances").font(.system(size: 12, weight: .semibold))
+            HStack {
+                Text("Instances").font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Menu("Недавние") {
+                    let recent = UserDefaults.standard.stringArray(forKey: "ox.history") ?? []
+                    let items = recent.compactMap { id in model.instances.first { $0.id == id } }
+                    if items.isEmpty { Text("Пока нет запусков") }
+                    ForEach(items) { game in Button(title(for: game)) { model.select(game.id) } }
+                }
+            }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(model.instances) { game in
@@ -217,7 +226,7 @@ struct HomeView: View {
                     .accessibilityHint("Changing RAM turns off automatic allocation.")
             }
             // TODO: connect to Amethyst/Obj-C launcher core — extend masking to game HUD and diagnostic exports.
-            option("Streamer Mode", "eye.slash", $streamer)
+            option("Streamer Mode", "eye.slash", $theme.streamerMode)
             option("FPS Overlay", "speedometer", model.flag("hud", \.fpsOverlay))
             option("Console Logs", "terminal", model.flag("logs", \.consoleLogs))
         }.padding(9).tile(p)
