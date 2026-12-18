@@ -328,7 +328,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
     NSString *mc = [version hasPrefix:@"fabric-loader-"] ? [version componentsSeparatedByString:@"-"].lastObject : version;
     NSString *jit = isJITEnabled(false) ? @"JAVA EDITION   /   JIT АКТИВЕН" : @"JAVA EDITION   /   НУЖЕН JIT";
     self.caption.text = OXInt(@"ox.cacheOnly",0) ? @"ТОЛЬКО КЭШ" : jit;
-    self.subtitle.text = [NSString stringWithFormat:@"Java %ld    /    %.0f %%    /    %@", (long)OXJavaForVersion(mc),getPrefFloat(@"video.resolution"), OXBudget() ? [NSString stringWithFormat:@"CPU %d   Фон %d",OXBudget(),OXBackground(OXBudget())] : @"Стандарт"];
+    self.subtitle.text = [NSString stringWithFormat:@"Java %ld    /    %.0f %%    /    %@", (long)OXJavaForVersion(mc),getPrefFloat(@"video.resolution"), OXBudget() ? [NSString stringWithFormat:@"CPU %d   Фон %d",OXBudget(),OXChunkBudget(OXBudget())] : @"Стандарт"];
     [self.player setTitle:nick.length ? [@"Офлайн  ·  " stringByAppendingString:nick] : @"Задать ник" forState:UIControlStateNormal];
     [self.version setTitle:[NSString stringWithFormat:@"%@ %@", [version hasPrefix:@"fabric-"] ? @"Fabric" : @"Minecraft", mc] forState:UIControlStateNormal];
     NSString *title = busy ? [NSString stringWithFormat:@"Загрузка  %.0f%%   ·   Подробнее", nav.progressViewMain.progress*100] : (nick.length ? @"Играть" : @"Выбрать ник");

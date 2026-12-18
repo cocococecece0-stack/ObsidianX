@@ -158,7 +158,7 @@
         int n=OXBudget();
         if (!n) return @"Стандарт JVM · фоновые задачи без дополнительного ограничения";
         return [NSString stringWithFormat:@"%@  ·  JVM %d  /  фон %d. Применится после перезапуска.",
-             OXInt(@"ox.workers",0)==0?@"Авто":@"Вручную",n,OXBackground(n)];
+             OXInt(@"ox.workers",0)==0?@"Авто":@"Вручную",n,OXChunkBudget(n)];
     }
     if ([key isEqual:@"ox.light"]) return @"Простая графика, минимум частиц. Применяется при запуске.";
     if ([key isEqual:@"ox.cacheOnly"]) return @"Без загрузки файлов игры. Сначала установите выбранную версию.";

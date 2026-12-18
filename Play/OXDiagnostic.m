@@ -43,7 +43,7 @@ void OXRecordLaunch(NSString *game, NSString *version, NSString *javaHome, int h
         @"java":@(parts.count >= 2 ? [parts[1] integerValue] : 0),
         @"renderer":label, @"heap":@(heap), @"width":@(width), @"height":@(height),
         @"wait":@(!OXInt(@"ox.legacyWait",0)), @"cpu_budget":@(OXBudget()),
-        @"chunk_workers":@(OXBackground(OXBudget())),@"light":@(OXInt(@"ox.light",0))
+        @"chunk_workers":@(OXChunkBudget(OXBudget())),@"light":@(OXInt(@"ox.light",0))
     } mutableCopy];
     dispatch_sync(OXReports(), ^{
         session = record;
