@@ -42,3 +42,12 @@ time.sleep(6)
 result=snapshot('Instance')
 print(list(result))
 assert any('Java 17' in t for t in result)
+
+tap(result,'Скачать клиент')
+for _ in range(12):
+    client=snapshot('Client')
+    if any('Клиент загружен' in t for t in client): break
+else: raise AssertionError(client)
+tap(client,'Проверить клиент')
+cache=snapshot('Cache')
+assert any('Кэш проверен' in t for t in cache),cache

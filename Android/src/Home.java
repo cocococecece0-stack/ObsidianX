@@ -18,6 +18,7 @@ public final class Home extends Activity {
     private SharedPreferences prefs;
     private String page="Главная", message="";
     private boolean busy;
+    private TextView statusLine;
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private static final int WHITE=0xfffaf7ff, SOFT=0xffd1c4e1, RED=0xffff5273, GLASS=0xce211830;
     private String player(){return prefs.getString("player","Steve");}
@@ -97,7 +98,7 @@ public final class Home extends Activity {
             case "Стиль": settings(content);break;
             default:
                 LinearLayout feature=box(false);
-                add(feature,text("A N D R O I D     /     0.1   ALPHA",11,RED,true),20,0);
+                add(feature,text("A N D R O I D     /     0.2   ALPHA",11,RED,true),20,0);
                 add(feature,text("Minecraft",43,WHITE,true),58,0);
                 add(feature,text("Java Edition    ·    "+version()+"    /    "+player(),16,SOFT,true),28,0);
                 boolean ready=prefs.contains("java_"+version());
@@ -107,7 +108,8 @@ public final class Home extends Activity {
                 add(feature,text(ready?"Метаданные готовы  ·  Java "+prefs.getInt("java_"+version(),0):"Скачиваются только метаданные версии",12,SOFT,false),26,5);
                 content.addView(feature,new LinearLayout.LayoutParams(Math.min(dp(345),getResources().getDisplayMetrics().widthPixels/2),-2));
         }
-        if(!message.isEmpty())add(content,text(message,14,WHITE,true),-2,10);
+        statusLine=text(message,14,WHITE,true);
+        if(busy || !message.isEmpty()) add(root,statusLine,24,0);
         add(root,text("Локальные профили и инстансы    /    Игровой движок ещё не подключён",12,SOFT,false),24,0);
         setContentView(scene);
     }
@@ -156,7 +158,16 @@ public final class Home extends Activity {
             d.setOnDismissListener(x->{if(choices.getParent()!=null)((ViewGroup)choices.getParent()).removeView(choices);});
             choices.setTag(d);d.show();
         }),46,8);
+        if(prefs.contains("java_"+version())){
+            String selected=version();
+            boolean present=new java.io.File(library.dir(selected),"client.jar").isFile();
+            add(content,button((present?"Проверить клиент":"Скачать клиент")+"   /   "+selected,false,()->
+                runJob(()->library.client(selected,pct->runOnUiThread(()->{
+                    if(!isDestroyed()) statusLine.setText(selected+"    /    client.jar    "+pct+" %");
+                })))),46,8);
+        }
         for(String id:ids)if(prefs.contains("java_"+id))add(content,button((version().equals(id)?"●   ":"")+"Minecraft "+id+"    /    Java "+prefs.getInt("java_"+id,0),false,()->{
+            if(busy)return;
             prefs.edit().putString("game",id).apply();open("Главная");
         }),46,8);
     }
@@ -175,11 +186,11 @@ public final class Home extends Activity {
                 prefs.edit().putBoolean("night",night).apply();render();
             }),50,9);
         }
-        add(content,text("ObsidianX   /   vadimkapipirka   ·   Android 0.1",14,SOFT,false),36,10);
+        add(content,text("ObsidianX   /   vadimkapipirka   ·   Android 0.2",14,SOFT,false),36,10);
     }
     private void runJob(Callable<String> task){
         if(busy)return;
-        busy=true;message="";render();
+        busy=true;message="Подготовка…";render();
         jobs.execute(()->{
             String result;
             try{result=task.call();}catch(Exception e){result="Ошибка загрузки: "+e.getMessage();}
