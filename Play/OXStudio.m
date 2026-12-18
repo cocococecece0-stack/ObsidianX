@@ -31,8 +31,17 @@ static BOOL OXValidPads(id list) {
     for (NSDictionary *p in list) {
         if (![p isKindOfClass:NSDictionary.class]) return NO;
         for (NSString *key in @[@"x",@"y",@"size",@"alpha",@"key"]) if (![p[key] isKindOfClass:NSNumber.class]) return NO;
-        if ([p[@"key"] unsignedIntegerValue]>=OXKeys().count || [p[@"size"] doubleValue]<32 || [p[@"size"] doubleValue]>150) return NO;
+        if ([p[@"key"] unsignedIntegerValue]>=OXKeys().count || [p[@"size"] doubleValue]<32 || [p[@"size"] doubleValue]>240) return NO;
         for (NSString *key in @[@"x",@"y",@"alpha"]) if ([p[key] doubleValue]<0 || [p[key] doubleValue]>1) return NO;
+        if (p[@"height"] && (![p[@"height"] isKindOfClass:NSNumber.class] || [p[@"height"] doubleValue]<32 || [p[@"height"] doubleValue]>240)) return NO;
+        if (p[@"angle"] && (![p[@"angle"] isKindOfClass:NSNumber.class] || fabs([p[@"angle"] doubleValue])>180)) return NO;
+        if (p[@"caption"] && (![p[@"caption"] isKindOfClass:NSString.class] || [p[@"caption"] length]>32)) return NO;
+        if (p[@"shape"] && ![(@[@"circle",@"rounded",@"rectangle",@"polygon"]) containsObject:p[@"shape"]]) return NO;
+        for (NSString *key in @[@"sequence",@"haptic"]) if (p[key] && ![p[key] isKindOfClass:NSNumber.class]) return NO;
+        if (p[@"codes"]) {
+            if (![p[@"codes"] isKindOfClass:NSArray.class] || ![p[@"codes"] count] || [p[@"codes"] count]>4 || [p[@"key"] intValue]==19) return NO;
+            for (NSNumber *code in p[@"codes"]) if (![code isKindOfClass:NSNumber.class] || code.intValue<32 || code.intValue>348) return NO;
+        }
         menu |= [p[@"key"] integerValue]==19;
     }
     return menu;
@@ -42,10 +51,21 @@ static NSDictionary *OXControls(NSArray *pads) {
     for (NSDictionary *p in pads) {
         NSArray *action = OXKeys()[[p[@"key"] integerValue]];
         NSInteger code = [action[1] integerValue];
-        [buttons addObject:@{@"name":action[0],@"keycodes":@[action[1],@0,@0,@0],
+        NSMutableArray *keys=[(p[@"codes"] ?: @[action[1]]) mutableCopy];
+        BOOL sequence=p[@"codes"] && [p[@"sequence"] boolValue];
+        if (sequence) [keys removeAllObjects];
+        while (keys.count<4) [keys addObject:@0];
+        if (p[@"codes"]) code=0;
+        NSString *title=p[@"caption"];
+        if (!title.length) title=p[@"codes"] ? [p[@"codes"] componentsJoinedByString:sequence ? @"→" : @"+"] : action[0];
+        NSString *shape=p[@"shape"] ?: @"rounded";
+        NSNumber *radius=[shape isEqual:@"circle"] ? @100 : ([shape isEqual:@"rounded"] ? @60 : @0);
+        [buttons addObject:@{@"name":title,@"keycodes":keys,
+            @"oxSequence":sequence?p[@"codes"]:@[],@"oxHaptic":p[@"haptic"] ?: @YES,
+            @"oxAngle":p[@"angle"] ?: @0,@"oxHex":@([shape isEqual:@"polygon"]),
             @"dynamicX":[NSString stringWithFormat:@"%.6f * (${screen_width} - ${width})",[p[@"x"] doubleValue]],
             @"dynamicY":[NSString stringWithFormat:@"%.6f * (${screen_height} - ${height})",[p[@"y"] doubleValue]],
-            @"width":p[@"size"],@"height":p[@"size"],@"opacity":p[@"alpha"],@"cornerRadius":@60,
+            @"width":p[@"size"],@"height":[shape isEqual:@"rectangle"] ? (p[@"height"] ?: p[@"size"]) : p[@"size"],@"opacity":p[@"alpha"],@"cornerRadius":radius,
             @"bgColor":@(0x991b102a),@"strokeColor":@(0xa3c39cff),@"strokeWidth":@1,
             @"displayInGame":@YES,@"displayInMenu":@(code==256||code<0||code==257),
             @"isToggle":@(code==340||code==341),@"isSwipeable":@(code==65||code==87||code==83||code==68),@"passThruEnabled":@NO}];
@@ -58,7 +78,7 @@ NSDictionary *OXReadPads(BOOL reset) {
     NSArray *pads=(!reset && file) ? parseJSONFromFile(file)[@"oxPads"] : nil;
     NSMutableArray *labels=[NSMutableArray array];
     for (NSArray *pair in OXKeys()) [labels addObject:pair[0]];
-    return @{@"labels":labels,@"pads":[NSJSONSerialization dataWithJSONObject:OXValidPads(pads)?pads:OXPadDefaults() options:0 error:nil]};
+    return @{@"scale":@(getPrefFloat(@"control.button_scale")/100.0),@"labels":labels,@"pads":[NSJSONSerialization dataWithJSONObject:OXValidPads(pads)?pads:OXPadDefaults() options:0 error:nil]};
 }
 NSString *OXWritePads(NSData *json) {
     NSArray *pads=json ? [NSJSONSerialization JSONObjectWithData:json options:0 error:nil] : nil;

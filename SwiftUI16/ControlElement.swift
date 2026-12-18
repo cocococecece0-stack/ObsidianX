@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import SwiftUI
+import UniformTypeIdentifiers
+
+enum PadShape: String, Codable, CaseIterable {
+    case circle, rounded, rectangle, polygon
+    var title: String {
+        switch self {
+        case .circle: return "Круг"
+        case .rounded: return "Скругление"
+        case .rectangle: return "Прямоугольник"
+        case .polygon: return "Шестиугольник"
+        }
+    }
+}
+
+struct StudioPad: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var key: Int
+    var x = 0.5, y = 0.5, size = 64.0, alpha = 0.8
+    var height: Double?
+    var shape: PadShape?
+    var angle: Double?
+    var group: UUID?
+    var caption: String?
+    var haptic: Bool?
+    var codes: [Int]?
+    var sequence: Bool?
+    var kind: PadShape { shape ?? .rounded }
+    var h: Double { kind == .rectangle ? height ?? size : size }
+    var degrees: Double { angle ?? 0 }
+    var isMenu: Bool { key == 19 && codes == nil }
+
+    // Original OX files have no UUID. The array order is the game layer order.
+    static func decode(_ data: Data, count: Int) throws -> [Self] {
+        guard data.count <= 262144,
+              var rows = try JSONSerialization.jsonObject(with: data) as? [[String:Any]],
+              (1...40).contains(rows.count) else { throw CocoaError(.fileReadCorruptFile) }
+        for i in rows.indices where rows[i]["id"] == nil { rows[i]["id"] = UUID().uuidString }
+        let pads = try JSONDecoder().decode([Self].self, from: JSONSerialization.data(withJSONObject: rows))
+        guard Set(pads.map(\.id)).count == pads.count, pads.contains(where: \.isMenu) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        for pad in pads {
+            guard (0..<count).contains(pad.key), (0...1).contains(pad.x), (0...1).contains(pad.y),
+                  (0...1).contains(pad.alpha), (32...240).contains(pad.size),
+                  (32...240).contains(pad.height ?? 64), (-180...180).contains(pad.degrees),
+                  (pad.caption ?? "").utf16.count <= 32, pad.key != 19 || pad.codes == nil
+            else { throw CocoaError(.fileReadCorruptFile) }
+            if let keys = pad.codes {
+                guard (1...4).contains(keys.count), keys.allSatisfy({ (32...348).contains($0) })
+                else { throw CocoaError(.fileReadCorruptFile) }
+            }
+        }
+        return pads
+    }
+
+    func name(_ names: [String]) -> String {
+        if let caption, !caption.isEmpty { return caption }
+        if let codes { return codes.map { String($0) }.joined(separator: sequence == true ? "→" : "+") }
+        return names.indices.contains(key) ? names[key] : "?"
+    }
+}
+
+struct LayoutDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    var data: Data
+    init(_ pads: [StudioPad]) throws { data = try JSONEncoder().encode(pads) }
+    init(configuration: ReadConfiguration) throws {
+        guard let bytes = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
+        data = bytes
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
+
+final class Studio: ObservableObject {
+    @Published var pads = [StudioPad]()
+    @Published var selection = Set<UUID>()
+    @Published var multi = false
+    @Published var snap = true
+    @Published var history = [[StudioPad]]()
+    @Published var future = [[StudioPad]]()
+    var labels = [String]()
+    var owner = ""
+    var scale = 1.0
+    var current: StudioPad? { pads.last { selection.contains($0.id) } }
+
+    func mark() {
+        if history.count >= 50 { history.removeFirst() }
+        history.append(pads)
+        future.removeAll()
+    }
+
+    func restore(_ redo: Bool) {
+        if redo, let next = future.popLast() { history.append(pads); pads = next }
+        if !redo, let previous = history.popLast() { future.append(pads); pads = previous }
+        selection.formIntersection(pads.map(\.id))
+    }
+
+    func select(_ item: StudioPad) {
+        let ids = Set(pads.filter { $0.id == item.id || (item.group != nil && item.group == $0.group) }.map(\.id))
+        if multi { selection.formSymmetricDifference(ids) } else { selection = ids }
+    }
+
+    func change(_ block: (inout StudioPad) -> Void) {
+        var copy = pads
+        for i in copy.indices where selection.contains(copy[i].id) { block(&copy[i]) }
+        pads = copy
+    }
+
+    func add(_ items: [StudioPad]) {
+        guard pads.count + items.count <= 40 else { return }
+        mark()
+        pads += items
+        selection = Set(items.map(\.id))
+    }
+
+    // TODO: connect to Amethyst/Obj-C launcher core — live item icons for the nine hotbar slots.
+    func hotbar() {
+        let group = UUID()
+        let row = (0..<9).map { slot -> StudioPad in
+            var pad = StudioPad(key: 0)
+            pad.size = 36
+            pad.x = 0.24 + Double(slot) * 0.065
+            pad.y = 0.94
+            pad.group = group
+            pad.codes = [49 + slot]
+            pad.caption = String(slot + 1)
+            return pad
+        }
+        add(row)
+    }
+
+    func duplicate() {
+        var copy = pads.filter { selection.contains($0.id) }
+        let group = copy.count > 1 ? UUID() : nil
+        for i in copy.indices {
+            copy[i].id = UUID()
+            copy[i].group = group
+            copy[i].x += copy[i].x > 0.85 ? -0.08 : 0.08
+        }
+        add(copy)
+    }
+
+    func moveLayer(front: Bool) {
+        mark()
+        let picked = pads.filter { selection.contains($0.id) }
+        let others = pads.filter { !selection.contains($0.id) }
+        pads = front ? others + picked : picked + others
+    }
+}

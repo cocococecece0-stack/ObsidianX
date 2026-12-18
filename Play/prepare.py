@@ -52,7 +52,9 @@ edit("Natives/LauncherNavigationController.m", "- (void)launchMinecraft:(UIButto
     }""")
 
 from release import integrate
+from direct_connect import integrate_direct_connect
 integrate(edit)
+integrate_direct_connect(edit)
 make = Path("Makefile").read_text(encoding="utf-8")
 recipe = "jre: native\n"
 for v in (8,17,21,25):

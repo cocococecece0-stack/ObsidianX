@@ -1,136 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
-
-private struct KeyPad: Codable, Identifiable {
-    var id = UUID()
-    var key: Int
-    var x = 0.5, y = 0.5, size = 64.0, alpha = 0.8
-    enum CodingKeys: String, CodingKey { case key, x, y, size, alpha }
-}
+import UniformTypeIdentifiers
+import ImageIO
 
 struct ControlsEditorView: View {
     @ObservedObject var model: LauncherModel
     let p: OXPalette
-    @State private var pads: [KeyPad] = []
-    @State private var undo: [[KeyPad]] = []
-    @State private var selected = 0
-    @State private var original: KeyPad?
-    @State private var labels: [String] = []
-    @State private var owner = ""
-
-    private func load(reset: Bool) {
-        let info = model.call("layout", ["reset": reset])
-        labels = info["labels"] as? [String] ?? []
-        guard let json = info["pads"] as? Data,
-              let keys = try? JSONDecoder().decode([KeyPad].self, from: json),
-              !keys.isEmpty, keys.allSatisfy({ labels.indices.contains($0.key) }) else {
-            model.error = "Could not read layout"
-            return
-        }
-        pads = keys
-        selected = min(6, keys.count - 1)
-        owner = model.selectedID
-    }
-
-    private func remember() {
-        if undo.count >= 40 { undo.removeFirst() }
-        undo.append(pads)
-    }
-
-    private func add() {
-        guard pads.count < 40 else { return }
-        remember()
-        selected = pads.count
-        pads.append(KeyPad(key: 0))
-    }
-
-    private func apply() {
-        do {
-            let json = try JSONEncoder().encode(pads)
-            if model.send("save", ["pads": json, "name": owner]) { model.route = .play }
-        } catch { model.error = error.localizedDescription }
-    }
+    @StateObject private var studio = Studio()
+    @State private var background = 0
+    @State private var image: UIImage?
+    @State private var preview: UIImage?
+    @State private var picking = false
+    @State private var exporting = false
+    @State private var document: LayoutDocument?
+    @State private var showPanel = true
+    @State private var expanded = true
+    @State private var discard = false
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 20) {
-                Button { model.route = .play } label: { Image(systemName: "chevron.left").padding(10).tile(p) }
-                Spacer()
-                Text("Раскладка управления").bold()
-                Spacer()
-                Button {
-                    if let previous = undo.popLast() { pads = previous; selected = min(previous.count - 1, selected) }
-                } label: { Image(systemName: "arrow.uturn.backward") }.disabled(undo.isEmpty)
-                Button(action: add) { Image(systemName: "plus") }.disabled(pads.count >= 40)
-                Button(action: apply) { Text("Применить").bold().padding(10).background(p.action, in: Capsule()) }
-                    .disabled(pads.isEmpty)
-            }
-            HStack(spacing: 14) {
-                GeometryReader { geo in
-                    ZStack(alignment: .topLeading) {
-                        model.artwork("OXSunset").resizable().scaledToFill()
-                            .frame(width: geo.size.width, height: geo.size.height).clipped()
-                        ForEach(Array(pads.enumerated()), id: \.element.id) { index, pad in
-                            key(index, pad, geo.size)
-                        }
-                    }.coordinateSpace(name: "layout").clipShape(RoundedRectangle(cornerRadius: 14))
+        VStack(spacing: 6) {
+            toolbar
+            HStack(spacing: 8) {
+                ControlCanvas(studio: studio, p: p, background: backdrop)
+                if showPanel {
+                    ControlInspector(studio: studio, p: p)
+                        .frame(width: min(210, UIScreen.main.bounds.width * 0.28))
                 }
-                ScrollView {
-                    if pads.indices.contains(selected) { inspector }
-                }.frame(width: 210)
             }
-        }.padding(12).font(.system(size: 13, weight: .medium)).buttonStyle(.plain)
-            .onAppear { if pads.isEmpty { load(reset: false) } }
-    }
-
-    private func key(_ index: Int, _ pad: KeyPad, _ area: CGSize) -> some View {
-        let scale = min(area.width / UIScreen.main.bounds.width, area.height / UIScreen.main.bounds.height)
-        let side = min(min(area.width, area.height), pad.size * scale)
-        let dx = max(1, area.width - side), dy = max(1, area.height - side)
-        return Text(labels[pad.key]).font(.system(size: min(15, side / 2))).lineLimit(1).minimumScaleFactor(0.4)
-            .frame(width: side, height: side)
-            .background((index == selected ? p.start : p.ink).opacity(pad.alpha))
-            .clipShape(RoundedRectangle(cornerRadius: side * 0.32))
-            .overlay(RoundedRectangle(cornerRadius: side * 0.32).stroke(index == selected ? p.text : p.secondary))
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("layout")).onChanged { drag in
-                guard pads.indices.contains(index) else { return }
-                if original == nil { selected = index; original = pad; remember() }
-                guard let start = original, start.id == pad.id else { return }
-                pads[index].x = min(1, max(0, start.x + drag.translation.width / dx))
-                pads[index].y = min(1, max(0, start.y + drag.translation.height / dy))
-            }.onEnded { _ in original = nil })
-            .position(x: side / 2 + dx * pad.x, y: side / 2 + dy * pad.y)
-            .zIndex(index == selected ? 1 : 0)
-    }
-
-    private var inspector: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Menu {
-                ForEach(labels.indices, id: \.self) { i in
-                    Button(labels[i]) { remember(); pads[selected].key = i }
+            if expanded { tray }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 5)
+        .font(.system(size: 12, weight: .medium)).buttonStyle(.plain)
+        .onAppear {
+            guard studio.owner.isEmpty else { return }
+            studio.owner = model.selectedID
+            preview = model.call("preview", [:])["image"] as? UIImage
+            let info = model.call("layout", ["reset": false])
+            studio.labels = info["labels"] as? [String] ?? []
+            studio.scale = max(0.5, min(2, (info["scale"] as? NSNumber)?.doubleValue ?? 1))
+            if let data = info["pads"] as? Data { load(data, initial: true) }
+            else { model.error = "Не удалось прочитать раскладку." }
+        }
+        .confirmationDialog("Выйти без сохранения?", isPresented: $discard) {
+            Button("Выйти", role: .destructive) { model.route = .play }
+        }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.json, .image]) { result in
+            do {
+                let url = try result.get()
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                if url.pathExtension.lowercased() == "json" {
+                    let file = try FileHandle(forReadingFrom: url)
+                    defer { try? file.close() }
+                    load(try file.read(upToCount: 262145) ?? Data(), initial: false)
+                } else {
+                    image = try thumbnail(url)
+                    background = 2
                 }
-            } label: {
-                Label(labels[pads[selected].key], systemImage: "chevron.down").frame(maxWidth: .infinity).padding(8).tile(p)
-            }
-            Text("Размер: \(Int(pads[selected].size)) pt · \(Int(pads[selected].size * 100 / 64)) %")
-            Slider(value: $pads[selected].size, in: 32...150, step: 1, onEditingChanged: { if $0 { remember() } })
-            Text("Видимость: \(Int(pads[selected].alpha * 100)) %")
-            Slider(value: $pads[selected].alpha, in: 0.05...1, onEditingChanged: { if $0 { remember() } })
-            tool("Отразить для левши") {
-                remember()
-                for i in pads.indices { pads[i].x = 1 - pads[i].x }
-            }
-            tool("Убрать кнопку") {
-                remember()
-                pads.remove(at: selected)
-                selected = min(selected, pads.count - 1)
-            }.disabled(pads.count == 1)
-            tool("Начать заново") { remember(); load(reset: true) }
-            tool("+ Добавить кнопку", add).disabled(pads.count >= 40)
+            } catch { model.error = error.localizedDescription }
+        }
+        .fileExporter(isPresented: $exporting, document: document, contentType: .json,
+                      defaultFilename: "ObsidianX-Layout") { result in
+            if case .failure(let error) = result { model.error = error.localizedDescription }
         }
     }
 
-    private func tool(_ text: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(text).frame(maxWidth: .infinity).padding(9).tile(p) }
+    private func thumbnail(_ url: URL) throws -> UIImage {
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                       kCGImageSourceCreateThumbnailWithTransform: true,
+                       kCGImageSourceThumbnailMaxPixelSize: 1280]
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return UIImage(cgImage: cg)
+    }
+
+    private var backdrop: Image? {
+        if background == 1 { return nil }
+        if background == 2, let image { return Image(uiImage: image) }
+        if let image = preview { return Image(uiImage: image) }
+        return model.artwork(model.cover)
+    }
+
+    private func load(_ data: Data, initial: Bool) {
+        do {
+            let pads = try StudioPad.decode(data, count: studio.labels.count)
+            if !initial { studio.mark() }
+            studio.pads = pads
+            studio.selection = [pads[min(6, pads.count - 1)].id]
+        } catch { model.error = "Проверьте JSON ObsidianX, число элементов и наличие кнопки Меню." }
+    }
+
+    private func save(export: Bool) {
+        do {
+            let doc = try LayoutDocument(studio.pads)
+            _ = try StudioPad.decode(doc.data, count: studio.labels.count)
+            if export { document = doc; exporting = true; return }
+            if model.send("save", ["pads": doc.data, "name": studio.owner]) { model.route = .play }
+        } catch { model.error = "Оставьте кнопку Меню и проверьте параметры раскладки." }
+    }
+
+    private var toolbar: some View {
+        HStack(spacing: 9) {
+            Button {
+                if studio.history.isEmpty { model.route = .play } else { discard = true }
+            } label: { Image(systemName: "chevron.left").padding(8) }
+            Text("Студия управления").bold().lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            Button { studio.restore(false) } label: { Image(systemName: "arrow.uturn.backward") }.disabled(studio.history.isEmpty)
+            Button { studio.restore(true) } label: { Image(systemName: "arrow.uturn.forward") }.disabled(studio.future.isEmpty)
+            Button(studio.snap ? "Сетка 12 pt" : "Свободно") { studio.snap.toggle() }.padding(7).tile(p, selected: studio.snap)
+            Button { studio.multi.toggle() } label: {
+                Image(systemName: "square.on.square").padding(7).tile(p, selected: studio.multi)
+            }.accessibilityLabel("Мультивыбор")
+            Menu {
+                Button(preview == nil ? "Обложка · нет снимков" : "Превью из скриншотов") { background = 0 }
+                Button("Только сетка") { background = 1 }
+                Button("Свой фон или импорт JSON") { picking = true }
+                Button("Экспорт JSON") { save(export: true) }
+                Button("Очистить холст", role: .destructive) {
+                    studio.mark()
+                    var menu = StudioPad(key: 19)
+                    menu.x = 0.02; menu.y = 0.02; menu.size = 44
+                    studio.pads = [menu]; studio.selection = [menu.id]
+                }
+            } label: { Label("JSON", systemImage: "square.and.arrow.up") }
+            Button { showPanel.toggle() } label: { Image(systemName: "sidebar.right") }
+            Button { expanded.toggle() } label: { Image(systemName: "plus.circle") }
+            Button { save(export: false) } label: { Text("Сохранить").bold().padding(9).background(p.action).cornerRadius(7) }
+        }.padding(5).tile(p)
+    }
+
+    private var tray: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack {
+                ForEach([0,1,2,3,4,6,10,11,19], id: \.self) { key in
+                    if studio.labels.indices.contains(key) {
+                        Button("+ " + studio.labels[key]) { studio.add([StudioPad(key: key)]) }.padding(8).tile(p).disabled(studio.pads.count >= 40)
+                    }
+                }
+                Button("+ Макрос") {
+                    var pad = StudioPad(key: 0)
+                    pad.codes = [87,32]; pad.sequence = true
+                    studio.add([pad])
+                }.padding(8).tile(p).disabled(studio.pads.count >= 40)
+                Button("+ Хотбар") { studio.hotbar() }.padding(8).tile(p).disabled(studio.pads.count > 31)
+                Button("Свернуть") { expanded = false }.padding(8)
+            }
+        }.frame(height: 36)
     }
 }

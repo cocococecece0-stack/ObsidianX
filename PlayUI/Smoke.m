@@ -92,6 +92,11 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
     [self.window makeKeyAndVisible];
     [UIView setAnimationsEnabled:NO];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
+        REQUIRE(OXEndpoint(@"play.example.org") && OXEndpoint(@"127.0.0.1:25565") && OXEndpoint(@"[::1]:1"));
+        REQUIRE(!OXEndpoint(@"bad host") && !OXEndpoint(@"https://example.org") && !OXEndpoint(@"host:0"));
+        REQUIRE(!OXEndpoint(@"host:65536") && !OXEndpoint(@"[::1]x") && !OXEndpoint(@"--server"));
+        REQUIRE(OXQuickPlayVersion(@"1.20.5") && OXQuickPlayVersion(@"fabric-loader-0.16.4-1.21.1"));
+        REQUIRE(!OXQuickPlayVersion(@"1.19.4") && !OXQuickPlayVersion(@"latest-release"));
         REQUIRE(!BaseAuthenticator.current);
         OXSelect(home, @"Steve");
         REQUIRE([BaseAuthenticator.current.authData[@"profileId"] isEqual:OXOfflineID(@"Steve")]);
@@ -136,6 +141,19 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         [home.view layoutIfNeeded];
         REQUIRE(OXAligned(home.host.view.frame,home.view.bounds));
         NSDictionary *layout=OXReadPads(YES);
+        NSMutableArray *custom=[NSJSONSerialization JSONObjectWithData:layout[@"pads"] options:NSJSONReadingMutableContainers error:nil];
+        [custom[0] addEntriesFromDictionary:@{@"shape":@"rectangle",@"height":@74,@"angle":@35,@"codes":@[@87,@32],@"sequence":@YES}];
+        NSData *customData=[NSJSONSerialization dataWithJSONObject:custom options:0 error:nil];
+        REQUIRE(!OXWritePads(customData));
+        NSString *file=[PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"];
+        NSDictionary *doc=parseJSONFromFile([[output() stringByAppendingPathComponent:@"controlmap"] stringByAppendingPathComponent:file]);
+        NSDictionary *button=doc[@"mControlDataList"][0];
+        REQUIRE([button[@"height"] intValue]==74 && [button[@"oxAngle"] intValue]==35);
+        REQUIRE([button[@"oxSequence"] count]==2 && [button[@"keycodes"][0] intValue]==0);
+        custom[0][@"angle"]=@999;
+        NSData *malformed=[NSJSONSerialization dataWithJSONObject:custom options:0 error:nil];
+        REQUIRE(OXWritePads(malformed)!=nil);
+        REQUIRE([[PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"] isEqual:file]);
         REQUIRE(![home performAction:@"save" data:(@{@"name":initial,@"pads":layout[@"pads"]})][@"error"]);
         REQUIRE([home performAction:@"toggle" data:@{@"name":@"invalid"}][@"error"]);
         NSDictionary *config=@{@"name":initial,@"args":@"-Dox.test=true",@"java":@"21",@"renderer":@"auto"};
@@ -185,7 +203,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             REQUIRE(getPrefBool(@"ox.cacheOnly") && getPrefBool(@"ox.compact"));
             [nav popViewControllerAnimated:NO];
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
-                REQUIRE([[home status][@"status"] containsString:@"КЭШ"]);
+                REQUIRE([[home status][@"status"] containsString:@"Cache only"]);
                 [self capture:@"Compact.png"];
                 [home performAction:@"versions" data:@{}];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{

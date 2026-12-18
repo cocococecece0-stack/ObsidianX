@@ -168,3 +168,50 @@ void pojavRewindEvents() {
     change("LauncherProfilesViewController.m", 'self.title = localize(@"Profiles", nil);','self.title = @"Инстансы и загрузчики";')
     from performance import integrate_perf
     integrate_perf(change, replace)
+
+    button = "customcontrols/ControlButton.m"
+    change(button, "    self.frame = CGRectMake(propX, propY, propW, propH);", """    if (self.properties[@"oxAngle"]) self.transform=CGAffineTransformIdentity;
+    self.frame = CGRectMake(propX, propY, propW, propH);""")
+    change(button, "    self.layer.borderWidth = propStrokeWidth;", """    self.layer.borderWidth = propStrokeWidth;
+    if (self.properties[@"oxAngle"] && !isControlModifiable) {
+        if ([self.properties[@"oxHex"] boolValue]) {
+            UIBezierPath *outline=[UIBezierPath bezierPath];
+            for (int i=0;i<6;i++) {
+                CGFloat a=M_PI*i/3;
+                CGPoint point=CGPointMake(propW*(1+cos(a))/2,propH*(1+sin(a))/2);
+                if (i==0) [outline moveToPoint:point]; else [outline addLineToPoint:point];
+            }
+            [outline closePath];
+            CAShapeLayer *mask=[CAShapeLayer layer];
+            mask.frame=self.bounds; mask.path=outline.CGPath; self.layer.mask=mask;
+        }
+        self.transform=CGAffineTransformMakeRotation([self.properties[@"oxAngle"] doubleValue]*M_PI/180);
+    }""")
+    change(button, "- (BOOL)canSnap:(ControlButton *)button {", """- (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent *)event {
+    if (![super pointInside:point withEvent:event]) return NO;
+    if (!self.properties[@"oxAngle"] || isControlModifiable) return YES;
+    if ([self.layer.mask isKindOfClass:CAShapeLayer.class])
+        return CGPathContainsPoint(((CAShapeLayer *)self.layer.mask).path,NULL,point,NO);
+    return [[UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:self.layer.cornerRadius] containsPoint:point];
+}
+
+- (BOOL)canSnap:(ControlButton *)button {""")
+    change(surface, """- (void)executebtn_down:(ControlButton *)sender
+{
+    if(self.shouldTriggerHaptic) {""", """- (void)executebtn_down:(ControlButton *)sender
+{
+    NSArray *sequence=sender.properties[@"oxSequence"];
+    if ([sequence isKindOfClass:NSArray.class] && sequence.count<=4) {
+        __weak ControlButton *source=sender;
+        for (NSUInteger i=0;i<sequence.count;i++) {
+            NSNumber *key=sequence[i];
+            if (![key isKindOfClass:NSNumber.class] || key.intValue<32 || key.intValue>348) continue;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,i*90*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+                if (!source.window || source.hidden || UIApplication.sharedApplication.applicationState!=UIApplicationStateActive) return;
+                CallbackBridge_nativeSendKey(key.intValue,0,1,0);
+                CallbackBridge_nativeSendKey(key.intValue,0,0,0);
+            });
+        }
+    }
+    if(self.shouldTriggerHaptic && (!sender.properties[@"oxHaptic"] || [sender.properties[@"oxHaptic"] boolValue])) {""")
+    change(surface, "CGRectContainsPoint(button.frame, location)", "[button pointInside:[button convertPoint:location fromView:button.superview] withEvent:nil]")

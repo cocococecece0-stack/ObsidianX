@@ -1,5 +1,6 @@
 // ObsidianX Play • GPL-3.0
 #import "LauncherNewsViewController.h"
+#import <arpa/inet.h>
 #import "LauncherNavigationController.h"
 #import "LauncherPreferences.h"
 #import "LauncherProfilesViewController.h"
@@ -18,6 +19,7 @@
 - (void)reloadProfileList;
 - (BOOL)oxIsBusy;
 - (BOOL)oxReady;
+- (void)oxLaunchServer:(NSString *)address;
 @end
 
 static void OXMessage(UIViewController *vc, NSString *text) {
@@ -123,6 +125,50 @@ void OXChoose(UIViewController *vc) {
 
 #import "OXPolicy.h"
 
+// Accept DNS, IPv4 and bracketed IPv6. No URL credentials, paths or flags.
+static BOOL OXEndpoint(NSString *address) {
+    if (![address isKindOfClass:NSString.class] || !address.length || address.length>259 ||
+        ![address canBeConvertedToEncoding:NSASCIIStringEncoding] ||
+        [address rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location!=NSNotFound) return NO;
+    NSString *port=nil;
+    if ([address hasPrefix:@"["]) {
+        NSRange end=[address rangeOfString:@"]"];
+        if (end.location==NSNotFound) return NO;
+        NSString *literal=[address substringWithRange:NSMakeRange(1,end.location-1)];
+        struct in6_addr ip;
+        if (inet_pton(AF_INET6,literal.UTF8String,&ip)!=1) return NO;
+        NSString *suffix=[address substringFromIndex:NSMaxRange(end)];
+        if (suffix.length) {
+            if (![suffix hasPrefix:@":"]) return NO;
+            port=[suffix substringFromIndex:1];
+        }
+    } else {
+        NSArray *parts=[address componentsSeparatedByString:@":"];
+        if (parts.count>2) return NO;
+        if (parts.count==2) port=parts.lastObject;
+        NSString *host=parts.firstObject;
+        if (!host.length || host.length>253) return NO;
+        if ([[NSPredicate predicateWithFormat:@"SELF MATCHES %@",@"[0-9.]+"] evaluateWithObject:host]) {
+            struct in_addr ip;
+            if (inet_pton(AF_INET,host.UTF8String,&ip)!=1) return NO;
+        } else {
+            NSPredicate *valid=[NSPredicate predicateWithFormat:@"SELF MATCHES %@",@"[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"];
+            for (NSString *part in [host componentsSeparatedByString:@"."]) if (![valid evaluateWithObject:part]) return NO;
+        }
+    }
+    return !port || ([[NSPredicate predicateWithFormat:@"SELF MATCHES %@",@"[0-9]{1,5}"] evaluateWithObject:port] &&
+                     port.integerValue>0 && port.integerValue<=65535);
+}
+
+static NSString *OXReleaseID(NSString *version) {
+    return [version hasPrefix:@"fabric-loader-"] ? [version componentsSeparatedByString:@"-"].lastObject : version;
+}
+
+static BOOL OXQuickPlayVersion(NSString *version) {
+    return version.length && [[NSPredicate predicateWithFormat:@"SELF MATCHES %@",@"1[.](20|21)([.][0-9]+)?"]
+                               evaluateWithObject:OXReleaseID(version)];
+}
+
 @interface OXShell : NSObject
 - (instancetype)initWithCall:(NSDictionary *(^)(NSString *, NSDictionary *))call;
 - (UIViewController *)controller;
@@ -181,11 +227,22 @@ extern NSString *OXCommitProfile(NSDictionary *item);
 - (NSDictionary *)status {
     LauncherNavigationController *nav=(id)self.navigationController;
     BOOL busy=[nav oxIsBusy], ready=[nav oxReady];
-    NSString *version=[PLProfiles.current.selectedProfile[@"lastVersionId"] componentsSeparatedByString:@"-"].lastObject;
-    NSInteger java=MAX(OXJavaForVersion(version),[PLProfiles.current.selectedProfile[@"javaVersion"] integerValue]);
-    NSString *text=[NSString stringWithFormat:@"Java %ld · %@ · %@",(long)java,isJITEnabled(false)?@"JIT active":@"JIT required",
-        OXInt(@"ox.cacheOnly",0)?@"КЭШ":OXHeat(NSProcessInfo.processInfo.thermalState)];
-    if (OXInt(@"ox.hideStats",0)) text=isJITEnabled(false) ? @"JIT active" : @"JIT required";
+    NSString *version=OXReleaseID(PLProfiles.current.selectedProfile[@"lastVersionId"]);
+    NSInteger requested=[PLProfiles.current.selectedProfile[@"javaVersion"] integerValue];
+    static NSPredicate *releasePattern;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        releasePattern=[NSPredicate predicateWithFormat:@"SELF MATCHES %@",@"[0-9]+[.][0-9]+([.][0-9]+)?"];
+    });
+    BOOL numbered=version.length && [releasePattern evaluateWithObject:version];
+    NSInteger minimum=numbered ? OXJavaForVersion(version) : 0;
+    NSString *runtime=minimum ? [NSString stringWithFormat:@"Java %ld",(long)MAX(requested,minimum)] : @"Java Auto";
+    NSString *jit=isJITEnabled(false) ? @"JIT active" : @"JIT required";
+    NSInteger heat=NSProcessInfo.processInfo.thermalState;
+    NSString *thermal=(@[@"Normal",@"Warm",@"Hot",@"Critical"])[MIN(3,MAX(0,heat))];
+    NSString *text=[NSString stringWithFormat:@"%@ · %@%@",runtime,jit,
+        OXInt(@"ox.hideStats",0) ? @"" : [@" · " stringByAppendingString:thermal]];
+    if (OXInt(@"ox.cacheOnly",0)) text=[text stringByAppendingString:@" · Cache only"];
     if (!ready) text=@"Checking versions…";
     if (busy) text=[NSString stringWithFormat:@"Downloading %.0f%%",nav.progressViewMain.progress*100];
     return @{@"busy":@(busy),@"ready":@(ready),@"status":text};
@@ -221,11 +278,43 @@ extern NSString *OXCommitProfile(NSDictionary *item);
 
 - (NSDictionary *)performAction:(NSString *)action data:(NSDictionary *)d {
     LauncherNavigationController *nav=(id)self.navigationController;
+    if ([action isEqual:@"preview"]) {
+        NSString *game=[PLProfiles resolveKeyForCurrentProfile:@"gameDir"];
+        if (!getenv("GAME_DIR") || !game.length || ![game isEqual:game.lastPathComponent] || [game isEqual:@".."]) return @{};
+        NSString *root=[@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
+        NSString *folder=[[[root stringByAppendingPathComponent:game] stringByAppendingPathComponent:@"screenshots"] stringByStandardizingPath];
+        if (![folder isEqual:folder.stringByResolvingSymlinksInPath]) return @{};
+        NSArray *files=[NSFileManager.defaultManager contentsOfDirectoryAtPath:folder error:nil];
+        for (NSString *name in [[files sortedArrayUsingSelector:@selector(compare:)] reverseObjectEnumerator]) {
+            if (![name.lowercaseString hasSuffix:@".png"]) continue;
+            NSString *path=[folder stringByAppendingPathComponent:name];
+            if (![path isEqual:path.stringByResolvingSymlinksInPath]) continue;
+            CGImageSourceRef src=CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:path],NULL);
+            if (!src) break;
+            NSDictionary *opts=@{(id)kCGImageSourceCreateThumbnailFromImageAlways:@YES,(id)kCGImageSourceThumbnailMaxPixelSize:@1280};
+            CGImageRef cg=CGImageSourceCreateThumbnailAtIndex(src,0,(__bridge CFDictionaryRef)opts);
+            CFRelease(src);
+            if (!cg) break;
+            UIImage *image=[UIImage imageWithCGImage:cg];
+            CGImageRelease(cg);
+            return @{@"image":image};
+        }
+        return @{};
+    }
     if ([action isEqual:@"art"]) {
         NSString *asset=d[@"asset"];
         if (![(@[@"OXShard",@"OXSunset",@"OXLandscape",@"OXMountains",@"OXEclipse",@"OXFortress"]) containsObject:asset]) return @{};
         UIImage *image=OXLoadArt(asset,[d[@"small"] boolValue] ? 320 : 1080);
         return image ? @{@"image":image} : @{};
+    }
+    if ([action isEqual:@"direct"]) {
+        if ([nav oxIsBusy] || ![nav oxReady]) return @{@"error":@"Wait for the launcher to finish."};
+        if (!OXEndpoint(d[@"address"])) return @{@"error":@"Enter a hostname, IPv4 or [IPv6] with an optional port from 1 to 65535."};
+        if (!OXQuickPlayVersion(PLProfiles.current.selectedProfile[@"lastVersionId"]))
+            return @{@"error":@"Choose a Minecraft 1.20–1.21.x release or a matching Fabric instance."};
+        if (!BaseAuthenticator.current) return @{@"error":@"Choose a player first."};
+        [nav oxLaunchServer:d[@"address"]];
+        return [self status];
     }
     if ([action isEqual:@"launch"]) {
         if (![nav oxIsBusy] && ![nav oxReady]) return @{@"error":@"Please wait for the version list."};
