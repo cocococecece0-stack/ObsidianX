@@ -1,16 +1,26 @@
 <p align="center"><img src="Play/Mark.png" width="92" alt="Знак ObsidianX"></p>
 
-# ObsidianX 1.1410 pre
+# ObsidianX 1.1412 pre
 
 Лаунчер Minecraft Java Edition для iPhone с горизонтальным интерфейсом, локальными профилями и настраиваемым сенсорным управлением. Автор проекта — [vadimkapipirka](https://t.me/vadimkapipirka).
 
-**[Скачать IPA](https://github.com/cocococecece0-stack/ObsidianX/releases/tag/v1.1410-pre) · [Рассказать об ошибке или предложить идею](https://github.com/cocococecece0-stack/ObsidianX/issues/new) · [Сборки](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/play.yml)**
+**[Скачать IPA](https://github.com/cocococecece0-stack/ObsidianX/releases/tag/v1.1412-pre) · [Рассказать об ошибке или предложить идею](https://github.com/cocococecece0-stack/ObsidianX/issues/new) · [Сборки](https://github.com/cocococecece0-stack/ObsidianX/actions/workflows/play.yml)**
 
-![Главная на симуляторе iPhone](Docs/Preview/ios10-Home.png)
+![Главная на симуляторе iPhone](Docs/Preview/ios12-Home.png)
 
-[Компактный вид](Docs/Preview/ios10-Compact.png) · [Редактор](Docs/Preview/ios10-Studio.png) · [Настройки](Docs/Preview/ios10-Settings.png)
+[Компактный вид](Docs/Preview/ios12-Compact.png) · [Редактор](Docs/Preview/ios12-Studio.png) · [Настройки](Docs/Preview/ios12-Settings.png)
 
-## Что нового в 1.1410 pre
+## Что нового в 1.1412 pre
+
+Главная получила нижнюю панель с подписями, а выбор версии и запуск стоят рядом. [Векторный модуль](Play/OXVector.m) рисует кнопки и панели главной, настроек, редактора и списка модов через Core Graphics. Для этих элементов нет отдельного игрового цикла отрисовки. Текст, события и доступность по-прежнему обслуживает UIKit.
+
+**Плашка в игре** по умолчанию занимает 68 × 22 пункта при обычных показаниях FPS. Цвет сообщает о нагреве. Зелёный означает норму, жёлтый — умеренный нагрев. При сильном нагреве оранжевая рамка дополняется текстом. Красная рамка сообщает о критическом состоянии или нехватке памяти. Перетащите плашку в удобное место. В «Настройки → Игра» включите «Расширенная плашка», если нужна постоянная подпись. Дополнительные показатели CPU и максимального интервала кадров увеличивают ширину.
+
+[Плашка на тестовом экране](Docs/Preview/ios12-Meter.png) · [Проверка интерфейса](https://github.com/cocococecece0-stack/ObsidianX/actions/runs/50330461882)
+
+На тестовом снимке плашка показана поверх меню без запущенного игрового клиента. В обычной сборке она появляется во время игры.
+
+### Из выпуска 1.1410
 
 Сцена главного экрана рассчитывается [на C](Play/OXEngine.h). UIKit отвечает за кнопки, текст и системные жесты. Обложка декодируется с ограничением по памяти и освобождается при скрытии главного экрана. При неизменном состоянии лаунчер пропускает обновление подписей.
 
@@ -46,7 +56,7 @@
 
 Целевая конфигурация для первой проверки — iPhone 11 Pro, Vanilla 1.20.5 и Java 21. Это проект сообщества. Он не связан с Mojang или Microsoft. Для игры используйте приобретённую копию Minecraft. Клиент, игровые ресурсы и ключи подписи в репозиторий и IPA не входят.
 
-1. Сохраните миры перед обновлением. Скачайте из [Releases](https://github.com/cocococecece0-stack/ObsidianX/releases) файл `ObsidianX-1.1410-pre.ipa` в «Файлы». Контрольная сумма относится к исходному IPA до переподписи.
+1. Сохраните миры перед обновлением. Скачайте из [Releases](https://github.com/cocococecece0-stack/ObsidianX/releases) файл `ObsidianX-1.1412-pre.ipa` в «Файлы». Контрольная сумма относится к исходному IPA до переподписи.
 2. Используйте [SideInstaller](https://sideinstaller.net/). Выберите **Custom .ipa**, укажите скачанный файл, выполните подпись для своего устройства и нажмите **Install**. Для обновления поверх старой версии сохраните тот же идентификатор приложения и команду подписи. Для iOS 27 и более ранних систем порядок сопряжения различается, следуйте подсказкам SideInstaller.
 3. Установите [StikDebug](https://github.com/StikDebug/StikDebug) и пройдите [сопряжение](https://github.com/StikDebug/StikDebug/blob/main/PAIRING.md). Для JIT нужна совместимая отладочная подпись. Не отправляйте никому данные Apple ID, файл сопряжения или сертификаты.
 4. Откройте ObsidianX, задайте ник и выберите версию Minecraft. Первый запуск требует сети. Оставьте «Только из кэша» выключенным. Нажмите «Играть». Если JIT ещё не активен, выберите запущенный ObsidianX в StikDebug и вернитесь в лаунчер. После завершения процесса может понадобиться повторная активация.
