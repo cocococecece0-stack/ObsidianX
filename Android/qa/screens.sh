@@ -18,7 +18,7 @@ zip -qj qa/test.apk qa/dex/classes.dex
 # Ephemeral certificates for this emulator only. Do not modify the release artifact.
 keytool -genkeypair -keystore qa/temp.jks -storepass testing -keypass testing -alias qa -dname CN=QA -keyalg RSA -validity 2
 apksigner sign --ks qa/temp.jks --ks-pass pass:testing qa/test.apk
-apksigner sign --ks qa/temp.jks --ks-pass pass:testing --out qa/host.apk ObsidianX-Android-0.4-arm64.apk
+apksigner sign --ks qa/temp.jks --ks-pass pass:testing --out qa/host.apk ObsidianX-Android-0.5-arm64.apk
 adb uninstall "$pkg"
 adb install --no-streaming qa/host.apk
 adb install qa/test.apk

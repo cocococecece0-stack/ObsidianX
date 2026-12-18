@@ -29,9 +29,9 @@ public final class ScreenTest extends Instrumentation {
             Activity home=startActivitySync(launch);
             waitForIdleSync();
             int index=0;
-            for(String screen:new String[]{"Главная","Игроки","Система","Версии"}){
+            for(String screen:new String[]{"Главная","●   Steve","Система","Версии"}){
                 boolean[] clicked={false};
-                runOnMainSync(()->{
+                if (index==0) clicked[0]=true; else runOnMainSync(()->{
                     View v=find(home.getWindow().getDecorView(),screen);
                     clicked[0]=v!=null && v.performClick();
                 });

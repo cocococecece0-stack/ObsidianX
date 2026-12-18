@@ -68,7 +68,7 @@ public final class Home extends Activity {
         TextView v=text(label,15,WHITE,true);
         v.setPadding(dp(16),0,dp(16),0);v.setGravity(Gravity.CENTER);
         if(hot){
-            GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffa52062,0xffd62553,0xffec2343});
+            GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffcf2138,0xffac215c,0xff7820c1});
             d.setCornerRadius(dp(15));v.setBackground(d);
         } else v.setBackground(panel(GLASS));
         v.setClickable(true);v.setFocusable(true);
@@ -80,7 +80,85 @@ public final class Home extends Activity {
         p.topMargin=dp(gap);l.addView(v,p);
     }
     private void open(String next){page=next;message="";render();}
+    private TextView tile(String label,Runnable action){
+        TextView item=button(label,false,action);
+        item.setPadding(dp(8),0,dp(8),0); item.setTextSize(13);
+        item.setSingleLine(true); item.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return item;
+    }
+    private LinearLayout column(LinearLayout row,float weight){
+        ScrollView scroll=new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);
+        LinearLayout panel=box(false);
+        panel.setGravity(Gravity.TOP);
+        panel.setPadding(dp(7),dp(8),dp(7),dp(8));
+        scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
+        row.addView(scroll,new LinearLayout.LayoutParams(0,-1,weight));
+        return panel;
+    }
+    private void dashboard(){
+        LinearLayout scene=box(true);scene.setBackgroundColor(0xff100c19);
+        scene.setPadding(dp(8),dp(5),dp(8),dp(5));
+        LinearLayout nav=column(scene,23);nav.setBackground(panel(0xff1c1429));
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.ox_mark);
+        add(nav,mark,36,0);
+        TextView logo=text("ObsidianX",17,0xffe2b6ff,true);logo.setGravity(Gravity.CENTER);add(nav,logo,27,2);
+        add(nav,tile("●   "+player(),()->open("Игроки")),41,6);
+        add(nav,tile("Библиотека",()->open("Версии")),41,6);
+        add(nav,tile("Управление",()->{if(!busy)session.editLayout();}),41,6);
+        add(nav,tile("Настройки",()->open("Система")),41,6);
+        add(nav,tile("Инстансы",()->{if(prefs.contains("java_"+version()))slots();else open("Версии");}),41,6);
+        LinearLayout center=column(scene,50);
+        FrameLayout banner=new FrameLayout(this);
+        banner.setBackground(panel(GLASS)); banner.setClipToOutline(true);
+        ImageView art=new ImageView(this);art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        art.setImageResource(prefs.getBoolean("night",false)?R.drawable.ox_eclipse:R.drawable.ox_shard);
+        banner.addView(art,new FrameLayout.LayoutParams(-1,-1));
+        TextView title=text("Minecraft: Java Edition",21,WHITE,true);
+        title.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xf70d0917,0x00000000}));
+        title.setGravity(Gravity.BOTTOM); title.setPadding(dp(12),0,0,dp(10));
+        banner.addView(title,new FrameLayout.LayoutParams(-1,-1));
+        int height=(int)(getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density);
+        add(center,banner,Math.max(84,Math.min(190,height/3)),0);
+        add(center,tile(slotTitle(version())+"    /    "+version()+"    ⌄",()->open("Версии")),42,5);
+        boolean ready=prefs.contains("java_"+version());
+        add(center,button(busy?"Подготовка…":ready?"▶   ИГРАТЬ":"Создать инстанс",true,()->{
+            if(!busy){if(ready)play();else prepare(version());}
+        }),50,7);
+        add(center,text("Мои версии",14,SOFT,true),24,6);
+        HorizontalScrollView cards=new HorizontalScrollView(this);
+        LinearLayout strip=box(true);cards.addView(strip);
+        for(String key:new TreeSet<>(prefs.getAll().keySet())){
+            if(!key.startsWith("java_"))continue;
+            String id=key.substring(5);
+            TextView card=tile(id+"   /   Java "+prefs.getInt(key,0),()->{
+                if(!busy){prefs.edit().putString("game",id).apply();render();}
+            });
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(145),dp(46)); lp.rightMargin=dp(6);strip.addView(card,lp);
+        }
+        strip.addView(tile("＋   Добавить",()->open("Версии")),dp(124),dp(46));add(center,cards,48,4);
+        LinearLayout info=column(scene,27);
+        LinearLayout sys=box(false);sys.setPadding(dp(11),dp(8),dp(8),dp(9));sys.setBackground(panel(GLASS));
+        add(sys,text("Устройство",15,WHITE,true),25,0);
+        ActivityManager.MemoryInfo ram=new ActivityManager.MemoryInfo();
+        getSystemService(ActivityManager.class).getMemoryInfo(ram);
+        add(sys,text(String.format(Locale.ROOT,"Свободно %.1f / %.1f ГБ",ram.availMem/1073741824.,ram.totalMem/1073741824.),12,SOFT,false),36,0);
+        ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        bar.setProgress((int)(100*(ram.totalMem-ram.availMem)/ram.totalMem));add(sys,bar,9,1);
+        String state="Android "+Build.VERSION.RELEASE;
+        if(Build.VERSION.SDK_INT>=29){
+            int level=getSystemService(PowerManager.class).getCurrentThermalStatus();
+            state=level>=3?"Сильный нагрев":level>0?"Тёплый":"Норма";
+        }
+        add(sys,text(state,13,0xff9ae2c8,true),24,6);add(info,sys,-2,0);
+        add(info,tile("Память Java",()->open("Система")),44,8);
+        add(info,tile("Сменить фон",()->{prefs.edit().putBoolean("night",!prefs.getBoolean("night",false)).apply();render();}),44,7);
+        statusLine=text(message.isEmpty()?"ARM64   /   0.5":message,12,SOFT,false);
+        add(info,statusLine,-2,12);
+        setContentView(scene);
+    }
     private void render(){
+        if(page.equals("Главная")){dashboard();return;}
         FrameLayout scene=new FrameLayout(this);
         ImageView art=new ImageView(this);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -110,18 +188,7 @@ public final class Home extends Activity {
             case "Игроки": players(content);break;
             case "Версии": versions(content);break;
             case "Система": settings(content);break;
-            default:
-                LinearLayout feature=box(false);
-                add(feature,text("A N D R O I D     /     0.4   ARM64",11,RED,true),20,0);
-                add(feature,text("ObsidianX",46,WHITE,true),58,0);
-                add(feature,text("Java Edition    ·    "+player(),16,SOFT,true),26,0);
-                add(feature,button(slotTitle(version())+"    /    "+version()+"    ⌄",false,()->open("Версии")),44,8);
-                boolean ready=prefs.contains("java_"+version());
-                add(feature,button(busy?"Проверяем…":ready?"Играть   ▶":"Создать инстанс   →",true,()->{
-                    if(ready)play();else prepare(version());
-                }),52,9);
-                add(feature,text(ready?"Профиль готов  ·  Java "+prefs.getInt("java_"+version(),0):"Сначала выберите версию в библиотеке",12,SOFT,false),26,5);
-                content.addView(feature,new LinearLayout.LayoutParams(Math.min(dp(345),getResources().getDisplayMetrics().widthPixels/2),-2));
+            default: open("Главная"); return;
         }
         statusLine=text(message,14,WHITE,true);
         if(busy || !message.isEmpty()) add(root,statusLine,24,0);
@@ -247,7 +314,7 @@ public final class Home extends Activity {
             }),46,8);
         }
         add(content,button("Об авторе   /   vadimkapipirka",false,()->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://t.me/vadimkapipirka")))),46,8);
-        add(content,text("ObsidianX    /    0.4   ·   GPLv3   ·   Runtime ZalithLauncher2",12,SOFT,false),36,10);
+        add(content,text("ObsidianX    /    0.5   ·   GPLv3   ·   Runtime ZalithLauncher2",12,SOFT,false),36,10);
     }
     private void runJob(Callable<String> task){
         if(busy)return;
