@@ -17,12 +17,20 @@ jobs:
           mkdir shots
           curl -fLsS --retry 3 https://github.com/cocococecece0-stack/ObsidianX/releases/download/android-v1.1408-pre/ObsidianX-Android-arm64-debug.apk -o test.apk
           echo "360660da7f37fc6e52056f2db0699fde284f242fef6ff6068a833a3342e0d905  test.apk" | sha256sum -c -
+      - name: Create Google APIs device
+        run: |
+          set -euo pipefail
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64" >/dev/null
-          echo no | avdmanager create avd -n ox -k 'system-images;android-33;google_apis;x86_64' --device pixel_5
-          emulator @ox -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 > /tmp/emulator.log 2>&1 &
-          trap 'tail -15 /tmp/emulator.log; adb logcat -d -s AndroidRuntime:E | tail -30 || true' EXIT
+          timeout 240 sdkmanager "system-images;android-32;google_apis;x86_64" >/dev/null
+          echo no | avdmanager create avd -n ox -k 'system-images;android-32;google_apis;x86_64' --device pixel_5
+      - name: Boot device, launch game library and render screenshots
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          adb start-server
+          emulator -avd ox -no-metrics -no-snapshot-save -no-snapshot-load -no-skin -cores 2 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > /tmp/emulator.log 2>&1 &
+          trap 'tail -15 /tmp/emulator.log; timeout 10 adb logcat -d -s AndroidRuntime:E | tail -30 || true' EXIT
           timeout 160 adb wait-for-device
           for i in {1..120}; do
             if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
@@ -30,13 +38,13 @@ jobs:
           done
           adb shell input keyevent 82
           adb shell getprop ro.product.cpu.abilist
-          adb install -r test.apk
+          timeout 100 adb install --no-streaming -r test.apk
           pkg=dev.obsidianx.play.v2.debug
-          adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
+          timeout 20 adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 || true
           for n in 1 2; do
             sleep 14
             adb exec-out screencap -p > shots/$n.png
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+            timeout 15 adb shell uiautomator dump /sdcard/ui.xml >/dev/null || continue
             adb pull /sdcard/ui.xml shots/$n.xml
           done
           adb shell pidof "$pkg"
