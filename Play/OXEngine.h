@@ -43,13 +43,15 @@ static inline OXScene OXCompose(double w,double h,bool compact) {
     const double playWidth=width*.405;
     s.nodes[OXMark]=(OXRect){x,7,38,38};
     for(int i=0;i<4;i++) s.nodes[OXControlsNav+i]=(OXRect){(w-span)/2+i*stride,dockY,stride-8,dock};
-    s.nodes[OXBuild]=(OXRect){x+48,12,126,28};
+    const double buildWidth=fmin(126,w*.18);
+    s.nodes[OXBuild]=(OXRect){x+48,12,buildWidth,28};
     s.nodes[OXPlayer]=(OXRect){right-162,5,162,44};
     s.nodes[OXCaption]=(OXRect){x,titleY,width,17};
     s.nodes[OXBrand]=(OXRect){x-2,titleY+15,width+10,62};
     s.nodes[OXDetails]=(OXRect){x,titleY+80,width,19};
     s.nodes[OXVersion]=(OXRect){x,actionY,width-playWidth-8,height};
     s.nodes[OXPlay]=(OXRect){x+width-playWidth,actionY,playWidth,height};
-    s.nodes[OXStats]=(OXRect){right-354,10,182,34};
+    const double statsWidth=fmin(182,right-172-(x+48+buildWidth+8));
+    s.nodes[OXStats]=(OXRect){right-172-statsWidth,10,statsWidth,34};
     return s;
 }
