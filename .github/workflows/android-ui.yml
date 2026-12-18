@@ -1,0 +1,47 @@
+name: Android screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-ui.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Launch the published preview
+        run: |
+          set -euo pipefail
+          mkdir shots
+          curl -fLsS --retry 3 https://github.com/cocococecece0-stack/ObsidianX/releases/download/android-v1.1408-pre/ObsidianX-Android-arm64-debug.apk -o test.apk
+          echo "360660da7f37fc6e52056f2db0699fde284f242fef6ff6068a833a3342e0d905  test.apk" | sha256sum -c -
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64" >/dev/null
+          echo no | avdmanager create avd -n ox -k 'system-images;android-33;google_apis;x86_64' --device pixel_5
+          emulator @ox -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 > /tmp/emulator.log 2>&1 &
+          trap 'tail -15 /tmp/emulator.log; adb logcat -d -s AndroidRuntime:E | tail -30 || true' EXIT
+          timeout 160 adb wait-for-device
+          for i in {1..120}; do
+            if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb shell getprop ro.product.cpu.abilist
+          adb install -r test.apk
+          pkg=dev.obsidianx.play.v2.debug
+          adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
+          for n in 1 2; do
+            sleep 14
+            adb exec-out screencap -p > shots/$n.png
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+            adb pull /sdcard/ui.xml shots/$n.xml
+          done
+          adb shell pidof "$pkg"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Android-UI
+          path: shots/
