@@ -45,6 +45,16 @@ jobs:
         working-directory: engine
         run: |
           set -euo pipefail
+          # javac compiles transitive dependencies into one shared classes tree.
+          # Serialize JavaApp only, keeping the native build parallel.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("Makefile")
+          s = path.read_text()
+          needle = "$(MAKE) -C JavaApp -j$(JOBS)"
+          assert s.count(needle) == 1
+          path.write_text(s.replace(needle, "$(MAKE) -C JavaApp -j1"))
+          PY
           gmake payload PLATFORM=2 RELEASE=1 JOBS=3 BOOTJDK="$JAVA_HOME/bin" BRANCH=main
       - name: Verify and package Play
         working-directory: engine/artifacts
