@@ -5,7 +5,7 @@
 #import "authenticator/LocalAuthenticator.m"
 #import "LauncherPreferencesViewController.h"
 #undef NSLog
-#define REQUIRE(x) do { if (!(x)) { fprintf(stderr, "Smoke failed at %d\n", __LINE__); abort(); } } while(0)
+#define REQUIRE(x) do { if (!(x)) { NSString *msg = [NSString stringWithFormat:@"Smoke failed at %d", __LINE__]; [msg writeToFile:[NSHomeDirectory() stringByAppendingPathComponent:@"Documents/failure.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil]; fprintf(stderr, "%s\n", msg.UTF8String); abort(); } } while(0)
 
 // Isolate platform services and the screens outside the test route.
 @implementation LauncherNavigationController
@@ -63,6 +63,10 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
     REQUIRE([png writeToFile:[output() stringByAppendingPathComponent:file] atomically:YES]);
 }
 - (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)options {
+    if ([NSFileManager.defaultManager fileExistsAtPath:[output() stringByAppendingPathComponent:@"failure.txt"]]) {
+        fprintf(stderr,"%s\\n", [NSString stringWithContentsOfFile:[output() stringByAppendingPathComponent:@"failure.txt"] encoding:NSUTF8StringEncoding error:nil].UTF8String);
+        return NO;
+    }
     setenv("AME_HOME", output().fileSystemRepresentation, 1);
     setenv("GAME_DIR", output().fileSystemRepresentation, 1);
     setPrefFloat(@"video.resolution",100);
@@ -124,6 +128,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 REQUIRE([studio isKindOfClass:OXStudio.class]);
                 [studio.view layoutIfNeeded];
                 [self capture:@"Studio.png"];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 [studio saveLayout];
                 [PLProfiles updateCurrent];
                 NSString *saved = PLProfiles.current.selectedProfile[@"defaultTouchCtrl"];
@@ -131,7 +136,9 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 NSDictionary *record = parseJSONFromFile([[output() stringByAppendingPathComponent:@"controlmap"] stringByAppendingPathComponent:saved]);
                 REQUIRE([record[@"version"] intValue]==8 && [record[@"mControlDataList"] count]==15);
                 REQUIRE([record[@"mControlDataList"][6][@"keycodes"][0] intValue]==32);
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 [home.optionsButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 OXSettings *diag = (id)nav.topViewController;
                 [diag.view layoutIfNeeded];
                 NSIndexPath *row = [NSIndexPath indexPathForRow:3 inSection:0];
@@ -152,6 +159,9 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                     REQUIRE(![report.text containsString:@"Secret"] && ![report.text containsString:@"PrivateName"]);
                     [self capture:@"Diagnostics.png"];
                     [@"ok" writeToFile:[output() stringByAppendingPathComponent:@"done"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+                });
+                });
+                });
                 });
             });
         });

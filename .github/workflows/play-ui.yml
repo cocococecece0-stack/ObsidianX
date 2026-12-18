@@ -48,13 +48,14 @@ jobs:
             xcrun simctl launch "$phone" dev.obsidianx.smoke
             dir="$(xcrun simctl get_app_container "$phone" dev.obsidianx.smoke data)/Documents"
             for _ in {1..75}; do
-              if test -f "$dir/done"; then break; fi
+              if test -f "$dir/done" || test -f "$dir/failure.txt"; then break; fi
               sleep 1
             done
             mkdir -p "screens/$phone"
             find "$dir" -maxdepth 1 -name '*.png' -exec cp {} "screens/$phone/" \;
             if ! test -f "$dir/done"; then
               xcrun simctl io "$phone" screenshot "screens/$phone/failure.png"
+              if test -f "$dir/failure.txt"; then cat "$dir/failure.txt"; exit 1; fi
               xcrun simctl launch --console "$phone" dev.obsidianx.smoke &
               sleep 8
               xcrun simctl terminate "$phone" dev.obsidianx.smoke || true
