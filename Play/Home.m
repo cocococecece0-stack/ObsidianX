@@ -245,7 +245,7 @@ extern NSString *OXCommitProfile(NSDictionary *item);
     if (OXInt(@"ox.cacheOnly",0)) text=[text stringByAppendingString:@" · Cache only"];
     if (!ready) text=@"Checking versions…";
     if (busy) text=[NSString stringWithFormat:@"Downloading %.0f%%",nav.progressViewMain.progress*100];
-    return @{@"busy":@(busy),@"ready":@(ready),@"status":text};
+    return @{@"progress":@(nav.progressViewMain.progress),@"jit":jit,@"busy":@(busy),@"ready":@(ready),@"status":text};
 }
 - (NSInteger)limit { return MAX(640,MIN(4096,(NSInteger)(NSProcessInfo.processInfo.physicalMemory>>21))); }
 - (NSDictionary *)snapshot {
@@ -278,6 +278,21 @@ extern NSString *OXCommitProfile(NSDictionary *item);
 
 - (NSDictionary *)performAction:(NSString *)action data:(NSDictionary *)d {
     LauncherNavigationController *nav=(id)self.navigationController;
+    if ([action isEqual:@"folder"] || [action isEqual:@"signals"]) {
+        if (!getenv("GAME_DIR")) return @{};
+        NSDictionary *item=PLProfiles.current.profiles[d[@"name"] ?: PLProfiles.current.selectedProfileName];
+        if (!item) return @{};
+        NSString *game=item[@"gameDir"] ?: @".";
+        if (!game.length || ![game isEqual:game.lastPathComponent] || [game isEqual:@".."] || [game containsString:@"/"]) return @{};
+        NSString *base=[@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
+        NSString *dir=[[base stringByAppendingPathComponent:game] stringByStandardizingPath];
+        if (![dir isEqual:dir.stringByResolvingSymlinksInPath]) return @{};
+        if ([action isEqual:@"folder"]) return @{@"path":dir};
+        NSString *launcher=@(getenv("AME_HOME"));
+        NSString *gameLog=OXLogPart(dir,[dir stringByAppendingPathComponent:@"logs/latest.log"],NO);
+        NSString *nativeLog=OXLogPart(launcher,[launcher stringByAppendingPathComponent:@"latestlog.old.txt"],NO);
+        return @{@"text":OXSignals([NSString stringWithFormat:@"%@\n%@",gameLog ?: @"", nativeLog ?: @""])};
+    }
     if ([action isEqual:@"preview"]) {
         NSString *game=[PLProfiles resolveKeyForCurrentProfile:@"gameDir"];
         if (!getenv("GAME_DIR") || !game.length || ![game isEqual:game.lastPathComponent] || [game isEqual:@".."]) return @{};

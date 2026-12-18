@@ -66,8 +66,8 @@ struct ControlCanvas: View {
     }
 
     private func button(_ pad: StudioPad, _ area: CGSize, _ scale: CGFloat) -> some View {
-        let factor = scale * studio.scale
-        let w = pad.size * factor, h = pad.h * factor
+        let factor = scale * CGFloat(studio.scale)
+        let w = CGFloat(pad.size) * factor, h = CGFloat(pad.h) * factor
         let selected = studio.selection.contains(pad.id)
         let shape = StudioShape(kind: pad.kind)
         return Text(pad.name(studio.labels)).font(.system(size: 12, weight: .semibold))
@@ -77,7 +77,17 @@ struct ControlCanvas: View {
             .overlay(shape.stroke(selected ? p.accent : p.secondary, lineWidth: selected ? 2 : 0.7))
             .contentShape(shape)
             .rotationEffect(.degrees(pad.degrees))
-            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("studio"))
+            .gesture(move(pad, area, scale))
+            .position(x: w / 2 + (area.width - w) * CGFloat(pad.x),
+                      y: h / 2 + (area.height - h) * CGFloat(pad.y))
+    }
+
+    private func move(_ pad: StudioPad, _ area: CGSize, _ scale: CGFloat) -> some Gesture {
+        let factor = scale * CGFloat(studio.scale)
+        let w = CGFloat(pad.size) * factor
+        let h = CGFloat(pad.h) * factor
+        let selected = studio.selection.contains(pad.id)
+        return DragGesture(minimumDistance: 0, coordinateSpace: .named("studio"))
                 .onChanged { event in
                     let t = event.translation
                     if moving == nil {
@@ -93,20 +103,20 @@ struct ControlCanvas: View {
                         studio.snap ? ((base + value) / step).rounded() * step - base : value
                     }
                     guard let first = origin.first(where: { $0.id == pad.id }) else { return }
-                    var dx = delta(t.width, first.x * (area.width - w))
-                    var dy = delta(t.height, first.y * (area.height - h))
+                    var dx = delta(t.width, CGFloat(first.x) * (area.width - w))
+                    var dy = delta(t.height, CGFloat(first.y) * (area.height - h))
                     let indices = origin.indices.filter { studio.selection.contains(origin[$0].id) }
                     var next = origin
                     for i in indices {
                         let item = origin[i]
-                        let a = max(1, area.width - item.size * factor)
-                        let b = max(1, area.height - item.h * factor)
-                        dx = min((1 - item.x) * a, max(-item.x * a, dx))
-                        dy = min((1 - item.y) * b, max(-item.y * b, dy))
+                        let a = max(1, area.width - CGFloat(item.size) * factor)
+                        let b = max(1, area.height - CGFloat(item.h) * factor)
+                        dx = min((1 - CGFloat(item.x)) * a, max(-CGFloat(item.x) * a, dx))
+                        dy = min((1 - CGFloat(item.y)) * b, max(-CGFloat(item.y) * b, dy))
                     }
                     for i in indices {
-                        next[i].x += dx / max(1, area.width - origin[i].size * factor)
-                        next[i].y += dy / max(1, area.height - origin[i].h * factor)
+                        next[i].x += Double(dx / max(1, area.width - CGFloat(origin[i].size) * factor))
+                        next[i].y += Double(dy / max(1, area.height - CGFloat(origin[i].h) * factor))
                         next[i].x = min(1, max(0, next[i].x))
                         next[i].y = min(1, max(0, next[i].y))
                     }
@@ -114,7 +124,6 @@ struct ControlCanvas: View {
                 }.onEnded { _ in
                     if moving == nil { studio.select(pad) }
                     if moving == pad.id { moving = nil; origin = [] }
-                })
-            .position(x: w / 2 + (area.width - w) * pad.x, y: h / 2 + (area.height - h) * pad.y)
+                }
     }
 }

@@ -33,6 +33,7 @@ struct OXPalette {
     let track = Color(rgb: 0x483B59)
     let avatarColors: [Color] = [.brown.opacity(0.65), .orange.opacity(0.72), .white, .indigo, .brown, .pink]
     let pink = Color(rgb: 0xF15491)
+    let colors: [Int]
     let rail, start, end, accent: Color
     var line: Color { text.opacity(0.12) }
     var panel: Color { text.opacity(0.055) }
@@ -44,6 +45,7 @@ struct OXPalette {
     }
 
     fileprivate init(_ rail: Int, _ start: Int, _ end: Int, _ accent: Int) {
+        colors = [rail,start,end,accent]
         self.rail = Color(rgb: rail)
         self.start = Color(rgb: start)
         self.end = Color(rgb: end)
@@ -55,12 +57,31 @@ final class ThemeManager: ObservableObject {
     private let defaults: UserDefaults
     private static let key = "ObsidianX.home.theme"
     @Published var preset: ThemePreset {
-        didSet { defaults.set(preset.rawValue, forKey: Self.key) }
+        didSet { custom = nil; defaults.removeObject(forKey: "ox.customTheme"); defaults.set(preset.rawValue, forKey: Self.key) }
     }
-    var palette: OXPalette { preset.palette }
+    @Published private(set) var custom: OXPalette?
+    var palette: OXPalette { custom ?? preset.palette }
+    var source: String {
+        let names = ["rail","start","end","accent"]
+        return "{\n" + zip(names, palette.colors).map { key, value in
+            String(format: "\"%@\":\"#%06X\"", key, value)
+        }.joined(separator: ",\n") + "\n}"
+    }
+    func install(_ data: Data) throws {
+        guard data.count < 1024 else { throw StorageFailure.invalid }
+        let dict = try JSONDecoder().decode([String:String].self, from: data)
+        let colors = ["rail","start","end","accent"].compactMap { name -> Int? in
+            guard let v = dict[name], v.count == 7, v.first == "#", v.dropFirst().allSatisfy({ $0.isHexDigit }) else { return nil }
+            return Int(v.dropFirst(), radix: 16)
+        }
+        guard colors.count == 4 else { throw StorageFailure.invalid }
+        custom = OXPalette(colors[0], colors[1], colors[2], colors[3])
+        defaults.set(data, forKey: "ox.customTheme")
+    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         preset = ThemePreset(rawValue: defaults.string(forKey: Self.key) ?? "") ?? .crimson
+        if let data = defaults.data(forKey: "ox.customTheme") { try? install(data) }
     }
 }

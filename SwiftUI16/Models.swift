@@ -113,6 +113,11 @@ final class LauncherModel: ObservableObject {
         return true
     }
 
+    func directory(_ name: String) -> URL? {
+        guard let path = call("folder", ["name": name])["path"] as? String else { return nil }
+        return URL(fileURLWithPath: path)
+    }
+
     func select(_ id: String) { send("select", ["name": id]) }
     func flag(_ key: String, _ path: ReferenceWritableKeyPath<LauncherModel,Bool>) -> Binding<Bool> {
         Binding(get: { self[keyPath: path] }, set: { value in

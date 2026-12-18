@@ -3,6 +3,8 @@ import SwiftUI
 struct ModsView: View {
     @ObservedObject var model: LauncherModel
     let p: OXPalette
+    @State private var tools = false
+    @State private var diff: String?
     @State private var tab = 0
     @State private var query = ""
     @State private var files = [String:Bool]()
@@ -23,12 +25,29 @@ struct ModsView: View {
                     Button("Versions") { model.send("versions") }
                     Button { model.send("instances") } label: { Image(systemName: "plus.circle.fill").font(.title2) }
                 }
+                HStack {
+                    Button("Файлы и бэкапы") { tools = true }
+                    Spacer()
+                    Menu("Diff") {
+                        ForEach(model.instances.filter { $0.id != model.selectedID }) { other in
+                            Button(other.name) {
+                                guard let a = model.directory(model.selectedID), let b = model.directory(other.id)
+                                else { model.error = "Папка недоступна"; return }
+                                do {
+                                    let result = try InstanceFiles.compare(a,b)
+                                    diff = "− " + model.current.version + "\n+ " + other.version + "\n\n" +
+                                        (result.isEmpty ? "Совпадают имена модов и паков" : result)
+                                } catch { model.error = error.localizedDescription }
+                            }
+                        }
+                    }.disabled(model.instances.count < 2)
+                }.foregroundColor(p.accent)
                 ScrollView {
                     LazyVStack {
                         ForEach(model.instances) { item in
                             Button { model.select(item.id) } label: {
                                 HStack {
-                                    Image(systemName: item.symbol).font(.title2)
+                                    VStack { Image(systemName: item.symbol); Text(item.loader).font(.caption2) }.padding(5).tile(p)
                                     VStack(alignment: .leading) {
                                         Text(item.name).bold()
                                         Text(item.version).foregroundColor(p.secondary).lineLimit(1)
@@ -87,6 +106,16 @@ struct ModsView: View {
                 }.disabled(!model.ready || model.busy)
             }.frame(maxWidth: .infinity)
         }.padding(15).font(.system(size: 13)).buttonStyle(.plain)
+        .sheet(isPresented: $tools) {
+            if let root = model.directory(model.selectedID) { FilesView(model: model, root: root) }
+            else { Text("Папка недоступна") }
+        }
+        .sheet(isPresented: Binding(get: { diff != nil }, set: { if !$0 { diff = nil } })) {
+            VStack {
+                Button("Закрыть") { diff = nil }
+                ScrollView { Text(diff ?? "").font(.system(.caption, design: .monospaced)).textSelection(.enabled) }
+            }.padding()
+        }
         .onAppear { tab = model.route == .worlds ? 2 : 0; reload() }
         .onChange(of: tab) { _ in query = ""; reload() }
         .onChange(of: model.selectedID) { _ in reload() }

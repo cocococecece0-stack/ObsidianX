@@ -6,6 +6,10 @@
 
 #import <CommonCrypto/CommonDigest.h>
 
+@interface OXBackup : NSObject
++ (NSString *)snapshot:(NSString *)folder;
+@end
+
 @interface LauncherNavigationController (Versions)
 - (void)reloadProfileList;
 @end
@@ -340,6 +344,8 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
             NSString *from = [self.folder stringByAppendingPathComponent:item];
             NSString *to = disabled ? from.stringByDeletingPathExtension : [from stringByAppendingPathExtension:@"disabled"];
             NSError *err = nil;
+            NSString *failure=[OXBackup snapshot:self.folder.stringByDeletingLastPathComponent];
+            if (failure) { OXAlert(self,failure); return; }
             if (![NSFileManager.defaultManager moveItemAtPath:from toPath:to error:&err]) OXAlert(self,err.localizedDescription);
             [self refresh];
         });
@@ -374,6 +380,8 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
             self.task = OXGet([NSURL URLWithString:file[@"url"]],digest,^(NSData *bytes,NSString *err){
                 if (err || bytes.length!=[file[@"size"] unsignedLongLongValue]) { [self finish:err ?: @"Ошибка размера JAR."]; return; }
                 NSString *path = [self.folder stringByAppendingPathComponent:name];
+                NSString *failure=[OXBackup snapshot:self.folder.stringByDeletingLastPathComponent];
+                if (failure) { [self finish:failure]; return; }
                 NSError *writeError = nil;
                 if (![NSFileManager.defaultManager createDirectoryAtPath:self.folder withIntermediateDirectories:YES attributes:nil error:&writeError] ||
                     ![bytes writeToFile:path options:NSDataWritingWithoutOverwriting error:&writeError]) {
@@ -555,6 +563,10 @@ NSDictionary *OXManageFiles(NSDictionary *request, BOOL toggle) {
     BOOL enable=[request[@"enabled"] boolValue];
     if (enable==[items[file] boolValue]) return @{};
     NSString *on=[path stringByAppendingPathComponent:file], *off=[on stringByAppendingString:@".disabled"];
+    if (!packs) {
+        NSString *failure=[OXBackup snapshot:dir];
+        if (failure) return @{@"error":failure};
+    }
     if (![fm moveItemAtPath:(enable?off:on) toPath:(enable?on:off) error:&err]) return @{@"error":err.localizedDescription};
     return @{};
 }
