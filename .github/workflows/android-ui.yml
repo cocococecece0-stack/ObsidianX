@@ -52,11 +52,13 @@ jobs:
           timeout 100 adb install --no-streaming -r test.apk
           pkg=dev.obsidianx.play.v2.debug
           timeout 20 adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 || true
-          for n in 1 2; do
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          for n in 1 2 3; do
             sleep 14
             adb exec-out screencap -p > shots/$n.png
             timeout 15 adb shell uiautomator dump /sdcard/ui.xml >/dev/null || continue
             adb pull /sdcard/ui.xml shots/$n.xml
+            if grep -q 'Viewing full screen' "shots/$n.xml"; then adb shell input tap 1520 550; fi
           done
           adb shell pidof "$pkg"
       - uses: actions/upload-artifact@v7
