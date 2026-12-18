@@ -59,13 +59,28 @@ void OXDidSwap(void) {
     return CGPointMake(MAX(CGRectGetMinX(area)+x, MIN(CGRectGetMaxX(area)-x,p.x)),
                        MAX(CGRectGetMinY(area)+y, MIN(CGRectGetMaxY(area)-y,p.y)));
 }
+- (void)gamePosition:(NSNotification *)event {
+    if (!self.note || OXInt(@"ox.streamer",0)) return;
+    NSString *line=[event.object componentsSeparatedByString:@" run tp @s "].lastObject;
+    NSArray *parts=[line componentsSeparatedByString:@" "];
+    if (parts.count<3) return;
+    NSMutableArray *result=[NSMutableArray array];
+    for (NSUInteger i=0;i<3;i++) {
+        NSScanner *scanner=[NSScanner scannerWithString:parts[i]];
+        double number;
+        if (![scanner scanDouble:&number] || !scanner.isAtEnd || !isfinite(number) || fabs(number)>32000000) return;
+        [result addObject:[NSString stringWithFormat:@"%.0f",floor(number)]];
+    }
+    self.note.text=[result componentsJoinedByString:@"  "];
+}
 - (void)copyQuick:(UITapGestureRecognizer *)tap {
     if (OXInt(@"ox.streamer",0)) return;
     UIPasteboard.general.string=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.command"] ?: @"/help";
+    NSString *previous=self.note.text;
     self.note.text=@"Скопировано";
     __weak typeof(self) owner=self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
-        owner.note.text=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.note"] ?: @"Команда";
+        if ([owner.note.text isEqual:@"Скопировано"]) owner.note.text=previous;
     });
 }
 - (void)moveNote:(UIPanGestureRecognizer *)pan {
@@ -150,6 +165,7 @@ void OXDidSwap(void) {
     [self.trace closeFile]; self.trace = nil;
     atomic_store(&oxHz, self.window && !OXInt(@"ox.unpaced",0) ? (int)self.window.screen.maximumFramesPerSecond : 0);
     if (!self.window) return;
+    if (self.note) [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(gamePosition:) name:@"OXGamePosition" object:nil];
     self.lastSample = 0; self.began = CACurrentMediaTime();
     if (OXInt(@"ox.trace",0)) {
         NSString *folder = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES).firstObject;

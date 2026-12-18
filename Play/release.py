@@ -217,3 +217,17 @@ void pojavRewindEvents() {
     }
     if(self.shouldTriggerHaptic && (!sender.properties[@"oxHaptic"] || [sender.properties[@"oxHaptic"] boolValue])) {""")
     change(surface, "CGRectContainsPoint(button.frame, location)", "[button pointInside:[button convertPoint:location fromView:button.superview] withEvent:nil]")
+
+    # Observe only game-originated coordinate copies, never read the system clipboard.
+    change("ios_uikit_bridge.m", "            UIPasteboard.generalPasteboard.string = @(copySrcC);", """
+            jsize count=(*env)->GetArrayLength(env,copySrc);
+            if (count>0 && !copySrcC[count-1]) count--;
+            NSString *text=[[NSString alloc] initWithBytes:copySrcC length:count encoding:NSUTF8StringEncoding];
+            if (text) {
+                UIPasteboard.generalPasteboard.string=text;
+                if (text.length<220 && [text hasPrefix:@"/execute in "] && [text containsString:@" run tp @s "]) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        [NSNotificationCenter.defaultCenter postNotificationName:@"OXGamePosition" object:text];
+                    });
+                }
+            }""")

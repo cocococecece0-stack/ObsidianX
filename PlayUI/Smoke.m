@@ -116,6 +116,9 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         REQUIRE(meter.badge.bounds.size.height==22);
         if (NSProcessInfo.processInfo.thermalState<2) REQUIRE(meter.badge.bounds.size.width<=72);
         REQUIRE([meter hitTest:CGPointMake(2,2) withEvent:nil]==nil);
+        meter.note=[UILabel new];
+        [meter gamePosition:[NSNotification notificationWithName:@"OXGamePosition" object:@"/execute in minecraft:overworld run tp @s -3.2 65.0 7.2 0 0"]];
+        REQUIRE([meter.note.text isEqual:@"-4  65  7"]);
         [self capture:@"Meter.png"];
         [meter removeFromSuperview];
         OXInstances *instances=[OXInstances new];
@@ -174,6 +177,14 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             request[@"enabled"]=@YES;
             REQUIRE(![home performAction:@"toggle" data:request][@"error"]);
             REQUIRE([NSFileManager.defaultManager fileExistsAtPath:path]);
+        }
+        NSString *backups=[output() stringByAppendingPathComponent:@"ObsidianX-Backups"];
+        NSArray *sets=[NSFileManager.defaultManager contentsOfDirectoryAtPath:backups error:nil];
+        REQUIRE(sets.count==2);
+        for (NSString *folder in sets) {
+            NSString *snapshot=[backups stringByAppendingPathComponent:folder];
+            REQUIRE([NSFileManager.defaultManager fileExistsAtPath:[snapshot stringByAppendingPathComponent:@"config"]]);
+            REQUIRE([NSFileManager.defaultManager fileExistsAtPath:[snapshot stringByAppendingPathComponent:@"mods"]]);
         }
         NSArray *pages=@[@"Instances & Versions",@"Controls & Layout",@"Settings",@"Play"];
         for (NSUInteger i=0;i<pages.count;i++) {

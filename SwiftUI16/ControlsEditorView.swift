@@ -140,6 +140,11 @@ struct ControlsEditorView: View {
                         Button("+ " + studio.labels[key]) { studio.add([StudioPad(key: key)]) }.padding(8).tile(p).disabled(studio.pads.count >= 40)
                     }
                 }
+                Button("+ XYZ") {
+                    var pad = StudioPad(key: 10)
+                    pad.codes = [292,67]; pad.caption = "F3+C"
+                    studio.add([pad])
+                }.padding(8).tile(p).disabled(studio.pads.count >= 40)
                 Button("+ Макрос") {
                     var pad = StudioPad(key: 0)
                     pad.codes = [87,32]; pad.sequence = true

@@ -64,7 +64,7 @@ struct ToolsView: View {
                             TextField("Метка XYZ вручную", text: $note)
                             TextField("Быстрая команда", text: $command)
                             Button("Скопировать команду") { UIPasteboard.general.string = command }
-                            Text("В игре нажмите на метку, чтобы скопировать команду. Вставьте её в чат вручную.").font(.caption)
+                            Text("F3+C обновляет метку координатами из игры. В игре нажмите на метку, чтобы скопировать команду. Вставьте её в чат вручную.").font(.caption)
                         }
                     }.padding(10)
                 }.frame(maxWidth: .infinity)
