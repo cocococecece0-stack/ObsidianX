@@ -82,6 +82,23 @@ class Session(private val host: Home) {
                 val flow = GameLaunchFlow(scope, account)
                 current = flow
                 host.sessionStatus("Проверка библиотек и ресурсов   /   $id", false)
+                scope.launch {
+                    var previous = ""
+                    while (current === flow) {
+                        val task = flow.tasksFlow.value.firstOrNull {
+                            it.task.stage.value == com.movtery.zalithlauncher.coroutine.TaskStage.RUNNING
+                        }
+                        if (task != null) {
+                            val p = task.task.progress.value
+                            val percent = if (p in 0f..1f) "  ·  " + (p * 100).toInt() + "%" else ""
+                            val label = task.task.message.value ?: task.title
+                            val status = label.toAndroidString(host) + percent
+                            if (status != previous) host.sessionStatus(status, false)
+                            previous = status
+                        }
+                        delay(500)
+                    }
+                }
                 flow.launch(context=host, version=version,
                     exitActivity={}, onComplete={ done("Сессия   /   $id") },
                     onError={ done(it.message.toAndroidString(host)) },

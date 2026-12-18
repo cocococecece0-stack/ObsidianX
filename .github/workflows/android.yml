@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['Android/**', '.github/workflows/android.yml', 'Play/Sunset.png', 'Play/Mark.png', 'Play/Eclipse.png']
+    paths: ['Android/src/**','Android/AndroidManifest.xml','Android/smoke.py','Android/build.sh', '.github/workflows/android.yml', 'Play/Sunset.png', 'Play/Mark.png', 'Play/Eclipse.png']
 permissions:
   contents: read
 jobs:

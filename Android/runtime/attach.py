@@ -78,3 +78,26 @@ replace(home,'    private void settings(LinearLayout content){',"""    private v
         add(content,button("Открыть модуль Zalith",false,()->{
             if(!busy)startActivity(new Intent(this,com.movtery.zalithlauncher.ui.activities.MainActivity.class));
         }),46,8);""")
+
+# Change only the visual panel. The agreement reader and confirmation remain upstream.
+welcome = runtime/"ui/screens/splash/WelcomeScreen.kt"
+source = welcome.read_text(encoding="utf8")
+start = source.index("    var welcomeText by remember")
+end = source.index("\n}\n\n@Composable\nprivate fun TabletWelcomeScreen",start)
+replace(welcome,source[start:end],"""    Box(modifier = modifier, contentAlignment = Alignment.BottomStart) {
+        Image(
+            painter = painterResource(R.drawable.ox_sunset),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp))
+        )
+        Column(modifier = Modifier.padding(24.dp)) {
+            Text("JAVA EDITION    /    ARM64", color = androidx.compose.ui.graphics.Color(0xFFFFA1BD),
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text("ObsidianX", color = androidx.compose.ui.graphics.Color.White,
+                style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black)
+        }
+    }""")
+replace(welcome,"import androidx.compose.ui.draw.alpha","import androidx.compose.ui.draw.alpha\nimport androidx.compose.ui.draw.clip")
+replace(welcome,"painterResource(R.drawable.img_launcher)","painterResource(R.drawable.ox_mark)")
+replace(splash,"ZalithLauncherTheme {","ZalithLauncherTheme(darkTheme = true, dynamicColor = false) {")
