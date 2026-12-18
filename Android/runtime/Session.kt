@@ -12,6 +12,9 @@ import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.notification.NotificationManager
 import com.movtery.zalithlauncher.ui.toAndroidString
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import com.movtery.zalithlauncher.game.control.ControlManager
+import com.movtery.zalithlauncher.ui.activities.startEditorActivity
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -33,15 +36,38 @@ class Session(private val host: Home) {
         }
     }
 
-    fun play(id: String, nick: String) {
+    init {
+        ControlManager.checkDefaultAndRefresh(host.applicationContext)
+    }
+
+    private suspend fun layout() = withTimeoutOrNull(12000) {
+        ControlManager.selectedLayout.first { it?.file?.isFile == true }?.file
+    } ?: error("Не удалось загрузить раскладку управления")
+
+    fun editLayout() {
+        scope.launch {
+            try {
+                startEditorActivity(host, layout())
+            } catch (e: Exception) {
+                if (e !is CancellationException) done(e.message ?: "Нет раскладки")
+            }
+        }
+    }
+
+    fun play(id: String, nick: String, heap: Int, slot: String) {
         scope.launch {
             try {
                 val user = Inventory.uuid(nick)
                 val library = Inventory(host.filesDir)
                 val base = library.dir(id)
+                val controlFile = layout()
+                val game = if (slot.isEmpty()) base else File(base, "profiles/"+java.util.UUID.fromString(slot))
                 val version = withContext(Dispatchers.IO) {
                     library.client(id) { percent ->
                         scope.launch { host.sessionStatus("Клиент   /   $percent %", false) }
+                    }
+                    listOf("mods","config","saves","logs","resourcepacks").forEach {
+                        Files.createDirectories(File(game,it).toPath())
                     }
                     val raw = File(base, "version.json").readBytes()
                     val required = JSONObject(String(raw, Charsets.UTF_8))
@@ -67,7 +93,9 @@ class Session(private val host: Home) {
                     check(loaded != null && loaded.isValid()) { "Ошибка разбора версии $id" }
                     loaded.getVersionConfig().apply {
                         isolationType = SettingState.DISABLE
-                        customPath = base.absolutePath
+                        customPath = game.absolutePath
+                        control = controlFile.name
+                        if (heap in 512..2048) ramAllocation = heap
                         javaRuntime = java
                         skipGameIntegrityCheck = SettingState.DISABLE
                     }

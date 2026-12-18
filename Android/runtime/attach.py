@@ -32,10 +32,10 @@ java = module/"src/main/java"
 runtime = java/"com/movtery/zalithlauncher"
 client = java/"dev/obsidianx/mobile"
 client.mkdir(parents=True,exist_ok=True)
-for source in ("Home.java","Inventory.java"):
+for source in ("Inventory.java",):
     shutil.copyfile(root/"src"/source,client/source)
 shutil.copyfile(root/"runtime/Session.kt", client/"Session.kt")
-for name in ("Sunset","Eclipse"):
+for name in ("Eclipse",):
     shutil.copyfile(root.parent/"Play"/(name+".png"),out.with_name("ox_"+name.lower()+".png"))
 entry = '<activity\n            android:name=".ui.activities.MainActivity"'
 replace(manifest, entry, """<activity android:name="dev.obsidianx.mobile.Home" android:exported="false"
@@ -48,37 +48,8 @@ flow = runtime/"game/launch/GameLaunchFlow.kt"
 replace(flow,"class GameLaunchFlow(scope: CoroutineScope)", "class GameLaunchFlow(scope: CoroutineScope, private val localSession: Account? = null)")
 replace(flow,"val account = AccountsManager.currentAccountFlow.value ?: return",
         "val account = localSession ?: AccountsManager.currentAccountFlow.value ?: return")
-home = client/"Home.java"
-replace(home,"import android.app.*;", "import android.app.*;\nimport com.movtery.zalithlauncher.R;")
-for name in ("mark","sunset","eclipse"):
-    replace(home,"R.drawable."+name,"R.drawable.ox_"+name)
-replace(home,"private boolean busy;", """private boolean busy;
-    private Session session;
-    void sessionStatus(String text, boolean finished) {
-        if(isDestroyed())return;
-        message=text;
-        if(finished){busy=false;render();}
-        else statusLine.setText(text);
-    }
-    private void play(){
-        if(busy)return;
-        busy=true;message="Проверка клиента…";render();
-        if(session==null)session=new Session(this);
-        session.play(version(),player());
-    }""")
-replace(home,'jobs.shutdownNow();','if(session!=null)session.close();jobs.shutdownNow();')
-replace(home,'0.2   ALPHA','0.3   ARM64')
-replace(home,'Android 0.2','Android 0.3')
-replace(home,'Версии и инстансы   →','Играть   ▶')
-replace(home,'if(ready)open("Версии");else prepare(version());','if(ready)play();else prepare(version());')
-replace(home,'Локальные профили и инстансы    /    Игровой движок ещё не подключён','ObsidianX   /   Локальная игра    ·    ARM64')
-replace(home,'Скачиваются только метаданные версии','Сначала выберите версию в библиотеке')
-replace(home,'Метаданные готовы  ·  Java ','Профиль готов  ·  Java ')
-replace(home,'    private void settings(LinearLayout content){',"""    private void settings(LinearLayout content){
-        add(content,button("Открыть модуль Zalith",false,()->{
-            if(!busy)startActivity(new Intent(this,com.movtery.zalithlauncher.ui.activities.MainActivity.class));
-        }),46,8);""")
-
+shutil.copyfile(root/"runtime/Home.java", client/"Home.java")
+shutil.copyfile(root.parent/"Play/Shard.png",out.with_name("ox_shard.png"))
 # Change only the visual panel. The agreement reader and confirmation remain upstream.
 welcome = runtime/"ui/screens/splash/WelcomeScreen.kt"
 source = welcome.read_text(encoding="utf8")
@@ -86,9 +57,10 @@ start = source.index("    var welcomeText by remember")
 end = source.index("\n}\n\n@Composable\nprivate fun TabletWelcomeScreen",start)
 replace(welcome,source[start:end],"""    Box(modifier = modifier, contentAlignment = Alignment.BottomStart) {
         Image(
-            painter = painterResource(R.drawable.ox_sunset),
+            painter = painterResource(R.drawable.ox_shard),
             contentDescription = null,
             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            alignment = Alignment.CenterEnd,
             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp))
         )
         Column(modifier = Modifier.padding(24.dp)) {

@@ -24,8 +24,8 @@ jobs:
       - name: Verify runtime bundle
         run: |
           mkdir shots
-          sha256sum -c ObsidianX-Android-0.3-arm64.apk.sha256
-          unzip -Z1 ObsidianX-Android-0.3-arm64.apk > listing.txt
+          sha256sum -c ObsidianX-Android-0.4-arm64.apk.sha256
+          unzip -Z1 ObsidianX-Android-0.4-arm64.apk > listing.txt
           for v in 8 17 21; do
             grep -Fx "assets/runtimes/jre-$v/bin-arm64.tar.xz" listing.txt
             grep -Fx "assets/runtimes/jre-$v/universal.tar.xz" listing.txt
@@ -61,7 +61,7 @@ jobs:
           done
           adb shell input keyevent 82
           adb shell getprop ro.product.cpu.abilist
-          timeout 160 adb install --no-streaming -r ObsidianX-Android-0.3-arm64.apk
+          timeout 160 adb install --no-streaming -r ObsidianX-Android-0.4-arm64.apk
           pkg=dev.obsidianx.runtime.v2.debug
           adb shell settings put secure immersive_mode_confirmations confirmed
           adb shell am start -W -n "$pkg/com.movtery.zalithlauncher.ui.activities.SplashActivity"
