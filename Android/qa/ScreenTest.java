@@ -28,6 +28,7 @@ public final class ScreenTest extends Instrumentation {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             Activity home=startActivitySync(launch);
             waitForIdleSync();
+            int index=0;
             for(String screen:new String[]{"Главная","Игроки","Система","Версии"}){
                 boolean[] clicked={false};
                 runOnMainSync(()->{
@@ -36,7 +37,14 @@ public final class ScreenTest extends Instrumentation {
                 });
                 if(!clicked[0])throw new IllegalStateException(screen);
                 waitForIdleSync();
-                SystemClock.sleep(4500);
+                SystemClock.sleep(1600);
+                android.graphics.Bitmap frame=getUiAutomation().takeScreenshot();
+                if(frame==null || frame.getWidth()<frame.getHeight())throw new IllegalStateException("Missing landscape frame");
+                try(java.io.FileOutputStream out=getTargetContext().openFileOutput("screen"+index+".png",0)){
+                    if(!frame.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out))throw new IllegalStateException("PNG failed");
+                }
+                frame.recycle();
+                index++;
             }
             result.putString("screens","complete");finish(Activity.RESULT_OK,result);
         } catch(Throwable t){

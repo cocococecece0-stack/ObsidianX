@@ -22,17 +22,12 @@ apksigner sign --ks qa/temp.jks --ks-pass pass:testing --out qa/host.apk Obsidia
 adb uninstall "$pkg"
 adb install --no-streaming qa/host.apk
 adb install qa/test.apk
-adb shell am instrument -w dev.obsidianx.screens/.ScreenTest > qa/result.txt &
-testpid=$!
-for i in {1..30}; do
-  if adb shell dumpsys activity activities | grep 'mResumedActivity.*dev.obsidianx.mobile.Home' >/dev/null; then break; fi
-  sleep 1
-done
-sleep 1
-for page in Home Players System Versions; do
-  adb exec-out screencap -p > "shots/$page.png"
-  sleep 4
-done
-wait "$testpid"
+adb shell am instrument -w dev.obsidianx.screens/.ScreenTest > qa/result.txt
 cat qa/result.txt
 grep -q 'screens=complete' qa/result.txt
+i=0
+for page in Home Players System Versions; do
+  adb exec-out run-as "$pkg" cat "files/screen$i.png" > "shots/$page.png"
+  file "shots/$page.png" | grep 'PNG image data'
+  i=$((i+1))
+done
