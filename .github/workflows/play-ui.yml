@@ -34,7 +34,7 @@ jobs:
           cp engine/Natives/resources/OX*.png Test.app/
           cp PlayUI/Info.plist Test.app/
           sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
-          xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -target "$(uname -m)-apple-ios17.0-simulator" -sdk "$sdk" -whole-module-optimization -emit-object SwiftUI16/*.swift LiveActivity/Shared/*.swift -o Shell.o
+          xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -target "$(uname -m)-apple-ios17.0-simulator" -sdk "$sdk" -whole-module-optimization -emit-object SwiftUI16/*.swift LiveActivity/Shared/*.swift PlayUI/StateTests.swift -o Shell.o
           xcrun --sdk iphonesimulator clang Shell.o -framework SwiftUI -L"$(dirname "$(xcrun -f swiftc)")/../lib/swift/iphonesimulator" -L"$sdk/usr/lib/swift" -Wl,-rpath,/usr/lib/swift -target "$(uname -m)-apple-ios17.0-simulator" \
             -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore -framework ImageIO \
             -fcommon -fobjc-arc -Iengine/Natives PlayUI/Smoke.m engine/Natives/OXVector.m engine/Natives/OXSettings.m engine/Natives/OXDiagnostic.m engine/Natives/OXStudio.m \

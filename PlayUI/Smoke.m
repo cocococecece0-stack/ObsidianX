@@ -92,6 +92,10 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
     [self.window makeKeyAndVisible];
     [UIView setAnimationsEnabled:NO];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
+        extern int32_t OXCheckState(void);
+        int32_t stateCheck = OXCheckState();
+        if (stateCheck) NSLog(@"State check %d failed", stateCheck);
+        REQUIRE(stateCheck == 0);
         REQUIRE(OXEndpoint(@"play.example.org") && OXEndpoint(@"127.0.0.1:25565") && OXEndpoint(@"[::1]:1"));
         REQUIRE(!OXEndpoint(@"bad host") && !OXEndpoint(@"https://example.org") && !OXEndpoint(@"host:0"));
         REQUIRE(!OXEndpoint(@"host:65536") && !OXEndpoint(@"[::1]x") && !OXEndpoint(@"--server"));
