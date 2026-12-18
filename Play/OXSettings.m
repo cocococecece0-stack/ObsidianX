@@ -54,9 +54,9 @@
             @[@"ox.compact",@"Компактный запуск"],@[@"ox.island",@"Острова"],@[@"ox.eclipse",@"Затмение"],@[@"!ox.hideStats",@"Память и нагрев на главной"]]],
         @[@"О проекте",@"info.circle.fill",@[
             @[@"author",@"vadimkapipirka"],@[@"repo",@"Код и предложения"],
-            @[@"info",@"ObsidianX  1.1409 pre"],@[@"license",@"Игровая основа и лицензия"]]]
+            @[@"info",@"ObsidianX  1.1410 pre"],@[@"license",@"Игровая основа и лицензия"]]]
     ];
-    UIImageView *art = [[UIImageView alloc] initWithImage:[UIImage imageNamed:OXCover()]];
+    UIImageView *art = [[UIImageView alloc] initWithImage:OXLoadArt(OXCover(),768)];
     art.frame = self.view.bounds;
     art.contentMode = UIViewContentModeScaleAspectFill;
     art.autoresizingMask = UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;

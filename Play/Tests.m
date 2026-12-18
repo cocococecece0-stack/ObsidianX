@@ -6,6 +6,19 @@
 int main(int argc, char **argv) {
     @autoreleasepool {
         CHECK(argc == 2);
+        CHECK(OXPlan(3000,6,0).cpus==2 && OXPlan(5800,6,0).cpus==4);
+        CHECK(OXPlan(8192,6,2).cpus==2 && OXPlan(8192,6,2).chunkWorkers==1);
+        OXResources small=OXPlan(3769,6,0);
+        CHECK(OXAutoHeap(small,942,1400)==752 && OXAutoHeap(small,942,0)==942);
+        CHECK(OXAutoHeap(small,942,1100)==0 && OXAutoHeap(small,2048,4096)==1024);
+        for (int w=568;w<=1366;w+=25) for (int compact=0;compact<=1;compact++) {
+            int h=w/2;
+            OXScene scene=OXCompose(w,h,compact);
+            for (int i=0;i<OXNodeCount;i++) {
+                OXRect r=scene.nodes[i];
+                CHECK(r.x>=0 && r.y>=0 && r.x+r.w<=w && r.y+r.h<=h);
+            }
+        }
         NSString *bundle = @(argv[1]);
         NSString *tmp = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
         NSFileManager *fm = NSFileManager.defaultManager;
@@ -14,7 +27,7 @@ int main(int argc, char **argv) {
         NSString *game = [tmp stringByAppendingPathComponent:@"minecraft"];
         CHECK([fm createSymbolicLinkAtPath:game withDestinationPath:dir error:nil]);
         CHECK(OXProcessorBudget(0,4000000000ULL,6)==3);
-        CHECK(OXProcessorBudget(0,8000000000ULL,6)==0 && OXProcessorBudget(1,4000000000ULL,6)==0);
+        CHECK(OXProcessorBudget(0,8000000000ULL,6)==5 && OXProcessorBudget(1,4000000000ULL,6)==0);
         CHECK(OXProcessorBudget(2,4000000000ULL,6)==2 && OXProcessorBudget(4,4000000000ULL,3)==3);
         CHECK(OXWorkerArguments(0,nil).count==0 && OXWorkerArguments(3,@"-XX:ActiveProcessorCount=4").count==0);
         CHECK(OXWorkerArguments(3,@"-Dmax.bg.threads=5").count==2);

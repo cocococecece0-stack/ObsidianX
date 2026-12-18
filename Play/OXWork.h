@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 #import "OXPolicy.h"
+#import "OXEngine.h"
 #import <mach/mach.h>
 #import <string.h>
 
@@ -9,23 +10,27 @@
 static inline int OXProcessorBudget(NSInteger setting, uint64_t bytes, NSInteger logical) {
     if (setting == 1 || logical < 2) return 0;
     if (setting >= 2 && setting <= 4) return (int)MIN(setting,logical);
-    if (!bytes || bytes > 4608ULL*1024*1024 || logical <= 3) return 0;
-    return 3;
+    return bytes ? OXPlan(bytes>>20,(int)logical,0).cpus : 0;
 }
 static inline int OXBudget(void) {
     NSProcessInfo *p = NSProcessInfo.processInfo;
-    return OXProcessorBudget(OXInt(@"ox.workers",0),p.physicalMemory,p.processorCount);
+    NSInteger mode=OXInt(@"ox.workers",0);
+    if (!mode && p.thermalState>=NSProcessInfoThermalStateSerious) return MIN(2,(int)p.processorCount);
+    return OXProcessorBudget(mode,p.physicalMemory,p.processorCount);
 }
 // Keep a core available for the integrated server. The common pool may still
 // use two workers, but the chunk pool can be constrained independently.
 static inline int OXChunkBudget(int budget) {
     if (budget<2) return 0;
     NSInteger setting=OXInt(@"ox.background",0);
-    if (setting==0) return NSProcessInfo.processInfo.physicalMemory<=4608ULL*1024*1024 ? 1 : budget-1;
+    if (setting==0) {
+        NSProcessInfo *p = NSProcessInfo.processInfo;
+        return MIN(budget-1,OXPlan(p.physicalMemory>>20,(int)p.processorCount,(int)p.thermalState).chunkWorkers);
+    }
     return (int)MIN(budget-1,MAX(1,setting));
 }
 static inline NSArray<NSString *> *OXWorkerArguments(int budget, NSString *custom) {
-    if (budget < 2 || budget > 4 || [custom containsString:@"-XX:ActiveProcessorCount="]) return @[];
+    if (budget < 2 || budget > 5 || [custom containsString:@"-XX:ActiveProcessorCount="]) return @[];
     NSMutableArray *result = [NSMutableArray array];
     NSDictionary *settings = @{@"-XX:ActiveProcessorCount=":@(budget),
         @"-Dmax.bg.threads=":@(OXChunkBudget(budget)),

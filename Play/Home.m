@@ -129,6 +129,7 @@ void OXChoose(UIViewController *vc) {
 @property(nonatomic,strong) UIButton *player, *play, *version;
 @property(nonatomic,strong) UILabel *thermal, *memory;
 @property(nonatomic,strong) NSTimer *timer;
+@property(nonatomic,copy) NSArray *lastState;
 @property(nonatomic,strong) UIImageView *hero;
 @property(nonatomic,strong) UILabel *caption;
 @property(nonatomic,strong) UIStackView *stats;
@@ -200,7 +201,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.hero = [[UIImageView alloc] initWithImage:[UIImage imageNamed:OXCover()]];
+    self.hero = [UIImageView new];
     self.hero.clipsToBounds = YES;
     self.hero.contentMode = UIViewContentModeScaleAspectFill;
     [self.view addSubview:self.hero];
@@ -215,7 +216,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
     NSMutableAttributedString *wordmark=[[NSMutableAttributedString alloc] initWithString:@"ObsidianX" attributes:@{NSKernAttributeName:@(-2.4)}];
     [wordmark addAttribute:NSForegroundColorAttributeName value:OXRGB(0xff385d) range:NSMakeRange(8,1)];
     self.brand.attributedText=wordmark;
-    self.build = [self label:@"1.1409    /    PRE" size:11 color:0xffb1c7];
+    self.build = [self label:@"1.1410    /    PRE" size:11 color:0xffb1c7];
     self.build.font = [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightBold];
     self.caption = [self label:@"" size:12 color:0xd9baff];
     self.subtitle = [self label:@"" size:12 color:0xe5d7ef];
@@ -260,28 +261,9 @@ static CAGradientLayer *OXBackground(UIView *host) {
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CGRect safe = UIEdgeInsetsInsetRect(self.view.bounds,self.view.safeAreaInsets);
-    CGFloat w = safe.size.width, h = safe.size.height;
-    CGFloat x = CGRectGetMinX(safe)+12, y=CGRectGetMinY(safe);
-    CGFloat side=MIN(54,MAX(44,(h-48)/5));
     self.hero.frame = self.view.bounds;
-    self.mark.frame=CGRectMake(x+3,y+13,side-6,side-6);
-    NSInteger index=0;
-    for (UIButton *btn in @[self.controls,self.mods,self.support,self.optionsButton]) {
-        btn.frame=CGRectMake(x,CGRectGetMaxY(safe)-10-(4-index)*side-(3-index)*6,side,side);
-        index++;
-    }
-    CGFloat left=x+side+MAX(22,w*.047);
-    CGFloat width=MIN(396,w*(OXInt(@"ox.compact",0) ? .34 : .405));
-    CGFloat right=CGRectGetMaxX(safe)-14;
-    CGFloat by=y+MAX(60,(h-226)*.52);
-    self.build.frame=CGRectMake(left,y+15,width,28);
-    self.player.frame=CGRectMake(right-MIN(186,w*.27),y+8,MIN(186,w*.27),44);
-    self.caption.frame=CGRectMake(left,by,width,17);
-    self.brand.frame=CGRectMake(left-2,by+15,width+16,60);
-    self.subtitle.frame=CGRectMake(left,by+79,width,19);
-    self.version.frame=CGRectMake(left,by+112,width,44);
-    self.play.frame=CGRectMake(left,by+166,width,MIN(62,h*.16));
-    self.stats.frame=CGRectMake(right-186,CGRectGetMaxY(safe)-47,186,36);
+    OXPlaceNodes(safe,OXInt(@"ox.compact",0),@[self.mark,self.controls,self.mods,self.support,self.optionsButton,
+        self.build,self.player,self.caption,self.brand,self.subtitle,self.version,self.play,self.stats]);
     self.stats.hidden=OXInt(@"ox.hideStats",0);
 
 }
@@ -290,7 +272,8 @@ static CAGradientLayer *OXBackground(UIView *host) {
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self.navigationController setToolbarHidden:YES animated:animated];
-    self.hero.image = [UIImage imageNamed:OXCover()];
+    self.hero.image = OXLoadArt(OXCover(),OXDevicePlan().coverPixels);
+    self.lastState = nil;
     OXStyle(self);
     [self.navigationController setNavigationBarHidden:YES animated:animated];
     self.shade.colors = @[(id)[OXBase() colorWithAlphaComponent:.86].CGColor,
@@ -314,6 +297,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
     [super viewDidDisappear:animated];
     [self.timer invalidate];
     self.timer = nil;
+    self.hero.image = nil;
 }
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
@@ -324,9 +308,13 @@ static CAGradientLayer *OXBackground(UIView *host) {
     NSString *version = PLProfiles.current.selectedProfile[@"lastVersionId"] ?: @"Выбрать версию";
     LauncherNavigationController *nav = (id)self.navigationController;
     BOOL busy = [nav oxIsBusy];
+    BOOL jitReady = isJITEnabled(false);
+    NSArray *state = @[nick ?: @"",version,@(busy),@(self.play.enabled),@(jitReady),@(NSProcessInfo.processInfo.thermalState)];
+    if (!busy && [state isEqual:self.lastState]) return;
+    self.lastState = state;
     self.player.enabled = self.version.enabled = self.optionsButton.enabled = self.mods.enabled = self.controls.enabled = !busy;
     NSString *mc = [version hasPrefix:@"fabric-loader-"] ? [version componentsSeparatedByString:@"-"].lastObject : version;
-    NSString *jit = isJITEnabled(false) ? @"JAVA EDITION   /   JIT АКТИВЕН" : @"JAVA EDITION   /   НУЖЕН JIT";
+    NSString *jit = jitReady ? @"JAVA EDITION   /   JIT АКТИВЕН" : @"JAVA EDITION   /   НУЖЕН JIT";
     self.caption.text = OXInt(@"ox.cacheOnly",0) ? @"ТОЛЬКО КЭШ" : jit;
     self.subtitle.text = [NSString stringWithFormat:@"Java %ld    /    %.0f %%    /    %@", (long)OXJavaForVersion(mc),getPrefFloat(@"video.resolution"), OXBudget() ? [NSString stringWithFormat:@"CPU %d   Фон %d",OXBudget(),OXChunkBudget(OXBudget())] : @"Стандарт"];
     [self.player setTitle:nick.length ? [@"Офлайн  ·  " stringByAppendingString:nick] : @"Задать ник" forState:UIControlStateNormal];

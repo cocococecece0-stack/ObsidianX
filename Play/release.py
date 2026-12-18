@@ -4,11 +4,13 @@ import shutil
 
 def integrate(edit):
     native = Path("Natives")
-    for name in ("OXStudio.h", "OXStudio.m", "OXWork.h", "OXDiagnostic.h", "OXDiagnostic.m", "OXPolicy.h", "OXOverlay.m", "OXTheme.h", "OXCatalog.m", "OXCatalog.h"):
+    for name in ("OXEngine.h", "OXSceneView.h", "OXStudio.h", "OXStudio.m", "OXWork.h", "OXDiagnostic.h", "OXDiagnostic.m", "OXPolicy.h", "OXOverlay.m", "OXTheme.h", "OXCatalog.m", "OXCatalog.h"):
         shutil.copyfile(Path(__file__).with_name(name), native / name)
 
     def change(file, a, b):
         edit(str(native / file), a, b)
+
+    change("CMakeLists.txt", '"-framework WebKit"', '"-framework ImageIO"\n  "-framework WebKit"')
 
     def replace(file, start, end, body):
         text = (native / file).read_text(encoding="utf8")

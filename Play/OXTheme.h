@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 #import <UIKit/UIKit.h>
-#import "OXPolicy.h"
+#import "OXSceneView.h"
 
 static inline UIColor *OXRGB(unsigned rgb) {
     return [UIColor colorWithRed:((rgb>>16)&255)/255. green:((rgb>>8)&255)/255. blue:(rgb&255)/255. alpha:1];

@@ -145,7 +145,7 @@ static NSDictionary *OXControls(NSArray *pads) {
 - (void)reset { [self checkpoint]; self.pads = [OXPadDefaults() mutableCopy]; self.selected=6; [self build]; }
 - (void)build {
     for (UIView *item in self.canvas.subviews) [item removeFromSuperview];
-    UIImageView *background = [[UIImageView alloc] initWithImage:[UIImage imageNamed:OXCover()]];
+    UIImageView *background = [[UIImageView alloc] initWithImage:OXLoadArt(OXCover(),768)];
     background.frame = self.canvas.bounds; background.contentMode = UIViewContentModeScaleAspectFill;
     background.autoresizingMask = UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     background.alpha = .47;

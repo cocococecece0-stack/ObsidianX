@@ -81,9 +81,21 @@ def integrate_perf(change, replace):
     change("input_bridge_v3.m", '#include "OXWait.h"', '''#include "OXWait.h"
 double OXReadWaitMS(unsigned *calls) { return OXConsumeWaitMS(calls); }''')
     j = "JavaLauncher.m"
-    change(j, '#import "JavaLauncher.h"', '#import "JavaLauncher.h"\n#import "OXDiagnostic.h"')
+    change(j, '#import "JavaLauncher.h"', '#import "JavaLauncher.h"\n#import "OXDiagnostic.h"\n#import <os/proc.h>')
     change(j, '    if (!validateVirtualMemorySpace(allocmem)) {',
-           '''    if (!launchJar) OXRecordLaunch(gameDir, PLProfiles.current.selectedProfile[@"lastVersionId"], javaHome, allocmem, width, height);
+           '''    if (!launchJar && getPrefBool(@"java.auto_ram")) {
+        NSProcessInfo *p=NSProcessInfo.processInfo;
+        OXResources plan=OXPlan(p.physicalMemory>>20,(int)p.processorCount,(int)p.thermalState);
+        uint64_t available=os_proc_available_memory()>>20;
+        allocmem=OXAutoHeap(plan,allocmem,available);
+        NSLog(@"[ObsidianX] headroom %llu MiB, automatic Xmx %d MiB",available,allocmem);
+        if (allocmem<=0) {
+            UIKit_returnToSplitView();
+            showDialog(@"ObsidianX", @"Мало памяти для игры. Закройте другие приложения и повторите запуск.");
+            return 1;
+        }
+    }
+    if (!launchJar) OXRecordLaunch(gameDir, PLProfiles.current.selectedProfile[@"lastVersionId"], javaHome, allocmem, width, height);
     if (!validateVirtualMemorySpace(allocmem)) {''')
     change(j, '    return pJLI_Launch(++margc, margv,','    int oxExitCode = pJLI_Launch(++margc, margv,')
     change(j, 'JNI_TRUE, JNI_FALSE, JNI_TRUE);', '''JNI_TRUE, JNI_FALSE, JNI_TRUE);
