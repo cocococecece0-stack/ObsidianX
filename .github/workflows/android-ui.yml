@@ -9,7 +9,9 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 14
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - name: Launch the published preview
         run: |
@@ -23,15 +25,24 @@ jobs:
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           timeout 240 sdkmanager "system-images;android-32;google_apis;x86_64" >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n ox -k 'system-images;android-32;google_apis;x86_64' --device pixel_5
       - name: Boot device, launch game library and render screenshots
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          if [[ ! -f "$ANDROID_AVD_HOME/ox.ini" ]]; then
+            dir=$(find "$HOME" -name 'ox.ini' -print -quit)
+            test -n "$dir"
+            export ANDROID_AVD_HOME=$(dirname "$dir")
+          fi
+          emulator -list-avds
           adb start-server
           emulator -avd ox -no-metrics -no-snapshot-save -no-snapshot-load -no-skin -cores 2 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > /tmp/emulator.log 2>&1 &
           trap 'tail -15 /tmp/emulator.log; timeout 10 adb logcat -d -s AndroidRuntime:E | tail -30 || true' EXIT
-          timeout 160 adb wait-for-device
+          sleep 5
+          tail -15 /tmp/emulator.log
+          timeout 120 adb wait-for-device
           for i in {1..120}; do
             if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
             sleep 2
