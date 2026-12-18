@@ -144,7 +144,7 @@ struct HomeView: View {
         Button(action: launch) {
             VStack(spacing: 1) {
                 Text(model.busy ? "DETAILS" : "PLAY").font(.system(size: 21, weight: .black, design: .rounded))
-                Text(model.status)
+                Text(streamer ? (model.busy ? "Запуск…" : "ObsidianX") : model.status)
                     .font(.system(size: 10))
             }
             .frame(maxWidth: .infinity).frame(height: model.compact ? 42 : 52)

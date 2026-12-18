@@ -330,6 +330,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     return cell;
 }
 - (void)finish:(NSString *)message {
+    [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@(-1)];
     self.installing = NO; self.filter.enabled = self.query.userInteractionEnabled = YES;
     self.title = [@"Fabric  /  " stringByAppendingString:self.version];
     OXAlert(self,message);
@@ -354,6 +355,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     if (!OXSafe(item[@"project_id"])) return;
     OXChooseItem(self,item[@"title"],@[@"Проверить версию и установить"],^(NSUInteger index){
         self.installing = YES;
+        [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@(0)];
         self.filter.enabled = self.query.userInteractionEnabled = NO;
         self.title = @"Проверка версии…";
         NSURLComponents *c = [NSURLComponents componentsWithString:[NSString stringWithFormat:@"https://api.modrinth.com/v2/project/%@/version",item[@"project_id"]]];
@@ -377,9 +379,11 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
                 if ([dep[@"dependency_type"] isEqual:@"required"] && [dep[@"project_id"] isKindOfClass:NSString.class])
                     [required addObject:dep[@"project_id"]];
             self.title = @"Загрузка мода…";
+        [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@(1)];
             self.task = OXGet([NSURL URLWithString:file[@"url"]],digest,^(NSData *bytes,NSString *err){
                 if (err || bytes.length!=[file[@"size"] unsignedLongLongValue]) { [self finish:err ?: @"Ошибка размера JAR."]; return; }
                 NSString *path = [self.folder stringByAppendingPathComponent:name];
+        [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@(2)];
                 NSString *failure=[OXBackup snapshot:self.folder.stringByDeletingLastPathComponent];
                 if (failure) { [self finish:failure]; return; }
                 NSError *writeError = nil;

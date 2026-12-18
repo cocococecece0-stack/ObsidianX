@@ -10,6 +10,7 @@ struct ControlsEditorView: View {
     @State private var background = 0
     @State private var image: UIImage?
     @State private var preview: UIImage?
+    @State private var sharing = false
     @State private var picking = false
     @State private var exporting = false
     @State private var document: LayoutDocument?
@@ -40,6 +41,12 @@ struct ControlsEditorView: View {
             studio.scale = max(0.5, min(2, (info["scale"] as? NSNumber)?.doubleValue ?? 1))
             if let data = info["pads"] as? Data { load(data, initial: true) }
             else { model.error = "Не удалось прочитать раскладку." }
+        }
+        .sheet(isPresented: $sharing) {
+            ExchangeView(kind: "layout", content: (try? LayoutDocument(studio.pads).data) ?? Data()) { bytes in
+                _ = try StudioPad.decode(bytes, count: studio.labels.count)
+                load(bytes, initial: false)
+            }
         }
         .confirmationDialog("Выйти без сохранения?", isPresented: $discard) {
             Button("Выйти", role: .destructive) { model.route = .play }
@@ -118,6 +125,7 @@ struct ControlsEditorView: View {
                 Button(preview == nil ? "Обложка · нет снимков" : "Превью из скриншотов") { background = 0 }
                 Button("Только сетка") { background = 1 }
                 Button("Свой фон или импорт JSON") { picking = true }
+                Button("QR · раскладка") { sharing = true }
                 Button("Экспорт JSON") { save(export: true) }
                 Button("Очистить холст", role: .destructive) {
                     studio.mark()

@@ -73,6 +73,7 @@ def integrate_perf(change, replace):
                     snprintf(sessionID, available, "(hidden)\n");
                     rsize = strlen(buf);
                 }
+                if ([NSUserDefaults.standardUserDefaults boolForKey:@"ox.streamer"]) continue;
                 if (canAppendToLog) [PLLogOutputView appendToLog:@(buf) ?: @""];
                 [file writeData:[NSData dataWithBytes:buf length:rsize] error:nil];
             }

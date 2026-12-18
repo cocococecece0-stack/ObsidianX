@@ -39,6 +39,7 @@ def integrate(edit):
     change(surface, '#import "authenticator/BaseAuthenticator.h"', '#import "authenticator/BaseAuthenticator.h"\n#import "OXPolicy.h"')
     change(surface, '    [self launchMinecraft];', '''    extern void OXAttachMeter(UIView *);
     OXAttachMeter(self.view);
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(oxQuick:) name:@"OXQuickCommand" object:nil];
     if (!OXInt(@"ox.streamer",0) && PLProfiles.current.selectedProfileName) {
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         NSString *name = PLProfiles.current.selectedProfileName;
@@ -50,6 +51,22 @@ def integrate(edit):
         [defaults setObject:items forKey:@"ox.history"];
     }
     [self launchMinecraft];''')
+    change(surface, '@implementation SurfaceViewController\n', '''@implementation SurfaceViewController
+- (void)oxQuick:(NSNotification *)event {
+    if (!self.view.window || !isGrabbing || OXInt(@"ox.streamer",0) || !OXInt(@"ox.sendCommand",0)) return;
+    NSString *command = event.object;
+    if (![command isKindOfClass:NSString.class] || command.length > 48 ||
+        [command rangeOfString:@"^/(spawn|home|help|tp [A-Za-z0-9_]{1,16})$" options:NSRegularExpressionSearch].length != command.length || !command.length) return;
+    CallbackBridge_nativeSendKey(84,0,1,0);
+    CallbackBridge_nativeSendKey(84,0,0,0);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,250*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+        if (!self.view.window || isGrabbing || UIApplication.sharedApplication.applicationState != UIApplicationStateActive || OXInt(@"ox.streamer",0)) return;
+        for (NSUInteger i=0;i<command.length;i++) CallbackBridge_nativeSendChar([command characterAtIndex:i]);
+        CallbackBridge_nativeSendKey(GLFW_KEY_ENTER,0,1,0);
+        CallbackBridge_nativeSendKey(GLFW_KEY_ENTER,0,0,0);
+    });
+}
+''')
     change(surface, '        launchJVM(', '''        if (minVersion <= 0) minVersion = (int)OXJavaForVersion(self.metadata[@"inheritsFrom"] ?: self.metadata[@"id"]);
         launchJVM(''')
     change("MinecraftOptionUtils.m", '#import "MinecraftOptionUtils.h"', '#import "MinecraftOptionUtils.h"\n#import "OXPolicy.h"')

@@ -5,9 +5,21 @@ import Foundation
 final class DownloadDisplay {
     static let shared = DownloadDisplay()
     private var last = -1
+    private var installing = false
+    private var observer: NSObjectProtocol?
+    private init() {
+        observer = NotificationCenter.default.addObserver(forName: Notification.Name("OXModStage"), object: nil, queue: .main) { [weak self] event in
+            guard let self, let stage = event.object as? Int else { return }
+            self.installing = stage >= 0
+            let phases = ["Поиск версии", "Загрузка JAR", "Бэкап и установка"]
+            let title = phases.indices.contains(stage) ? phases[stage] : ""
+            self.refresh(["busy": self.installing, "mod": title, "progress": Double(stage)/3])
+        }
+    }
     private var active: Activity<LauncherActivity>?
 
     func refresh(_ data: NSDictionary) {
+        if installing && data["mod"] == nil { return }
         guard let busy = data["busy"] as? Bool else { return }
         let allowed = UserDefaults.standard.object(forKey: "ox.live") as? Bool ?? true
         guard busy && allowed else {
@@ -24,7 +36,7 @@ final class DownloadDisplay {
         let percent = Int(fraction * 100)
         guard percent != last else { return }
         last = percent
-        let state = LauncherActivity.ContentState(detail: "Загрузка файлов", progress: fraction,
+        let state = LauncherActivity.ContentState(detail: data["mod"] as? String ?? "Загрузка файлов", progress: fraction,
                                                   jit: data["jit"] as? String ?? "—")
         let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(180))
         if let active {

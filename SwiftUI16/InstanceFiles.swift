@@ -71,6 +71,22 @@ enum StorageFailure: LocalizedError {
         return bytes
     }
 
+    static func copyMod(_ source: URL, to base: URL) throws {
+        let dir = try checked(base.appendingPathComponent("mods"))
+        let file = try checked(source)
+        let target = try checked(dir.appendingPathComponent(file.lastPathComponent))
+        guard file.pathExtension.lowercased() == "jar",
+              try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true,
+              !fm.fileExists(atPath: target.path),
+              !fm.fileExists(atPath: target.path + ".disabled") else { throw StorageFailure.invalid }
+        try backup(base)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let temp = dir.appendingPathComponent("." + UUID().uuidString)
+        defer { try? fm.removeItem(at: temp) }
+        try fm.copyItem(at: file, to: temp)
+        try fm.moveItem(at: temp, to: target)
+    }
+
     static func compare(_ a: URL, _ b: URL) throws -> String {
         func manifest(_ url: URL) throws -> Set<String> {
             var result = Set<String>()

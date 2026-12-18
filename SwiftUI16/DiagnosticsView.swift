@@ -45,6 +45,7 @@ struct DiagnosticsView: View {
 
 struct ThemeTools: View {
     @ObservedObject var theme: ThemeManager
+    @State private var sharing = false
     @State private var json = ""
     @State private var message = ""
     var body: some View {
@@ -61,9 +62,16 @@ struct ThemeTools: View {
                     } catch { message = "Проверьте четыре HEX-цвета" }
                 }
                 Spacer()
+                Button("QR") { sharing = true }
                 Button("Копия") { UIPasteboard.general.string = json; message = "JSON скопирован" }
             }
             Text(message).font(.caption)
+        }.sheet(isPresented: $sharing) {
+            ExchangeView(kind: "theme", content: Data(json.utf8)) { data in
+                try theme.install(data)
+                json = theme.source
+                message = "Тема применена"
+            }
         }.onAppear { json = theme.source }.onChange(of: theme.preset) { _ in json = theme.source }
     }
 }

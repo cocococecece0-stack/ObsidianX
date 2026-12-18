@@ -35,6 +35,8 @@ struct ToolsView: View {
     @ObservedObject var model: LauncherModel
     @Environment(\.dismiss) var dismiss
     @AppStorage("ox.streamer") var streamer = false
+    @AppStorage("ox.sendCommand") var sending = false
+    @AppStorage("ox.monitor") var monitor = false
     @AppStorage("ox.command") var command = "/help"
     @AppStorage("ox.note") var note = ""
     @AppStorage("ox.floating") var floating = false
@@ -64,7 +66,10 @@ struct ToolsView: View {
                             TextField("Метка XYZ вручную", text: $note)
                             TextField("Быстрая команда", text: $command)
                             Button("Скопировать команду") { UIPasteboard.general.string = command }
-                            Text("F3+C обновляет метку координатами из игры. В игре нажмите на метку, чтобы скопировать команду. Вставьте её в чат вручную.").font(.caption)
+                            let valid = command.range(of: "^/(spawn|home|help|tp [A-Za-z0-9_]{1,16})$", options: .regularExpression) != nil
+                            Toggle("Отправлять по касанию метки", isOn: $sending).disabled(!valid && !sending)
+                            Text("F3+C обновляет XYZ и направление. Без отправки касание копирует команду. Отправка требует чата на T и поддерживает /spawn, /home, /help и /tp Ник.").font(.caption)
+                            Toggle("TCP каждые 30 с на главной", isOn: $monitor)
                         }
                     }.padding(10)
                 }.frame(maxWidth: .infinity)
@@ -91,6 +96,7 @@ struct ToolsView: View {
                 }.frame(maxWidth: .infinity)
             }
         }.padding().textFieldStyle(.roundedBorder)
+            .onChange(of: command) { _ in sending = false }
             .onDisappear { probe.stop() }
             .onChange(of: host + ":" + port) { _ in probe.stop(); probe.status = ""; qr = nil }
     }

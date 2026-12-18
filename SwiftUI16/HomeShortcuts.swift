@@ -12,7 +12,7 @@ struct HomeShortcuts: View {
         VStack(alignment: .leading, spacing: 5) {
             Text("News & Shortcuts").bold()
             ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
+            LazyHStack(spacing: 6) {
                 Link(destination: URL(string: "https://github.com/cocococecece0-stack/ObsidianX/releases")!) {
                     card("OXShard", "Release notes")
                 }
@@ -27,7 +27,7 @@ struct HomeShortcuts: View {
                 if !streamer {
                     ForEach(model.servers) { server in
                         Button { model.connect(server.id) } label: {
-                            card("OXFortress", server.name).lineLimit(1)
+                            FavoriteTile(model: model, palette: palette, server: server)
                         }
                         .disabled(model.busy || !model.ready)
                         .contextMenu {
@@ -37,7 +37,7 @@ struct HomeShortcuts: View {
                     }
                 }
             }.padding(.horizontal, 1)
-            }
+            }.frame(height: 56)
         }
         .padding(9).tile(palette)
         .alert("Direct Connect", isPresented: $connecting) {
@@ -79,5 +79,32 @@ struct HomeShortcuts: View {
             Text(title).font(.system(size: 9, weight: .semibold))
                 .frame(width: 79, height: 21)
         }.tile(palette)
+    }
+}
+
+private struct FavoriteTile: View {
+    let model: LauncherModel
+    let palette: OXPalette
+    let server: DirectServer
+    @AppStorage("ox.monitor") var monitor = false
+    @Environment(\.scenePhase) private var phase
+    @StateObject private var probe = ServerProbe()
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(systemName: "server.rack")
+            Text(server.name).lineLimit(1)
+            if monitor { Text(probe.status).lineLimit(1) }
+        }.font(.system(size: 9)).frame(width: 85,height: 54).tile(palette)
+        .task(id: monitor && phase == .active && !model.busy) {
+            guard monitor, phase == .active, !model.busy,
+                  let url = URLComponents(string: "tcp://" + server.address),
+                  let host = url.host, let port = UInt16(exactly: url.port ?? 25565) else { return }
+            defer { probe.stop() }
+            while !Task.isCancelled {
+                probe.test(host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")), port: port)
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+            }
+        }
     }
 }

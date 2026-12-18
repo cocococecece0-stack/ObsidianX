@@ -71,11 +71,25 @@ void OXDidSwap(void) {
         if (![scanner scanDouble:&number] || !scanner.isAtEnd || !isfinite(number) || fabs(number)>32000000) return;
         [result addObject:[NSString stringWithFormat:@"%.0f",floor(number)]];
     }
+    if (parts.count >= 4) {
+        NSScanner *angle=[NSScanner scannerWithString:parts[3]];
+        double yaw;
+        if ([angle scanDouble:&yaw] && angle.isAtEnd && isfinite(yaw)) {
+            NSInteger sector=((NSInteger)floor((fmod(yaw,360.0)+405.0)/90.0))%4;
+            [result addObject:@[@"S",@"W",@"N",@"E"][sector]];
+        }
+    }
+    self.note.adjustsFontSizeToFitWidth=YES;
     self.note.text=[result componentsJoinedByString:@"  "];
 }
 - (void)copyQuick:(UITapGestureRecognizer *)tap {
     if (OXInt(@"ox.streamer",0)) return;
-    UIPasteboard.generalPasteboard.string=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.command"] ?: @"/help";
+    NSString *command=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.command"] ?: @"/help";
+    if (OXInt(@"ox.sendCommand",0)) {
+        [NSNotificationCenter.defaultCenter postNotificationName:@"OXQuickCommand" object:command];
+        return;
+    }
+    UIPasteboard.generalPasteboard.string=command;
     NSString *previous=self.note.text;
     self.note.text=@"Скопировано";
     __weak typeof(self) owner=self;
