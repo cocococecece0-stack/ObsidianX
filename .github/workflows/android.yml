@@ -1,0 +1,47 @@
+name: Android ARM64 preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Android/prepare.py', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: MovTery/ZalithLauncher2
+          ref: dbf5a414504cdeb584d9e8fb437078b77b512ba4
+          path: android-engine
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build experimental APK
+        working-directory: android-engine
+        run: |
+          set -euo pipefail
+          python3 ../Android/prepare.py
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          curl -fLsS --retry 3 https://github.com/bbqsrc/cargo-ndk/releases/download/v4.1.2/cargo-ndk-x86_64-unknown-linux-gnu-v4.1.2.tgz | tar xz -C "$HOME/.cargo/bin" --strip-components=1
+          chmod +x "$HOME/.cargo/bin"/cargo-ndk*
+          export ANDROID_NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          chmod +x gradlew
+          ./gradlew ZalithLauncher:assembleDebug -Darch=arm64 -Plauncher_app_name=ObsidianX -Plauncher_version_name=1.1408-pre -Plauncher_short_name=OX
+          apk=$(find ZalithLauncher/build/outputs/apk/debug -name '*.apk' -print -quit)
+          test -s "$apk"
+          unzip -tq "$apk"
+          cp "$apk" ../ObsidianX-Android-arm64-debug.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Android-ARM64-debug
+          path: ObsidianX-Android-arm64-debug.apk
+          if-no-files-found: error
