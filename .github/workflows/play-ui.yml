@@ -1,6 +1,12 @@
 name: Play UI
 on:
   workflow_dispatch:
+    inputs:
+      host:
+        description: Simulator host
+        type: choice
+        options: [macos-26, macos-26-intel, macos-15]
+        default: macos-26
   push:
     branches: [main, stage6]
     paths: ['Play/**', 'PlayUI/**', '.github/workflows/play-ui.yml']
@@ -8,7 +14,7 @@ permissions:
   contents: read
 jobs:
   simulate:
-    runs-on: macos-26
+    runs-on: ${{ inputs.host || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
