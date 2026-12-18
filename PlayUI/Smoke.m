@@ -172,16 +172,21 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 REQUIRE(OXAligned(home.glow.frame,home.play.bounds));
                 REQUIRE(OXAligned(home.shade.frame,home.hero.bounds));
                 [home.version sendActionsForControlEvents:UIControlEventTouchUpInside];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 OXCatalog *library=(id)nav.topViewController;
+                REQUIRE([library isKindOfClass:OXCatalog.class]);
                 [library.view layoutIfNeeded];
                 REQUIRE(library.tableView.backgroundView==nil);
                 [self capture:@"Library.png"];
                 [nav popToRootViewControllerAnimated:NO];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 [home.controls sendActionsForControlEvents:UIControlEventTouchUpInside];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 OXStudio *studio=(id)nav.topViewController;
                 REQUIRE([studio isKindOfClass:OXStudio.class]);
                 [studio.view layoutIfNeeded];
                 [self capture:@"Studio.png"];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 [studio focusCanvas]; [studio.view layoutIfNeeded]; [self capture:@"Canvas.png"];
                 [studio focusCanvas];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
@@ -218,6 +223,10 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                     REQUIRE(![report.text containsString:@"Secret"] && ![report.text containsString:@"PrivateName"]);
                     [self capture:@"Diagnostics.png"];
                     [@"ok" writeToFile:[output() stringByAppendingPathComponent:@"done"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+                });
+                });
+                });
+                });
                 });
                 });
                 });
