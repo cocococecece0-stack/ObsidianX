@@ -217,8 +217,10 @@ def customize(edit):
     AFHTTPSessionManager *manager = [[AFHTTPSessionManager alloc] initWithSessionConfiguration:config];
     self.oxManifest =''')
     change(nav, '        [remoteVersionList addObjectsFromArray:', '''        if (task != self.oxManifest) return;
+        dispatch_async(dispatch_get_main_queue(), ^{ [NSNotificationCenter.defaultCenter postNotificationName:@"OXManifestChanged" object:nil]; });
         [remoteVersionList addObjectsFromArray:''')
     change(nav, '        NSDebugLog(@"[VersionList] Warning: Unable to fetch version list:', '''        if (operation != self.oxManifest) return;
+        [NSNotificationCenter.defaultCenter postNotificationName:@"OXManifestChanged" object:nil];
         NSDebugLog(@"[VersionList] Warning: Unable to fetch version list:''')
     change(nav, '    NSDictionary *object = [remoteVersionList filteredArrayUsingPredicate:', '''    if ([NSUserDefaults.standardUserDefaults boolForKey:@"ox.cacheOnly"] && [versionId hasPrefix:@"latest-"]) {
         versionId = getPrefObject([versionId isEqual:@"latest-release"] ? @"internal.latest_version.release" : @"internal.latest_version.snapshot");

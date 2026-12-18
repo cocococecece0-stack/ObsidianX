@@ -5,6 +5,7 @@
 #import "OXStudio.h"
 #import "LauncherPreferences.h"
 #import "LauncherPreferencesViewController.h"
+
 #import "LauncherNavigationController.h"
 #import "authenticator/BaseAuthenticator.h"
 
@@ -29,18 +30,19 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.pages = @[
-        @[@"Игра",@"cube.fill",@[
+        @[@"Сессия",@"play.circle.fill",@[
             @[@"profile",@"Локальный игрок"],@[@"ox.cacheOnly",@"Только из кэша"],@[@"ox.wifi",@"Загружать по Wi-Fi"],
             @[@"diagnostics",@"Поделиться диагностикой"],
             @[@"ox.guardSwipe",@"Защита от свайпа снизу"],@[@"ox.hud",@"Плашка FPS и нагрева"],@[@"ox.fullHUD",@"Расширенная плашка"],@[@"ox.opacity",@"Фон плашки",@[@35,@55,@75,@95]],
-            @[@"ox.jank",@"Пиковая задержка кадра"],@[@"ox.cpu",@"Загрузка CPU на плашке"],@[@"ox.trace",@"Записывать замеры в CSV"],@[@"resetHUD",@"Сбросить положение плашки"],@[@"advanced",@"Дополнительно"]]],
-        @[@"Нагрузка",@"speedometer",@[
-            @[@"workers",@"Параллелизм Java"],@[@"ox.background",@"Потоки чанков · 0 авто",@[@0,@1,@2,@3]],@[@"!ox.legacyWait",@"Ожидание событий GLFW"],@[@"!ox.noStats",@"Сканировать потоки CPU"],@[@"video.resolution",@"Разрешение, %",@[@50,@65,@75,@85,@100,@125,@150]],
+            @[@"ox.jank",@"Пиковая задержка кадра"],@[@"ox.cpu",@"Загрузка CPU на плашке"],@[@"ox.trace",@"Записывать замеры в CSV"],@[@"resetHUD",@"Сбросить положение плашки"],@[@"general.debug_logging",@"Подробный журнал"]]],
+        @[@"Система",@"cpu",@[
+            @[@"cool",@"Снизить фоновую нагрузку"],@[@"!ox.unpaced",@"Синхронизация с экраном"],
+            @[@"java.auto_ram",@"Автоподбор памяти"],@[@"java.allocated_memory",@"Память Java, МиБ",@[@512,@640,@768,@896,@1024,@1280,@1536,@2048]],@[@"workers",@"Параллелизм Java"],@[@"ox.background",@"Потоки чанков · 0 авто",@[@0,@1,@2,@3]],@[@"!ox.legacyWait",@"Ожидание событий GLFW"],@[@"!ox.noStats",@"Сканировать потоки CPU"],@[@"video.resolution",@"Разрешение, %",@[@50,@65,@75,@85,@100,@125,@150]],
             @[@"ox.light",@"Лёгкая графика (по выбору)"],
             @[@"ox.chunks",@"Дальность в чанках",@[@2,@3,@4,@5,@6,@8]],@[@"ox.blend",@"Смешивание биомов",@[@0,@1,@2,@3,@5]],@[@"ox.entities",@"Дальность существ, %",@[@50,@75,@100]],@[@"ox.ao",@"Мягкое освещение"],@[@"renderer",@"Рендерер"],
             @[@"video.silence_other_audio",@"Останавливать музыку"],@[@"video.performance_hud",@"Диагностика Metal"]]],
         @[@"Управление",@"gamecontroller.fill",@[
-            @[@"studio",@"Схема кнопок"],@[@"edit",@"Классический редактор"],@[@"touch",@"Профиль управления"],
+            @[@"studio",@"Схема кнопок"],@[@"touch",@"Профиль управления"],
             @[@"control.button_scale",@"Размер кнопок",@[@65,@80,@90,@100,@110,@125,@150,@175,@200]],
             @[@"control.mouse_speed",@"Скорость курсора",@[@50,@75,@90,@100,@125,@150,@200]],
             @[@"control.press_duration",@"Удержание, мс",@[@180,@240,@320,@400,@500,@650]],
@@ -49,18 +51,18 @@
             @[@"control.slideable_hotbar",@"Выбор предмета свайпом"],@[@"control.gyroscope_enable",@"Гироскоп"],
             @[@"control.gyroscope_sensitivity",@"Гироскоп, %",@[@25,@50,@75,@100,@125,@150,@200]],
             @[@"control.gyroscope_invert_x_axis",@"Инверсия оси X"],@[@"control.hardware_hide",@"Прятать кнопки с геймпадом"]]],
-        @[@"Стиль",@"paintpalette.fill",@[
+        @[@"Обложки",@"photo.stack",@[
             @[@"accent",@"Акцент"],@[@"ox.black",@"Чёрный фон OLED"],@[@"ox.mountains",@"Горы"],
-            @[@"ox.compact",@"Компактный запуск"],@[@"ox.island",@"Острова"],@[@"ox.eclipse",@"Затмение"],@[@"!ox.hideStats",@"Память и нагрев на главной"]]],
+            @[@"ox.compact",@"Компактный запуск"],@[@"ox.island",@"Острова"],@[@"ox.eclipse",@"Затмение"],@[@"ox.sunset",@"Закат"],@[@"!ox.hideStats",@"Память и нагрев на главной"]]],
         @[@"О проекте",@"info.circle.fill",@[
             @[@"author",@"vadimkapipirka"],@[@"repo",@"Код и предложения"],
-            @[@"info",@"ObsidianX  1.1413 pre"],@[@"license",@"Игровая основа и лицензия"]]]
+            @[@"info",@"ObsidianX  1.1500 pre"],@[@"license",@"Игровая основа и лицензия"]]]
     ];
     UIImageView *art = [[UIImageView alloc] initWithImage:OXLoadArt(OXCover(),768)];
     art.frame = self.view.bounds;
     art.contentMode = UIViewContentModeScaleAspectFill;
     art.autoresizingMask = UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    art.alpha = .45;
+    art.alpha = .16;
     [self.view addSubview:art];
     self.rail = [UIStackView new];
     self.rail.axis = UILayoutConstraintAxisVertical;
@@ -147,7 +149,7 @@
     if ([key isEqual:@"!ox.legacyWait"]) return @"Даёт процессору отдыхать между событиями. Сравните плавность после перезапуска игры.";
     if ([key isEqual:@"ox.background"]) return @"Авто на 4 ГБ — один рабочий поток чанков. Не меняет режим «Стандарт JVM».";
     if ([key isEqual:@"ox.jank"]) return @"Самый длинный интервал между кадрами за последнюю секунду.";
-    if ([key isEqual:@"ox.eclipse"]) return @"Отключите все три обложки для возврата к закату.";
+    if ([key isEqual:@"ox.eclipse"]) return @"Отключите все обложки для возврата к кристаллу.";
     if ([key isEqual:@"control.button_scale"]) return @"Общий множитель поверх размеров в редакторе.";
     if ([@[@"ox.blend",@"ox.ao",@"ox.entities",@"ox.chunks"] containsObject:key]) return @"Применяется при следующем запуске с лёгкой графикой.";
     if ([key isEqual:@"ox.cpu"]) return @"100 % соответствует одному ядру.";
@@ -164,7 +166,10 @@
     if ([key isEqual:@"ox.cacheOnly"]) return @"Без загрузки файлов игры. Сначала установите выбранную версию.";
     if ([key isEqual:@"ox.guardSwipe"]) return @"Выключено — iOS скрывает полоску при бездействии. Включено — приоритет игре у нижнего и правого края, полоска может остаться.";
     if ([key isEqual:@"ox.hud"]) return @"Зелёный — норма, жёлтый — тепло, оранжевый — горячо, красный — предупреждение. Плашку можно двигать.";
-    if ([key isEqual:@"advanced"]) return @"Системные параметры движка";
+    if ([key isEqual:@"cool"]) return @"Включает автонастройки JVM и ожидание событий. Отключает диагностику Metal, запись CSV, отладку и сканирование потоков.";
+    if ([key isEqual:@"!ox.unpaced"]) return @"Если игра отдаёт кадры быстрее экрана, пропускает лишнюю работу между кадрами.";
+    if ([key isEqual:@"java.allocated_memory"]) return @"Ручной лимит применяется только при выключенном автоподборе.";
+    if ([key isEqual:@"java.auto_ram"]) return @"Оставляет запас для графики и системы при запуске Java.";
     return nil;
 }
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)ip {
@@ -209,6 +214,19 @@
         cell.accessoryView = s;
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
     } else if (![key isEqual:@"info"]) cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    if (@available(iOS 14.0,*)) {
+        UIListContentConfiguration *c=[UIListContentConfiguration subtitleCellConfiguration];
+        c.text=row[1]; c.secondaryText=[self detail:key];
+        c.textProperties.font=[UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+        c.textProperties.color=UIColor.whiteColor;
+        c.secondaryTextProperties.color=OXRGB(0xc6bcd6);
+        c.secondaryTextProperties.font=[UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
+        c.textProperties.numberOfLines=0; c.secondaryTextProperties.numberOfLines=0;
+        c.image=cell.imageView.image; c.imageProperties.tintColor=cell.imageView.tintColor;
+        c.directionalLayoutMargins=NSDirectionalEdgeInsetsMake(17,18,17,14);
+        c.textToSecondaryTextVerticalPadding=5;
+        cell.contentConfiguration=c;
+    }
     return cell;
 }
 - (void)toggle:(UISwitch *)toggle {
@@ -218,7 +236,7 @@
     if ([key hasPrefix:@"ox."]) OXSet(key,on); else setPrefBool(key,on);
     if ([key isEqual:@"ox.cacheOnly"] || [key isEqual:@"ox.wifi"])
         [[NSNotificationCenter defaultCenter] postNotificationName:@"OXNetworkChanged" object:nil];
-    NSArray *covers=@[@"ox.island",@"ox.mountains",@"ox.eclipse"];
+    NSArray *covers=@[@"ox.island",@"ox.mountains",@"ox.eclipse",@"ox.sunset"];
     if (on && [covers containsObject:key]) for (NSString *c in covers) if (![c isEqual:key]) OXSet(c,0);
 
     if ([key isEqual:@"ox.black"] || [covers containsObject:key]) [self apply];
@@ -228,14 +246,21 @@
     NSArray *row = self.pages[self.page][2][ip.row];
     NSString *key = row[0];
     if ([key containsString:@"."] && row.count==2) return;
+    if ([key isEqual:@"cool"]) {
+        OXSet(@"ox.workers",0); OXSet(@"ox.background",0); OXSet(@"ox.noStats",1);
+        OXSet(@"ox.legacyWait",0); OXSet(@"ox.unpaced",0); OXSet(@"ox.trace",0);
+        setPrefBool(@"general.debug_logging",NO); setPrefBool(@"video.performance_hud",NO);
+        setPrefBool(@"java.auto_ram",YES); [table reloadData];
+        self.title=@"Профиль применён"; return;
+    }
     if ([key isEqual:@"diagnostics"]) { OXShareDiagnostics(self,table); return; }
     if ([key isEqual:@"profile"]) { OXChoose(self); return; }
-    if ([key isEqual:@"advanced"]) { OXPush(self,[LauncherPreferencesViewController new]); return; }
+
     if ([key isEqual:@"studio"]) { OXPush(self,[OXStudio new]); return; }
-    if ([key isEqual:@"edit"]) { [(LauncherNavigationController *)self.navigationController enterCustomControls]; return; }
+
     if ([key isEqual:@"resetHUD"]) {
         for (NSString *k in @[@"ox.hudX",@"ox.hudY"]) [NSUserDefaults.standardUserDefaults removeObjectForKey:k];
-        [table cellForRowAtIndexPath:ip].detailTextLabel.text = @"Положение сброшено"; return;
+        self.title=@"Положение сброшено"; return;
     }
     NSDictionary *links = @{@"author":@"https://t.me/vadimkapipirka",@"repo":@"https://github.com/cocococecece0-stack/ObsidianX",@"license":@"https://github.com/cocococecece0-stack/ObsidianX/blob/main/THIRD_PARTY.md"};
     if (links[key]) { [UIApplication.sharedApplication openURL:[NSURL URLWithString:links[key]] options:@{} completionHandler:nil]; return; }

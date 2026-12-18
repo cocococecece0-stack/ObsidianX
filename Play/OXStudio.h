@@ -2,4 +2,5 @@
 #import <UIKit/UIKit.h>
 @interface OXStudio : UIViewController
 - (void)saveLayout;
+- (void)focusCanvas;
 @end

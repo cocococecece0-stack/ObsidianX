@@ -217,7 +217,8 @@ static CAGradientLayer *OXBackground(UIView *host) {
     NSMutableAttributedString *wordmark=[[NSMutableAttributedString alloc] initWithString:@"ObsidianX" attributes:@{NSKernAttributeName:@(-2.4)}];
     [wordmark addAttribute:NSForegroundColorAttributeName value:OXRGB(0xff385d) range:NSMakeRange(8,1)];
     self.brand.attributedText=wordmark;
-    self.build = [self label:@"1.1413    /    PRE" size:11 color:0xffb1c7];
+    self.build = [self label:@"1.1500    /    PRE" size:11 color:0xffb1c7];
+    self.build.textAlignment=NSTextAlignmentRight;
     self.build.font = [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightBold];
     self.caption = [self label:@"" size:12 color:0xd9baff];
     self.subtitle = [self label:@"" size:12 color:0xe5d7ef];
@@ -226,7 +227,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
     self.stats = [[UIStackView alloc] initWithArrangedSubviews:@[self.thermal,self.memory]];
     self.stats.distribution = UIStackViewDistributionFillEqually;
     self.stats.layer.cornerRadius = 15;
-    self.stats.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:.57];
+    self.stats.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:.72];
     self.thermal.textAlignment = self.memory.textAlignment = NSTextAlignmentCenter;
     for (UIView *v in @[self.mark,self.brand,self.build,self.caption,self.subtitle,self.stats]) [self.view addSubview:v];
     self.player = [self row:@"" icon:@"person.crop.circle.fill" action:@selector(choose)];
@@ -243,10 +244,10 @@ static CAGradientLayer *OXBackground(UIView *host) {
     self.support = [self row:@"Отчёт" icon:@"waveform.path.ecg" action:@selector(report)];
     for (UIButton *btn in @[self.controls,self.mods,self.support,self.optionsButton]) {
         btn.accessibilityLabel = btn.currentTitle;
-        btn.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
+        btn.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightBold];
         btn.contentEdgeInsets=UIEdgeInsetsMake(0,8,0,10);
         btn.layer.cornerRadius=16;
-        [btn setPreferredSymbolConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold] forImageInState:UIControlStateNormal];
+        [btn setPreferredSymbolConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:15 weight:UIImageSymbolWeightSemibold] forImageInState:UIControlStateNormal];
     }
     self.player.accessibilityIdentifier = @"ox.player";
     self.version.accessibilityIdentifier = @"ox.version";
@@ -282,7 +283,7 @@ static CAGradientLayer *OXBackground(UIView *host) {
     OXPaint(self.version,OXPanelFace);
     self.version.tintColor = OXAccent();
     for (UIButton *button in @[self.player,self.controls,self.mods,self.support,self.optionsButton]) {
-        OXPaint(button,OXPanelFace);
+        OXPaint(button,button==self.player?OXPanelFace:OXNav);
         button.tintColor = OXAccent();
     }
     [self.view setNeedsLayout];

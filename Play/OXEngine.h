@@ -32,26 +32,35 @@ enum { OXMark,OXControlsNav,OXModsNav,OXReportNav,OXPrefsNav,OXBuild,OXPlayer,
 typedef struct { OXRect nodes[OXNodeCount]; } OXScene;
 static inline OXScene OXCompose(double w,double h,bool compact) {
     OXScene s={0};
-    const double x=fmin(48,w*.044), right=w-x;
-    const double dock=fmin(58,fmax(44,h*.147));
-    const double dockY=h-dock-8;
-    const double span=fmin(w-2*x,900), stride=(span+8)/4;
-    const double height=fmin(62,fmax(44,h*.155));
-    const double actionY=dockY-height-fmin(34,h*.052);
-    const double titleY=(actionY-99+49)*.5;
-    const double width=fmin(460,w*(compact?.445:.55));
-    const double playWidth=width*.405;
-    s.nodes[OXMark]=(OXRect){x,7,38,38};
-    for(int i=0;i<4;i++) s.nodes[OXControlsNav+i]=(OXRect){(w-span)/2+i*stride,dockY,stride-8,dock};
-    const double buildWidth=fmin(126,w*.18);
-    s.nodes[OXBuild]=(OXRect){x+48,12,buildWidth,28};
-    s.nodes[OXPlayer]=(OXRect){right-162,5,162,44};
-    s.nodes[OXCaption]=(OXRect){x,titleY,width,17};
-    s.nodes[OXBrand]=(OXRect){x-2,titleY+15,width+10,62};
-    s.nodes[OXDetails]=(OXRect){x,titleY+80,width,19};
-    s.nodes[OXVersion]=(OXRect){x,actionY,width-playWidth-8,height};
-    s.nodes[OXPlay]=(OXRect){x+width-playWidth,actionY,playWidth,height};
-    const double statsWidth=fmin(182,right-172-(x+48+buildWidth+8));
-    s.nodes[OXStats]=(OXRect){right-172-statsWidth,10,statsWidth,34};
+    double x=fmin(50,w*.052), right=w-x;
+    double player=fmin(155,w*.21), navWidth=fmin(475,w-2*x-60-player);
+    double navHeight=fmin(52,fmax(44,h*.13));
+    double width=fmin(395,w*(compact?.39:.475));
+    double playHeight=fmin(60,h*.15);
+    double actionY=h-playHeight-fmin(36,h*.075);
+    double titleY=navHeight+9+fmax(0,(actionY-navHeight-9-150)*.5);
+    s.nodes[OXMark]=(OXRect){x,10,36,36};
+    for(int i=0;i<4;i++) s.nodes[OXControlsNav+i]=(OXRect){x+46+i*navWidth/4,6,navWidth/4,navHeight};
+    s.nodes[OXPlayer]=(OXRect){right-player,7,player,44};
+    s.nodes[OXCaption]=(OXRect){x,titleY,width,16};
+    s.nodes[OXBrand]=(OXRect){x-3,titleY+14,width+16,61};
+    s.nodes[OXDetails]=(OXRect){x,titleY+77,width,18};
+    s.nodes[OXVersion]=(OXRect){x,actionY-49,width,44};
+    s.nodes[OXPlay]=(OXRect){x,actionY,width,playHeight};
+    s.nodes[OXBuild]=(OXRect){right-172,actionY-6,172,22};
+    s.nodes[OXStats]=(OXRect){right-178,actionY+17,178,30};
     return s;
+}
+
+// Suppress sustained overproduction only. No catch-up debt after a slow frame.
+typedef struct { double previous; unsigned fast; } OXPacer;
+static inline double OXExcessDelay(OXPacer *p,double now,int hz) {
+    double elapsed=now-p->previous;
+    p->previous=now;
+    if (hz<60 || elapsed<=0 || elapsed>=1.05/hz) { p->fast=0; return 0; }
+    double interval=1.0/hz;
+    if (p->fast<4) {
+        if (elapsed<.9*interval) p->fast++; else p->fast=0;
+    }
+    return p->fast>=4 && interval-elapsed>.0004 ? interval-elapsed:0;
 }

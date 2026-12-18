@@ -70,18 +70,31 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 @implementation OXCatalog
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @"Версии";
+    self.title = @"Библиотека";
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(manifest:) name:@"OXManifestChanged" object:nil];
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Инстансы" style:UIBarButtonItemStylePlain target:self action:@selector(profiles)];
     self.filter = [[UISegmentedControl alloc] initWithItems:@[@"Релизы",@"Снимки",@"Архив",@"На устройстве"]];
     self.filter.selectedSegmentIndex = OXInt(@"ox.cacheOnly",0) ? 3 : 0;
     [self.filter addTarget:self action:@selector(refresh) forControlEvents:UIControlEventValueChanged];
     self.query = [UISearchBar new]; self.query.delegate = self;
     self.query.searchBarStyle = UISearchBarStyleMinimal;
-    self.query.placeholder = @"Версия Minecraft";
+    self.query.placeholder = @"Найти версию";
+    self.filter.selectedSegmentTintColor=OXRGB(0x743353);
+    self.filter.backgroundColor=OXPanel();
+    self.tableView.separatorStyle=UITableViewCellSeparatorStyleNone;
+    self.tableView.rowHeight=58;
     UIStackView *head = [[UIStackView alloc] initWithArrangedSubviews:@[self.query,self.filter]];
     head.axis = UILayoutConstraintAxisVertical;
     head.frame = CGRectMake(0,0,320,88);
-    self.tableView.tableHeaderView = head;
+    UIView *header=[[UIView alloc] initWithFrame:CGRectMake(0,0,320,102)];
+    [header addSubview:head]; head.translatesAutoresizingMaskIntoConstraints=NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [head.leadingAnchor constraintEqualToAnchor:header.safeAreaLayoutGuide.leadingAnchor constant:14],
+        [head.trailingAnchor constraintEqualToAnchor:header.safeAreaLayoutGuide.trailingAnchor constant:-14],
+        [head.topAnchor constraintEqualToAnchor:header.topAnchor],
+        [head.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-12]
+    ]];
+    self.tableView.tableHeaderView = header;
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
 }
 - (void)viewWillAppear:(BOOL)animated {
@@ -93,6 +106,14 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     [super viewWillDisappear:animated]; [self.task cancel]; self.task = nil;
 }
 - (void)profiles { OXPush(self,[OXInstances new]); }
+- (void)manifest:(NSNotification *)n { if (self.isViewLoaded) [self refresh]; }
+- (void)retry {
+    OXSet(@"ox.cacheOnly",0);
+    self.query.text=@"";
+    self.filter.selectedSegmentIndex=0;
+    [NSNotificationCenter.defaultCenter postNotificationName:@"OXNetworkChanged" object:nil];
+    [self refresh];
+}
 - (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)text { [self refresh]; }
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar { [searchBar resignFirstResponder]; }
 - (void)refresh {
@@ -119,17 +140,40 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     }
     self.entries = list;
     self.navigationItem.prompt = nil;
-    UILabel *empty = [UILabel new]; empty.textColor = UIColor.secondaryLabelColor;
-    empty.textAlignment = NSTextAlignmentCenter; empty.numberOfLines = 0;
-    empty.text = @"Нет версий. Проверьте сеть, фильтр и режим кэша.";
-    self.tableView.backgroundView = list.count ? nil : empty;
+    self.tableView.backgroundView=nil;
+    self.tableView.tableFooterView=nil;
+    if (!list.count) {
+        BOOL offline=OXInt(@"ox.cacheOnly",0);
+        UIView *empty=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.tableView.bounds.size.width,110)];
+        UILabel *message=[[UILabel alloc] initWithFrame:CGRectMake(35,2,MAX(1,empty.bounds.size.width-70),48)];
+        message.autoresizingMask=UIViewAutoresizingFlexibleWidth; message.numberOfLines=0;
+        message.textAlignment=NSTextAlignmentCenter;
+        message.font=[UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
+        message.textColor=UIColor.secondaryLabelColor;
+        message.text=self.query.text.length ? @"Ничего не найдено. Измените запрос." :
+            offline ? @"Включён режим «Только из кэша». Онлайн-каталог отключён." :
+            tab==3?@"На устройстве пока нет загруженных версий.":@"Список пока пуст. Проверьте подключение и фильтры.";
+        [empty addSubview:message];
+        UIButton *retry=[UIButton buttonWithType:UIButtonTypeSystem];
+        retry.frame=CGRectMake((empty.bounds.size.width-268)/2,54,268,44);
+        retry.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin|UIViewAutoresizingFlexibleRightMargin;
+        [retry setTitle:offline?@"Включить сеть и загрузить":@"Обновить каталог" forState:0];
+        [retry setTitleColor:UIColor.whiteColor forState:0];
+        [retry addTarget:self action:@selector(retry) forControlEvents:UIControlEventTouchUpInside];
+        OXPaint(retry,OXPrimary); [empty addSubview:retry]; self.tableView.tableFooterView=empty;
+    }
     [self.tableView reloadData];
 }
 - (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return self.entries.count; }
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)ip {
     UITableViewCell *c = [table dequeueReusableCellWithIdentifier:@"release"] ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"release"];
     NSDictionary *v = self.entries[ip.row];
-    c.backgroundColor = OXPanel(); c.textLabel.text = v[@"id"];
+    c.backgroundColor = UIColor.clearColor;
+    if (![c.backgroundView isKindOfClass:OXPlate.class]) {
+        OXPlate *plate=[OXPlate new]; plate.style=OXList; c.backgroundView=plate;
+    }
+    c.imageView.image=[UIImage systemImageNamed:@"shippingbox"];
+    c.tintColor=OXAccent(); c.textLabel.text = v[@"id"];
     c.detailTextLabel.text = [v[@"type"] isEqual:@"local"] ? @"Есть метаданные" : [v[@"type"] isEqual:@"release"] ? [NSString stringWithFormat:@"Java %ld+",(long)OXJavaForVersion(v[@"id"])] : @"Экспериментально";
     c.detailTextLabel.textColor = OXAccent();
     c.accessoryType = [v[@"id"] isEqual:PLProfiles.current.selectedProfile[@"lastVersionId"]] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryDisclosureIndicator;
@@ -160,7 +204,8 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     self.title = @"Загрузка Fabric…";
     NSURL *index = [NSURL URLWithString:[@"https://meta.fabricmc.net/v2/versions/loader/" stringByAppendingString:version]];
     self.task = OXGet(index,nil,^(NSArray *list, NSString *error){
-        self.title = @"Версии";
+        self.title = @"Библиотека";
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(manifest:) name:@"OXManifestChanged" object:nil];
         if (!self.view.window) return;
         NSString *loader = nil;
         if ([list isKindOfClass:NSArray.class]) for (NSDictionary *v in list) {
@@ -404,15 +449,44 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     [self.navigationController popToRootViewControllerAnimated:YES];
 }
 - (void)addInstance {
-    NSString *message=[NSString stringWithFormat:@"Версия %@. Миры, моды и настройки начнутся с чистой папки.",PLProfiles.current.selectedProfile[@"lastVersionId"]];
-    UIAlertController *dialog=[UIAlertController alertControllerWithTitle:@"Новый инстанс" message:message preferredStyle:UIAlertControllerStyleAlert];
-    [dialog addTextFieldWithConfigurationHandler:^(UITextField *f){ f.placeholder=@"Название"; }];
-    [dialog addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
-    __weak UIAlertController *weak=dialog;
-    [dialog addAction:[UIAlertAction actionWithTitle:@"Создать" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
-        [self finishSelection:[self createNamed:weak.textFields.firstObject.text]];
-    }]];
-    [self presentViewController:dialog animated:YES completion:nil];
+    UIView *form=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.tableView.bounds.size.width,64)];
+    UITextField *field=[UITextField new]; field.tag=720;
+    field.placeholder=@"Имя инстанса"; field.textColor=UIColor.whiteColor;
+    field.backgroundColor=OXPanel(); field.layer.cornerRadius=14;
+    field.leftView=[[UIView alloc] initWithFrame:CGRectMake(0,0,16,1)];
+    field.leftViewMode=UITextFieldViewModeAlways;
+    field.returnKeyType=UIReturnKeyDone;
+    [field addTarget:self action:@selector(commitName) forControlEvents:UIControlEventEditingDidEndOnExit];
+    UIButton *add=[UIButton buttonWithType:UIButtonTypeSystem];
+    [add setTitle:@"Создать" forState:0]; [add setTitleColor:UIColor.whiteColor forState:0];
+    [add addTarget:self action:@selector(commitName) forControlEvents:UIControlEventTouchUpInside];
+    UIButton *cancel=[UIButton buttonWithType:UIButtonTypeSystem];
+    [cancel setImage:[UIImage systemImageNamed:@"xmark"] forState:0];
+    cancel.accessibilityLabel=@"Отмена";
+    [cancel addTarget:self action:@selector(cancelName) forControlEvents:UIControlEventTouchUpInside];
+    UIStackView *line=[[UIStackView alloc] initWithArrangedSubviews:@[field,add,cancel]];
+    line.spacing=10; [form addSubview:line]; line.translatesAutoresizingMaskIntoConstraints=NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [line.leadingAnchor constraintEqualToAnchor:form.safeAreaLayoutGuide.leadingAnchor constant:12],
+        [line.trailingAnchor constraintEqualToAnchor:form.safeAreaLayoutGuide.trailingAnchor constant:-12],
+        [line.topAnchor constraintEqualToAnchor:form.topAnchor constant:6],
+        [line.heightAnchor constraintEqualToConstant:46],
+        [add.widthAnchor constraintEqualToConstant:118],[cancel.widthAnchor constraintEqualToConstant:44]
+    ]];
+    OXPaint(add,OXPrimary);
+    self.tableView.tableHeaderView=form;
+    self.title=[@"Новый  /  " stringByAppendingString:PLProfiles.current.selectedProfile[@"lastVersionId"] ?: @""];
+    [self.tableView setContentOffset:CGPointMake(0,-self.tableView.adjustedContentInset.top) animated:NO];
+    [field becomeFirstResponder];
+}
+- (void)cancelName {
+    [self.view endEditing:YES]; self.tableView.tableHeaderView=nil; self.title=@"Мои инстансы";
+}
+- (void)commitName {
+    UITextField *field=(id)[self.tableView.tableHeaderView viewWithTag:720];
+    if (!field) return;
+    [field resignFirstResponder];
+    [self finishSelection:[self createNamed:field.text]];
 }
 - (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section { return self.names.count; }
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)ip {
@@ -425,7 +499,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     }
     NSString *name=self.names[ip.row];
     NSDictionary *item=PLProfiles.current.profiles[name];
-    cell.textLabel.text=name; cell.tintColor=OXAccent();
+    cell.textLabel.text=[name isEqual:@"(Default)"]?@"Основной":name; cell.tintColor=OXAccent();
     cell.detailTextLabel.text=item[@"lastVersionId"];
     cell.detailTextLabel.textColor=UIColor.secondaryLabelColor;
     cell.accessoryType=[name isEqual:PLProfiles.current.selectedProfileName]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;

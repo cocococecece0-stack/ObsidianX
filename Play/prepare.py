@@ -24,7 +24,7 @@ def edit(file, before, after):
 info = Path("Natives/Info.plist")
 plist = plistlib.loads(info.read_bytes())
 plist.update(CFBundleDisplayName="ObsidianX", CFBundleIdentifier="dev.obsidianx.play",
-             CFBundleShortVersionString="1.1413", CFBundleVersion="1413", CFBundleName="ObsidianX", CFBundleExecutable="ObsidianX", UIRequiresFullScreen=True)
+             CFBundleShortVersionString="1.1500", CFBundleVersion="1500", CFBundleName="ObsidianX", CFBundleExecutable="ObsidianX", UIRequiresFullScreen=True)
 plist["CFBundleURLTypes"][0].update(CFBundleURLName="dev.obsidianx.play", CFBundleURLSchemes=["obsidianxplay"])
 for key in ["UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations~ipad"]:
     plist[key] = ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]
@@ -78,4 +78,5 @@ for rel in ["Natives/CMakeLists.txt", "Makefile", "Natives/main.m", "Natives/Jav
 cover = root / "Play" / "Eclipse.png"
 Path("Natives/resources/OXEclipse.png").write_bytes(cover.read_bytes())
 
+Path("Natives/resources/OXShard.png").write_bytes((root/"Play"/"Shard.png").read_bytes())
 Path("Natives/resources/OXSunset.png").write_bytes((root/"Play"/"Sunset.png").read_bytes())

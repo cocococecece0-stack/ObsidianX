@@ -6,6 +6,14 @@
 int main(int argc, char **argv) {
     @autoreleasepool {
         CHECK(argc == 2);
+        OXPacer pacer={0};
+        for(int i=1;i<=40;i++) CHECK(OXExcessDelay(&pacer,i/60.,60)==0);
+        for(int i=1;i<=4;i++) {
+            double delay=OXExcessDelay(&pacer,40/60.+i/120.,60);
+            CHECK(i==4 ? delay>.008 : delay==0);
+        }
+        CHECK(OXExcessDelay(&pacer,2,60)==0 && !pacer.fast);
+        for(int i=1;i<=40;i++) CHECK(OXExcessDelay(&pacer,2+i/120.,120)==0);
         CHECK(OXPlan(3000,6,0).cpus==2 && OXPlan(5800,6,0).cpus==4);
         CHECK(OXPlan(8192,6,2).cpus==2 && OXPlan(8192,6,2).chunkWorkers==1);
         OXResources small=OXPlan(3769,6,0);
@@ -14,9 +22,9 @@ int main(int argc, char **argv) {
         for (int w=568;w<=1366;w+=25) for (int compact=0;compact<=1;compact++) {
             int h=w/2;
             OXScene scene=OXCompose(w,h,compact);
-            CHECK(scene.nodes[OXPlay].y+scene.nodes[OXPlay].h<scene.nodes[OXControlsNav].y);
-            CHECK(scene.nodes[OXVersion].x+scene.nodes[OXVersion].w<scene.nodes[OXPlay].x);
-            CHECK(scene.nodes[OXStats].x>scene.nodes[OXBuild].x+scene.nodes[OXBuild].w);
+            CHECK(scene.nodes[OXControlsNav].y+scene.nodes[OXControlsNav].h<scene.nodes[OXCaption].y);
+            CHECK(scene.nodes[OXVersion].y+scene.nodes[OXVersion].h<scene.nodes[OXPlay].y);
+            CHECK(scene.nodes[OXStats].x>scene.nodes[OXPlay].x+scene.nodes[OXPlay].w);
             for (int i=0;i<OXNodeCount;i++) {
                 OXRect r=scene.nodes[i];
                 CHECK(r.x>=0 && r.y>=0 && r.x+r.w<=w && r.y+r.h<=h);

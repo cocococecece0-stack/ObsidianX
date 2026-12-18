@@ -3,6 +3,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <stdatomic.h>
 #import <sys/resource.h>
+#import <mach/mach_time.h>
 #import "OXDiagnostic.h"
 extern double OXReadWaitMS(unsigned *calls);
 
@@ -13,7 +14,18 @@ static double OXCPU(void) {
     getrusage(RUSAGE_SELF,&u);
     return u.ru_utime.tv_sec + u.ru_stime.tv_sec + (u.ru_utime.tv_usec+u.ru_stime.tv_usec)*1e-6;
 }
+static atomic_int oxHz;
 void OXDidSwap(void) {
+    static _Thread_local OXPacer pacer;
+    int hz=atomic_load_explicit(&oxHz,memory_order_relaxed);
+    if (hz && OXExcessDelay(&pacer,CACurrentMediaTime(),hz)>0) {
+        static _Thread_local mach_timebase_info_data_t base;
+        if (!base.denom) mach_timebase_info(&base);
+        double target=pacer.previous+1.0/hz;
+        double delay=target-CACurrentMediaTime();
+        if (delay>0) mach_wait_until(mach_absolute_time()+(uint64_t)(delay*1e9*base.denom/base.numer));
+        pacer.previous=CACurrentMediaTime();
+    }
     static _Thread_local double last;
     double now=CACurrentMediaTime();
     if (last && !atomic_exchange(&resetWindow,false)) {
@@ -120,6 +132,7 @@ void OXDidSwap(void) {
     [self.timer invalidate];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [self.trace closeFile]; self.trace = nil;
+    atomic_store(&oxHz, self.window && !OXInt(@"ox.unpaced",0) ? (int)self.window.screen.maximumFramesPerSecond : 0);
     if (!self.window) return;
     self.lastSample = 0; self.began = CACurrentMediaTime();
     if (OXInt(@"ox.trace",0)) {

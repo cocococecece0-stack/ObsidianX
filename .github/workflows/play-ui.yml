@@ -45,6 +45,10 @@ jobs:
           while read -r phone; do
             xcrun simctl bootstatus "$phone" -b
             xcrun simctl install "$phone" Test.app
+            mkdir -p "screens/$phone"
+            xcrun simctl io "$phone" recordVideo --codec=h264 "screens/$phone/Walkthrough.mp4" &
+            recorder=$!
+            sleep 2
             xcrun simctl launch "$phone" dev.obsidianx.smoke
             dir="$(xcrun simctl get_app_container "$phone" dev.obsidianx.smoke data)/Documents"
             for _ in {1..75}; do
@@ -52,6 +56,9 @@ jobs:
               sleep 1
             done
             mkdir -p "screens/$phone"
+            kill -INT "$recorder" || true
+            wait "$recorder" || true
+            test -s "screens/$phone/Walkthrough.mp4"
             find "$dir" -maxdepth 1 -name '*.png' -exec cp {} "screens/$phone/" \;
             if ! test -f "$dir/done"; then
               xcrun simctl io "$phone" screenshot "screens/$phone/failure.png"

@@ -61,7 +61,10 @@ static NSDictionary *OXControls(NSArray *pads) {
 @property(nonatomic,strong) UISlider *scale,*opacity;
 @property(nonatomic,strong) UIButton *action;
 @property(nonatomic) NSInteger selected;
-@property(nonatomic) CGFloat factor;
+@property(nonatomic) CGFloat factor, pinchStart;
+@property(nonatomic) BOOL snap;
+@property(nonatomic,strong) CAShapeLayer *grid;
+@property(nonatomic,strong) UILabel *overlap;
 @end
 @implementation OXStudio
 - (UIButton *)tool:(NSString *)label at:(CGFloat)y action:(SEL)sel {
@@ -87,20 +90,33 @@ static NSDictionary *OXControls(NSArray *pads) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     OXStyle(self);
-    self.title = @"Раскладка";
+    self.title = @"Студия";
+    self.navigationItem.titleView=nil;
     self.navigationItem.rightBarButtonItems = @[
         [[UIBarButtonItem alloc] initWithTitle:@"Применить" style:UIBarButtonItemStyleDone target:self action:@selector(saveLayout)],
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(add)],
+        [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.up.left.and.arrow.down.right"] style:UIBarButtonItemStylePlain target:self action:@selector(focusCanvas)],
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemUndo target:self action:@selector(revert)]];
     self.canvas = [UIView new];
     self.canvas.clipsToBounds = YES;
     self.canvas.layer.cornerRadius = 18;
-    self.canvas.backgroundColor = OXPanel();
+    self.canvas.backgroundColor = OXRGB(0x100e1a);
+    self.grid=[CAShapeLayer layer]; self.grid.strokeColor=[UIColor.whiteColor colorWithAlphaComponent:.12].CGColor;
+    self.grid.lineWidth=.5; self.grid.fillColor=nil;
+    [self.canvas.layer addSublayer:self.grid];
+    [self.canvas addGestureRecognizer:[[UIPinchGestureRecognizer alloc] initWithTarget:self action:@selector(pinch:)]];
+    self.snap=OXInt(@"ox.snap",0);
     [self.view addSubview:self.canvas];
     self.inspector = [UIScrollView new];
     [self.view addSubview:self.inspector];
     self.inspector.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
-    self.inspector.contentSize = CGSizeMake(204,446);
+    self.inspector.contentSize = CGSizeMake(204,510);
+    self.inspector.backgroundColor=[OXPanel() colorWithAlphaComponent:.42];
+    self.inspector.layer.cornerRadius=15;
+    self.overlap=[[UILabel alloc] initWithFrame:CGRectMake(3,155,198,24)];
+    self.overlap.textAlignment=NSTextAlignmentCenter;
+    self.overlap.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+    [self.inspector addSubview:self.overlap];
     self.action = [self tool:@"Действие" at:0 action:@selector(assignKey)];
     self.sizeText = [[UILabel alloc] initWithFrame:CGRectMake(6,47,190,20)];
     self.alphaText = [[UILabel alloc] initWithFrame:CGRectMake(6,106,190,20)];
@@ -110,12 +126,13 @@ static NSDictionary *OXControls(NSArray *pads) {
     }
     self.scale = [self slider:68 low:32 high:150];
     self.opacity = [self slider:128 low:.25 high:1];
-    [self tool:@"Отразить для левши" at:166 action:@selector(mirror)];
-    [self tool:@"Убрать кнопку" at:212 action:@selector(remove)];
-    [self tool:@"Начать заново" at:258 action:@selector(reset)];
-    [self tool:@"Вернуть прошлую" at:304 action:@selector(previous)];
-    [self tool:@"Увеличить все на 15 %" at:350 action:@selector(enlarge)];
-    [self tool:@"Уменьшить все на 15 %" at:396 action:@selector(shrink)];
+    [self tool:self.snap?@"Сетка  ·  8 pt":@"Сетка  ·  свободно" at:183 action:@selector(toggleSnap:)];
+    [self tool:@"Отразить для левши" at:229 action:@selector(mirror)];
+    [self tool:@"Убрать кнопку" at:275 action:@selector(remove)];
+    [self tool:@"Начать заново" at:321 action:@selector(reset)];
+    [self tool:@"Вернуть прошлую" at:367 action:@selector(previous)];
+    [self tool:@"Увеличить все на 15 %" at:413 action:@selector(enlarge)];
+    [self tool:@"Уменьшить все на 15 %" at:459 action:@selector(shrink)];
     NSString *file = OXLayoutPath([PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"]);
     NSDictionary *layout = file ? parseJSONFromFile(file) : nil;
     self.pads = [(OXValidPads(layout[@"oxPads"]) ? layout[@"oxPads"] : OXPadDefaults()) mutableCopy];
@@ -125,13 +142,34 @@ static NSDictionary *OXControls(NSArray *pads) {
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CGRect rect = CGRectInset(self.view.safeAreaLayoutGuide.layoutFrame,12,6);
-    CGFloat w = MAX(1,rect.size.width-218), h = rect.size.height;
+    CGFloat w = MAX(1,rect.size.width-(self.inspector.hidden ? 0 : 218)), h = rect.size.height;
     CGSize screen = self.view.bounds.size;
     self.factor = MIN(w/MAX(1,screen.width),h/MAX(1,screen.height));
     CGSize size = CGSizeMake(screen.width*self.factor,screen.height*self.factor);
     self.canvas.frame = CGRectMake(rect.origin.x+(w-size.width)/2,CGRectGetMidY(rect)-size.height/2,size.width,size.height);
     self.inspector.frame = CGRectMake(CGRectGetMaxX(rect)-204,rect.origin.y,204,h);
+    self.grid.frame=self.canvas.bounds;
+    UIBezierPath *path=[UIBezierPath bezierPath];
+    CGFloat step=MAX(8,32*self.factor);
+    for (CGFloat x=0;x<size.width;x+=step) { [path moveToPoint:CGPointMake(x,0)]; [path addLineToPoint:CGPointMake(x,size.height)]; }
+    for (CGFloat y=0;y<size.height;y+=step) { [path moveToPoint:CGPointMake(0,y)]; [path addLineToPoint:CGPointMake(size.width,y)]; }
+    self.grid.path=path.CGPath;
     [self paint];
+}
+- (void)focusCanvas {
+    self.inspector.hidden=!self.inspector.hidden;
+    self.title=self.inspector.hidden?@"Масштаб":@"Студия";
+    [self.view setNeedsLayout];
+}
+- (void)pinch:(UIPinchGestureRecognizer *)sender {
+    if (sender.state==UIGestureRecognizerStateBegan) { [self checkpoint]; self.pinchStart=self.scale.value; }
+    if (sender.state==UIGestureRecognizerStateChanged) {
+        self.scale.value=MIN(150,MAX(32,self.pinchStart*sender.scale)); [self adjust];
+    }
+}
+- (void)toggleSnap:(UIButton *)b {
+    self.snap=!self.snap; OXSet(@"ox.snap",self.snap);
+    [b setTitle:self.snap?@"Сетка  ·  8 pt":@"Сетка  ·  свободно" forState:0];
 }
 - (void)checkpoint {
     if (self.undo.count==30) [self.undo removeObjectAtIndex:0];
@@ -145,11 +183,7 @@ static NSDictionary *OXControls(NSArray *pads) {
 - (void)reset { [self checkpoint]; self.pads = [OXPadDefaults() mutableCopy]; self.selected=6; [self build]; }
 - (void)build {
     for (UIView *item in self.canvas.subviews) [item removeFromSuperview];
-    UIImageView *background = [[UIImageView alloc] initWithImage:OXLoadArt(OXCover(),768)];
-    background.frame = self.canvas.bounds; background.contentMode = UIViewContentModeScaleAspectFill;
-    background.autoresizingMask = UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    background.alpha = .47;
-    [self.canvas addSubview:background];
+    // Keep a high contrast board instead of decoding a wallpaper after every edit.
     for (NSInteger i=0;i<self.pads.count;i++) {
         UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom]; b.tag = i;
         b.titleLabel.font = [UIFont systemFontOfSize:11 weight:UIFontWeightBold];
@@ -172,8 +206,9 @@ static NSDictionary *OXControls(NSArray *pads) {
         BOOL chosen = b.tag==self.selected;
         b.layer.borderWidth = chosen?2:1;
         b.layer.borderColor = (chosen ? UIColor.whiteColor : OXAccent()).CGColor;
-        b.backgroundColor = chosen ? OXRGB(0xbc1950) : OXBase();
-        b.alpha = [p[@"alpha"] doubleValue];
+        b.backgroundColor = chosen ? OXRGB(0xde244c) : OXRGB(0x302543);
+        b.alpha = chosen?1:MAX(.55,[p[@"alpha"] doubleValue]);
+        b.tintColor=UIColor.whiteColor;
         NSInteger action=[p[@"key"] integerValue];
         NSDictionary *icons=@{@0:@"arrow.up",@1:@"hand.tap.fill",@2:@"cube.fill",@3:@"arrow.down.to.line",@4:@"bolt.fill",@5:@"bag.fill",@6:@"message.fill",@13:@"keyboard",@14:@"cursorarrow",@19:@"line.3.horizontal"};
         NSString *symbol=icons[@(action)];
@@ -182,6 +217,12 @@ static NSDictionary *OXControls(NSArray *pads) {
         [b setImage:icon forState:0]; b.tintColor=UIColor.whiteColor;
         [b setTitle:icon?nil:b.accessibilityLabel forState:0];
     }
+    CGRect selected=CGRectNull;
+    for (UIView *v in self.canvas.subviews) if(v.tag==self.selected) selected=v.frame;
+    NSInteger hits=0;
+    for (UIView *v in self.canvas.subviews) if(v.tag!=self.selected && CGRectIntersectsRect(CGRectInset(selected,2,2),v.frame)) hits++;
+    self.overlap.text=hits?[NSString stringWithFormat:@"Пересечений  ·  %ld",(long)hits]:@"Свободное положение";
+    self.overlap.textColor=hits?OXRGB(0xff997d):OXRGB(0x8ce2ce);
 }
 - (void)refresh {
     NSDictionary *p = self.pads[self.selected];
@@ -198,6 +239,12 @@ static NSDictionary *OXControls(NSArray *pads) {
     NSMutableDictionary *p = [self.pads[self.selected] mutableCopy];
     p[@"x"] = @(MIN(1,MAX(0,[p[@"x"] doubleValue]+delta.x/MAX(1,self.canvas.bounds.size.width-g.view.bounds.size.width))));
     p[@"y"] = @(MIN(1,MAX(0,[p[@"y"] doubleValue]+delta.y/MAX(1,self.canvas.bounds.size.height-g.view.bounds.size.height))));
+    if (self.snap && g.state==UIGestureRecognizerStateEnded && self.factor>0) {
+        CGFloat dx=MAX(1,(self.canvas.bounds.size.width-g.view.bounds.size.width)/self.factor);
+        CGFloat dy=MAX(1,(self.canvas.bounds.size.height-g.view.bounds.size.height)/self.factor);
+        p[@"x"]=@(MIN(1,round([p[@"x"] doubleValue]*dx/8)*8/dx));
+        p[@"y"]=@(MIN(1,round([p[@"y"] doubleValue]*dy/8)*8/dy));
+    }
     self.pads[self.selected]=p; [self paint];
 }
 - (void)adjust {

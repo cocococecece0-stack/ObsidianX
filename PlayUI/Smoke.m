@@ -112,7 +112,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 behind=child.layer.zPosition < item.imageView.layer.zPosition;
             REQUIRE(behind && item.imageView.image);
         }
-        REQUIRE(CGRectGetMinY(home.controls.frame)>CGRectGetMaxY(home.play.frame));
+        REQUIRE(CGRectGetMaxY(home.controls.frame)<CGRectGetMinY(home.play.frame));
         REQUIRE(!CGRectIntersectsRect(home.version.frame,home.play.frame));
         OXAttachMeter(home.view);
         OXMeter *meter=(OXMeter *)home.view.subviews.lastObject;
@@ -135,6 +135,11 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         [nav pushViewController:instances animated:NO];
         [instances.tableView layoutIfNeeded];
         [self capture:@"Instances.png"];
+        [instances.navigationItem.rightBarButtonItem.target performSelector:instances.navigationItem.rightBarButtonItem.action];
+        [instances.view layoutIfNeeded];
+        REQUIRE([instances.tableView.tableHeaderView viewWithTag:720]!=nil);
+        [self capture:@"NewInstance.png"];
+        [instances.view endEditing:YES];
         REQUIRE(![instances activate:initial]);
         [nav popViewControllerAnimated:NO];
         REQUIRE(OXAligned(home.glow.frame,home.play.bounds));
@@ -166,11 +171,19 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 [self capture:@"Compact.png"];
                 REQUIRE(OXAligned(home.glow.frame,home.play.bounds));
                 REQUIRE(OXAligned(home.shade.frame,home.hero.bounds));
+                [home.version sendActionsForControlEvents:UIControlEventTouchUpInside];
+                OXCatalog *library=(id)nav.topViewController;
+                [library.view layoutIfNeeded];
+                REQUIRE(library.tableView.backgroundView==nil);
+                [self capture:@"Library.png"];
+                [nav popToRootViewControllerAnimated:NO];
                 [home.controls sendActionsForControlEvents:UIControlEventTouchUpInside];
                 OXStudio *studio=(id)nav.topViewController;
                 REQUIRE([studio isKindOfClass:OXStudio.class]);
                 [studio.view layoutIfNeeded];
                 [self capture:@"Studio.png"];
+                [studio focusCanvas]; [studio.view layoutIfNeeded]; [self capture:@"Canvas.png"];
+                [studio focusCanvas];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
                 setPrefFloat(@"control.button_scale",150);
                 [studio saveLayout];

@@ -18,23 +18,15 @@
 - (void)drawRect:(CGRect)dirty {
     CGFloat w=self.bounds.size.width, h=self.bounds.size.height;
     if (w<4 || h<4) return;
+    if (self.style==OXNav) return;
     BOOL bright=self.style==OXPrimary || self.style==OXSelected;
     BOOL row=self.style==OXList;
-    CGFloat cut=MIN(h*.32,bright?18:row?6:12);
-    UIBezierPath *path=[UIBezierPath bezierPath];
-    [path moveToPoint:CGPointMake(1,cut+1)];
-    [path addLineToPoint:CGPointMake(cut+1,1)];
-    [path addLineToPoint:CGPointMake(w-1,1)];
-    [path addLineToPoint:CGPointMake(w-1,h-cut-1)];
-    [path addLineToPoint:CGPointMake(w-cut-1,h-1)];
-    [path addLineToPoint:CGPointMake(1,h-1)];
-    [path closePath];
+    UIBezierPath *path=[UIBezierPath bezierPathWithRoundedRect:CGRectInset(self.bounds,1,1) cornerRadius:row?12:MIN(18,h*.38)];
     CGContextRef ctx=UIGraphicsGetCurrentContext();
     CGContextSaveGState(ctx);
     [path addClip];
-    UIColor *accent=OXAccent();
-    UIColor *left=bright?OXRGB(0x7527dc):[OXPanel() colorWithAlphaComponent:.97];
-    UIColor *right=bright?(OXInt(@"ox.accent",0)?accent:OXRGB(0xe4113b)):[OXBase() colorWithAlphaComponent:.86];
+    UIColor *left=bright?OXRGB(0xb12062):[OXPanel() colorWithAlphaComponent:.91];
+    UIColor *right=bright?(OXInt(@"ox.accent",0)?OXAccent():OXRGB(0xf02b47)):[OXPanel() colorWithAlphaComponent:.68];
     NSArray *colors=@[(id)left.CGColor,(id)right.CGColor];
     CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
     CGGradientRef gradient=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,NULL);
@@ -42,18 +34,8 @@
     CGGradientRelease(gradient);
     CGColorSpaceRelease(space);
     if (bright) {
-        for (int i=0;i<3;i++) {
-            CGFloat x=w-6-i*10;
-            UIBezierPath *slash=[UIBezierPath bezierPath];
-            [slash moveToPoint:CGPointMake(x,0)];
-            [slash addLineToPoint:CGPointMake(x-h*.54,h)];
-            slash.lineWidth=5;
-            [[UIColor.whiteColor colorWithAlphaComponent:.16-i*.04] setStroke];
-            [slash stroke];
-        }
-    } else if (!row) {
-        [[accent colorWithAlphaComponent:.78] setFill];
-        UIRectFill(CGRectMake(cut,1,MIN(30,w*.23),2));
+        [[UIColor.whiteColor colorWithAlphaComponent:.14] setFill];
+        UIRectFill(CGRectMake(0,1,w,1.2));
     }
     CGContextRestoreGState(ctx);
     [[UIColor.whiteColor colorWithAlphaComponent:bright?.38:.13] setStroke];
