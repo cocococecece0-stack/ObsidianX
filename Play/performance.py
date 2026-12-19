@@ -53,6 +53,8 @@ def integrate_perf(change, replace):
     # Load once per game. Hardware mapping is part of the selected OX layout.
     change(surface, '[KeyboardInput initKeycodeTable];', '''extern void OXLoadHardware(void);
     OXLoadHardware();
+    extern void OXAttachCommands(UIView *);
+    dispatch_async(dispatch_get_main_queue(), ^{ OXAttachCommands(self.view); });
     [KeyboardInput initKeycodeTable];''')
     change(ctrl, '    int keycode;', '''    int keycode = GLFW_KEY_UNKNOWN;
     extern int OXMapped(char,int);

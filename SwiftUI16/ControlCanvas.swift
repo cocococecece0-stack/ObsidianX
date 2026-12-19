@@ -73,7 +73,7 @@ struct ControlCanvas: View {
         return Text(pad.name(studio.labels)).font(.system(size: 12, weight: .semibold))
             .minimumScaleFactor(0.4).lineLimit(1).padding(2)
             .frame(width: w, height: h)
-            .background((selected ? p.end : p.ink).opacity(pad.alpha), in: shape)
+            .background((selected ? p.end : [p.ink,p.accent,p.pink,p.end][pad.tint ?? 0]).opacity(pad.alpha), in: shape)
             .overlay(shape.stroke(selected ? p.accent : p.secondary, lineWidth: selected ? 2 : 0.7))
             .contentShape(shape)
             .rotationEffect(.degrees(pad.degrees))

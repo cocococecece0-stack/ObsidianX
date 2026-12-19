@@ -56,7 +56,11 @@ def integrate(edit):
     if (!self.view.window || !isGrabbing || OXInt(@"ox.streamer",0) || !OXInt(@"ox.sendCommand",0)) return;
     NSString *command = event.object;
     if (![command isKindOfClass:NSString.class] || command.length > 48 ||
-        [command rangeOfString:@"^/(spawn|home|help|tp [A-Za-z0-9_]{1,16})$" options:NSRegularExpressionSearch].length != command.length || !command.length) return;
+        [command rangeOfString:@"^/(spawn|home|back|help|tp [A-Za-z0-9_]{1,16})$" options:NSRegularExpressionSearch].length != command.length || !command.length) return;
+    static NSTimeInterval last;
+    NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+    if (now-last < .5) return;
+    last = now;
     CallbackBridge_nativeSendKey(84,0,1,0);
     CallbackBridge_nativeSendKey(84,0,0,0);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,250*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
@@ -253,6 +257,12 @@ void pojavRewindEvents() {
 {
     if(self.shouldTriggerHaptic) {""", """- (void)executebtn_down:(ControlButton *)sender
 {
+    NSString *command=sender.properties[@"oxCommand"];
+    if ([command isKindOfClass:NSString.class] && command.length) {
+        extern void OXRunMacro(NSString *,double);
+        OXRunMacro(command,[sender.properties[@"oxCooldown"] doubleValue]);
+        return;
+    }
     NSArray *sequence=sender.properties[@"oxSequence"];
     if ([sequence isKindOfClass:NSArray.class] && sequence.count<=4) {
         __weak ControlButton *source=sender;

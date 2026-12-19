@@ -10,14 +10,22 @@ struct PackWorkshop:View {
     let p:OXPalette
     let mode:WorkshopMode
     @Environment(\.dismiss) var dismiss
-    @State private var game = "", loader = "Fabric", query = "", link = "", digest = ""
-    @State private var includeLayout = false, all = false, picking = false, running = false
+    @State private var game = ""
+    @State private var loader = "Fabric"
+    @State private var query = ""
+    @State private var link = ""
+    @State private var digest = ""
+    @State private var includeLayout = false
+    @State private var all = false
+    @State private var picking = false
+    @State private var running = false
     @State private var weight = BuildWeight.light
     @State private var message = ""
     @State private var results = [ProjectHit]()
     @State private var plan:PackPlan?
     @State private var prepared:PackTarget?
-    @State private var share:URL?, installer:URL?
+    @State private var share:URL?
+    @State private var installer:URL?
     private var fresh:Bool { mode == .packs || mode == .migrate }
     private var target:PackTarget { PackTarget(game,loader) }
     private var provider:ModrinthProvider { ModrinthProvider(target:fresh ? target.instance : model.current) }

@@ -23,6 +23,13 @@ struct StudioPad: Codable, Identifiable, Equatable {
     var angle: Double?
     var group: UUID?
     var caption: String?
+    var command:String?, icon:String?
+    var tint:Int?, cooldown:Double?
+    var panel:Bool?, panelX:Double?, panelY:Double?
+    static let icons = ["","⌂","⚡","★","⚔","↩"]
+    static func validCommand(_ text:String) -> Bool {
+        text.range(of:"^/(home|spawn|back|help|tp [A-Za-z0-9_]{1,16})$",options:.regularExpression) != nil && !text.contains(where:{$0.isNewline})
+    }
     var haptic: Bool?
     var codes: [Int]?
     var sequence: Bool?
@@ -49,6 +56,9 @@ struct StudioPad: Codable, Identifiable, Equatable {
                   (32...240).contains(pad.height ?? 64), (-180...180).contains(pad.degrees),
                   (pad.caption ?? "").utf16.count <= 32, pad.key != 19 || pad.codes == nil
             else { throw CocoaError(.fileReadCorruptFile) }
+            guard (0...3).contains(pad.tint ?? 0), icons.contains(pad.icon ?? ""),
+                  (0.5...60).contains(pad.cooldown ?? 1),(0...1).contains(pad.panelX ?? 0),(0...1).contains(pad.panelY ?? 0),
+                  pad.command == nil || (!pad.isMenu && pad.codes == nil && validCommand(pad.command ?? "")) else { throw StorageFailure.invalid }
             if let map = pad.hardware {
                 guard pad.isMenu, map.count <= 400, map.allSatisfy({ key, v in
                     if key == "L" || key == "R" { return (0...50).contains(v) }
@@ -67,7 +77,10 @@ struct StudioPad: Codable, Identifiable, Equatable {
     }
 
     func name(_ names: [String]) -> String {
-        if let caption, !caption.isEmpty { return caption }
+        let prefix = (icon ?? "").isEmpty ? "" : (icon ?? "")+" "
+        if let caption, !caption.isEmpty { return prefix+caption }
+        if let command { return prefix+command }
+        if !prefix.isEmpty { return prefix }
         if let codes { return codes.map { String($0) }.joined(separator: sequence == true ? "→" : "+") }
         return names.indices.contains(key) ? names[key] : "?"
     }

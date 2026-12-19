@@ -11,7 +11,7 @@ struct MainView: View {
     @State private var missing:[String:String] = [:]
     @State private var pickingJar = false
     @State private var repair = false
-    var body: some View {
+    private var pages: some View {
         Group {
             switch model.detail {
             case .editor: ControlsEditorView(model: model, p: p)
@@ -30,7 +30,9 @@ struct MainView: View {
         .modifier(ReleaseCheck())
         .sheet(isPresented:$model.trialReport) { DiagnosticsView(model:model).preferredColorScheme(.dark) }
         .sheet(item:$model.workshop) { mode in PackWorkshop(model:model,p:p,mode:mode).preferredColorScheme(.dark) }
-        .onReceive(NotificationCenter.default.publisher(for:Notification.Name("OXLibraryMissing"))) { note in
+    }
+    private var libraryRepair:some View {
+        pages.onReceive(NotificationCenter.default.publisher(for:Notification.Name("OXLibraryMissing"))) { note in
             missing = note.object as? [String:String] ?? [:]
             repair = true
         }
@@ -56,7 +58,9 @@ struct MainView: View {
                 } catch { model.error = error.localizedDescription }
             }
         }
-        .overlay {
+    }
+    var body:some View {
+        libraryRepair.overlay {
             if model.preparing || (model.launching && splash) {
                 ZStack {
                     p.background.ignoresSafeArea(.all)

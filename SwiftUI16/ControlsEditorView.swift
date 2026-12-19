@@ -127,6 +127,13 @@ struct ControlsEditorView: View {
                 Image(systemName: "square.on.square").padding(7).tile(p, selected: studio.multi)
             }.accessibilityLabel(oxText("Multi-select"))
             Menu {
+                Toggle(oxText("Send chat commands"),isOn:$allowCommands)
+                if let index = studio.pads.firstIndex(where:{$0.isMenu}) {
+                    Toggle(oxText("Quick command bar"),isOn:Binding(get:{ studio.pads.first(where:{$0.isMenu})?.panel == true },set:{ flag in
+                        guard studio.pads.indices.contains(index) else { return }
+                        studio.mark(); studio.pads[index].panel = flag
+                    }))
+                }
                 Button(preview == nil ? oxText("Cover · no screenshots") : oxText("Screenshot preview")) { background = 0 }
                 Button(oxText("Grid only")) { background = 1 }
                 Button(oxText("Wallpaper or JSON import")) { picking = true }
@@ -145,6 +152,7 @@ struct ControlsEditorView: View {
         }.padding(5).tile(p)
     }
 
+    @AppStorage("ox.sendCommand") private var allowCommands = false
     private var tray: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack {

@@ -38,6 +38,10 @@ static BOOL OXValidPads(id list) {
         if (p[@"caption"] && (![p[@"caption"] isKindOfClass:NSString.class] || [p[@"caption"] length]>32)) return NO;
         if (p[@"shape"] && ![(@[@"circle",@"rounded",@"rectangle",@"polygon"]) containsObject:p[@"shape"]]) return NO;
         for (NSString *key in @[@"sequence",@"haptic"]) if (p[key] && ![p[key] isKindOfClass:NSNumber.class]) return NO;
+        for (NSString *k in @[@"panel",@"tint",@"panelX",@"panelY",@"cooldown"]) if (p[k] && ![p[k] isKindOfClass:NSNumber.class]) return NO;
+        if ([p[@"tint"] unsignedIntegerValue]>3 || (p[@"icon"] && ![@[@"",@"⌂",@"⚡",@"★",@"⚔",@"↩"] containsObject:p[@"icon"]])) return NO;
+        if (p[@"command"] && (![p[@"command"] isKindOfClass:NSString.class] || [p[@"key"] intValue]==19 || p[@"codes"] ||
+            ![[NSPredicate predicateWithFormat:@"SELF MATCHES %@",@"^/(spawn|home|back|help|tp [A-Za-z0-9_]{1,16})$"] evaluateWithObject:p[@"command"]])) return NO;
         if (p[@"codes"]) {
             if (![p[@"codes"] isKindOfClass:NSArray.class] || ![p[@"codes"] count] || [p[@"codes"] count]>4 || [p[@"key"] intValue]==19) return NO;
             for (NSNumber *code in p[@"codes"]) if (![code isKindOfClass:NSNumber.class] || code.intValue<32 || code.intValue>348) return NO;
@@ -53,11 +57,13 @@ static NSDictionary *OXControls(NSArray *pads) {
         NSInteger code = [action[1] integerValue];
         NSMutableArray *keys=[(p[@"codes"] ?: @[action[1]]) mutableCopy];
         BOOL sequence=p[@"codes"] && [p[@"sequence"] boolValue];
-        if (sequence) [keys removeAllObjects];
+        if (sequence || p[@"command"]) [keys removeAllObjects];
         while (keys.count<4) [keys addObject:@0];
-        if (p[@"codes"]) code=0;
+        if (p[@"codes"] || p[@"command"]) code=0;
         NSString *title=p[@"caption"];
         if (!title.length) title=p[@"codes"] ? [p[@"codes"] componentsJoinedByString:sequence ? @"→" : @"+"] : action[0];
+        if (p[@"command"] && ![p[@"caption"] length]) title=p[@"command"];
+        if ([p[@"icon"] length]) title=(p[@"command"] || [p[@"caption"] length]) ? [NSString stringWithFormat:@"%@ %@",p[@"icon"],title] : p[@"icon"];
         NSString *shape=p[@"shape"] ?: @"rounded";
         NSNumber *radius=[shape isEqual:@"circle"] ? @100 : ([shape isEqual:@"rounded"] ? @60 : @0);
         [buttons addObject:@{@"name":title,@"keycodes":keys,
@@ -66,7 +72,8 @@ static NSDictionary *OXControls(NSArray *pads) {
             @"dynamicX":[NSString stringWithFormat:@"%.6f * (${screen_width} - ${width})",[p[@"x"] doubleValue]],
             @"dynamicY":[NSString stringWithFormat:@"%.6f * (${screen_height} - ${height})",[p[@"y"] doubleValue]],
             @"width":p[@"size"],@"height":[shape isEqual:@"rectangle"] ? (p[@"height"] ?: p[@"size"]) : p[@"size"],@"opacity":p[@"alpha"],@"cornerRadius":radius,
-            @"bgColor":@(0x991b102a),@"strokeColor":@(0xa3c39cff),@"strokeWidth":@1,
+            @"oxCommand":p[@"command"] ?: @"",@"oxCooldown":p[@"cooldown"] ?: @1,
+            @"bgColor":(@[@(0x991b102a),@(0x997c3aed),@(0x99e11d48),@(0x99c026d3)])[[p[@"tint"] unsignedIntegerValue]],@"strokeColor":@(0xa3c39cff),@"strokeWidth":@1,
             @"displayInGame":@YES,@"displayInMenu":@(code==256||code<0||code==257),
             @"isToggle":@(code==340||code==341),@"isSwipeable":@(code==65||code==87||code==83||code==68),@"passThruEnabled":@NO}];
     }
@@ -423,3 +430,85 @@ NSString *OXWritePads(NSData *json) {
     if ([self activate:name previous:old]) [self.navigationController popViewControllerAnimated:YES];
 }
 @end
+
+void OXRunMacro(NSString *command,double cooldown) {
+    if (!OXInt(@"ox.sendCommand",0) || OXInt(@"ox.streamer",0)) return;
+    static NSMutableDictionary *until;
+    if (!until) until=[NSMutableDictionary new];
+    double now=NSProcessInfo.processInfo.systemUptime;
+    if ([until[command] doubleValue]>now) return;
+    until[command]=@(now+MIN(60,MAX(.5,cooldown)));
+    [NSNotificationCenter.defaultCenter postNotificationName:@"OXQuickCommand" object:command];
+}
+
+@interface OXCommandBar:UIStackView
+@property(nonatomic,copy) NSString *file;
+@property(nonatomic,copy) NSDictionary *commands;
+@property(nonatomic) CGPoint fraction;
+@end
+@implementation OXCommandBar
+- (void)place {
+    CGRect box=UIEdgeInsetsInsetRect(self.superview.bounds,self.superview.safeAreaInsets);
+    CGFloat width=42;
+    for (UIView *v in self.arrangedSubviews) if (!v.hidden && v!=self.arrangedSubviews.firstObject) width+=72;
+    width=MIN(width,box.size.width);
+    self.frame=CGRectMake(box.origin.x+MAX(0,box.size.width-width)*self.fraction.x,box.origin.y+MAX(0,box.size.height-38)*self.fraction.y,width,38);
+}
+- (void)tap:(UIButton *)button {
+    if (button==self.arrangedSubviews.firstObject) {
+        for (UIView *v in self.arrangedSubviews) if (v!=button) v.hidden=!v.hidden;
+        [self place];return;
+    }
+    NSString *key=button.currentTitle;
+    OXRunMacro(key,[self.commands[key] doubleValue]);
+}
+- (void)drag:(UIPanGestureRecognizer *)pan {
+    CGPoint d=[pan translationInView:self.superview];
+    [pan setTranslation:CGPointZero inView:self.superview];
+    CGRect b=UIEdgeInsetsInsetRect(self.superview.bounds,self.superview.safeAreaInsets);
+    self.fraction=CGPointMake(MIN(1,MAX(0,self.fraction.x+d.x/MAX(1,b.size.width-self.bounds.size.width))),
+        MIN(1,MAX(0,self.fraction.y+d.y/MAX(1,b.size.height-38))));
+    [self place];
+    if (pan.state!=UIGestureRecognizerStateEnded) return;
+    NSMutableDictionary *layout=[parseJSONFromFile(self.file) mutableCopy];
+    NSMutableArray *pads=[layout[@"oxPads"] mutableCopy];
+    if (!OXValidPads(pads)) return;
+    for (NSUInteger i=0;i<pads.count;i++) {
+        NSMutableDictionary *item=[pads[i] mutableCopy];
+        if ([item[@"key"] intValue]!=19) continue;
+        item[@"panelX"]=@(self.fraction.x);item[@"panelY"]=@(self.fraction.y);
+        pads[i]=item;layout[@"oxPads"]=pads;
+        [[NSJSONSerialization dataWithJSONObject:layout options:0 error:nil] writeToFile:self.file atomically:YES];break;
+    }
+}
+@end
+void OXAttachCommands(UIView *host) {
+    if (!OXInt(@"ox.sendCommand",0) || OXInt(@"ox.streamer",0)) return;
+    NSString *file=OXLayoutPath([PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"]);
+    NSArray *pads=file ? parseJSONFromFile(file)[@"oxPads"] : nil;
+    if (!OXValidPads(pads)) return;
+    NSDictionary *menu=nil;
+    NSMutableDictionary *commands=[@{@"/home":@1,@"/spawn":@1,@"/back":@1} mutableCopy];
+    for (NSDictionary *pad in pads) {
+        if ([pad[@"key"] intValue]==19 && [pad[@"panel"] boolValue]) menu=pad;
+        if (pad[@"command"]) commands[pad[@"command"]]=pad[@"cooldown"] ?: @1;
+    }
+    if (!menu) return;
+    OXCommandBar *bar=[OXCommandBar new]; bar.file=file; bar.commands=commands;
+    bar.fraction=CGPointMake([menu[@"panelX"] doubleValue],[menu[@"panelY"] doubleValue]);
+    bar.backgroundColor=[UIColor colorWithRed:.11 green:.08 blue:.18 alpha:.85]; bar.layer.cornerRadius=10;
+    NSArray *names=[@[@"⌘"] arrayByAddingObjectsFromArray:[commands.allKeys sortedArrayUsingSelector:@selector(compare:)]];
+    for (NSString *name in names) {
+        UIButton *key=[UIButton buttonWithType:UIButtonTypeSystem];
+        key.tintColor=UIColor.whiteColor;key.titleLabel.adjustsFontSizeToFitWidth=YES;
+        key.titleLabel.font=[UIFont boldSystemFontOfSize:12];
+        [key setTitle:name forState:UIControlStateNormal];
+        [key addTarget:bar action:@selector(tap:) forControlEvents:UIControlEventTouchUpInside];
+        key.hidden=bar.arrangedSubviews.count>0;
+        [bar addArrangedSubview:key];
+        if (bar.arrangedSubviews.count>=7) break;
+    }
+    bar.distribution=UIStackViewDistributionFillEqually;
+    [bar addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:bar action:@selector(drag:)]];
+    [host addSubview:bar];[bar place];
+}
