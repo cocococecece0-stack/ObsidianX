@@ -101,12 +101,12 @@ struct CurrentMenu: View {
     var body: some View {
         Menu {
             ForEach(Array(model.instances.enumerated()),id:\.element.id) { i,game in
-                Button(hidden ? oxText("Instance %@", String(i+1)) : game.name) { model.select(game.id) }
+                Button(hidden ? oxText("Instance %@", String(i+1)) : game.displayName) { model.select(game.id) }
             }
         } label: {
             HStack {
                 Image(systemName:model.current.symbol)
-                Text(hidden ? model.current.loader : model.current.name).frame(maxWidth:140)
+                Text(hidden ? model.current.loader : model.current.displayName).frame(maxWidth:140)
                 Image(systemName:"chevron.down")
             }.padding(7).tile(p)
         }
@@ -123,7 +123,7 @@ struct BuildShelf: View {
     private var matches: [GameInstance] {
         model.instances.filter { item in
             let snapshot = item.version.contains("snapshot") || item.version.range(of:"[0-9]{2}w[0-9]{2}",options:.regularExpression) != nil
-            let label = (hidden ? "" : item.name) + " " + item.loader + " " + item.version
+            let label = (hidden ? "" : item.displayName) + " " + item.loader + " " + item.version
             return (search.isEmpty || label.localizedCaseInsensitiveContains(search)) &&
                 [true,item.loader != "Vanilla",item.loader == "Vanilla" && !snapshot,snapshot][filter]
         }
@@ -165,7 +165,7 @@ struct BuildShelf: View {
                     HStack(spacing:10) {
                         model.artwork("OXUIBlock\(block)",small:true).resizable().scaledToFit().frame(width:42,height:42)
                         VStack(alignment:.leading,spacing:5) {
-                            Text(hidden ? item.loader : item.name).font(.uiText(12,bold:true))
+                            Text(hidden ? item.loader : item.displayName).font(.uiText(12,bold:true))
                             Text(item.loader + " · " + item.release).foregroundColor(p.secondary)
                         }
                         Spacer()

@@ -185,3 +185,7 @@ func oxText(_ key:String, _ value:String? = nil) -> String {
     guard let value else { return message }
     return message.replacingOccurrences(of:"%@",with:value)
 }
+
+extension GameInstance {
+    var displayName: String { name == "(Default)" ? oxText("Default") : name }
+}

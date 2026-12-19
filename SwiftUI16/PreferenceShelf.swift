@@ -19,8 +19,8 @@ struct PreferenceShelf:View {
     func section<Content:View>(_ title:String,_ icon:String,@ViewBuilder content:()->Content) -> some View {
         VStack(alignment:.leading,spacing:4) {
             Label(title,systemImage:icon).font(.brandPixel(11,bold:true))
-            Spacer(minLength:0)
             content()
+            Spacer(minLength:0)
         }.padding(.horizontal,12).padding(.vertical,8).frame(maxWidth:.infinity,maxHeight:.infinity).shelf(p)
     }
     var general:some View {
@@ -36,8 +36,8 @@ struct PreferenceShelf:View {
             }
             Toggle(oxText("Check for Updates"),isOn:$checks)
             Toggle(oxText("Streamer Mode"),isOn:$theme.streamerMode)
-            Button(oxText("Legacy / Input")) { model.send("advanced") }.disabled(theme.streamerMode)
-            Button(oxText("Tools")) { tools = true }
+            Button(oxText("Legacy / Input")) { model.send("advanced") }.disabled(theme.streamerMode).padding(6).frame(maxWidth:.infinity).tile(p)
+            Button(oxText("Tools")) { tools = true }.padding(6).frame(maxWidth:.infinity).tile(p)
         }
     }
     var performance:some View {

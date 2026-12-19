@@ -8,7 +8,7 @@ struct HomeView: View {
     private var p: OXPalette { theme.palette }
 
     private func title(for game: GameInstance) -> String {
-        guard streamer else { return game.name }
+        guard streamer else { return game.displayName }
         let index = model.instances.firstIndex(where: { $0.id == game.id }) ?? 0
         return oxText("Instance ") + String(index + 1)
     }

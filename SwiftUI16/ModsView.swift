@@ -47,7 +47,7 @@ struct ModsView: View {
                     }
                     Menu(oxText("Diff")) {
                         ForEach(model.instances.filter { $0.id != model.selectedID }) { other in
-                            Button(other.name) {
+                            Button(other.displayName) {
                                 guard let a = model.directory(model.selectedID), let b = model.directory(other.id)
                                 else { model.error = oxText("Folder unavailable"); return }
                                 do {
@@ -75,7 +75,7 @@ struct ModsView: View {
                                 HStack {
                                     VStack { Image(systemName: item.symbol); Text(item.loader).font(.caption2) }.padding(5).tile(p)
                                     VStack(alignment: .leading) {
-                                        Text(streamer ? item.loader : item.name).bold()
+                                        Text(streamer ? item.loader : item.displayName).bold()
                                         Text(item.version).foregroundColor(p.secondary).lineLimit(1)
                                     }
                                     Spacer()

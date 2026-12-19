@@ -217,7 +217,8 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         for (NSString *world in @[@"Survival World #1",@"Creative Test",@"Hardcore Run"]) {
             NSString *folder=[[output() stringByAppendingPathComponent:@"saves"] stringByAppendingPathComponent:world];
             REQUIRE([NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:nil]);
-            REQUIRE([@"fixture" writeToFile:[folder stringByAppendingPathComponent:@"level.dat"] atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+            extern int32_t OXCreateLevelFixture(const char *,uint8_t);
+            REQUIRE(OXCreateLevelFixture([folder stringByAppendingPathComponent:@"level.dat"].fileSystemRepresentation, [world hasPrefix:@"Creative"] ? 1 : 0)==0);
             REQUIRE([NSFileManager.defaultManager copyItemAtPath:[NSBundle.mainBundle pathForResource:@"OXUIBlock1" ofType:@"png"] toPath:[folder stringByAppendingPathComponent:@"icon.png"] error:nil]);
         }
         NSArray *pages=@[@"Instances & Versions",@"Mods & Packs",@"Controls & Layout",@"Saves & Worlds",@"Custom Theme",@"Settings",@"Play",@"Studio",@"Play"];

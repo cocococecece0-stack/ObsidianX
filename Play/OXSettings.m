@@ -138,7 +138,10 @@
     return [getPrefObject(key) integerValue];
 }
 - (NSString *)detail:(NSString *)key {
-    if ([key isEqual:@"renderer"]) return getPrefObject(@"video.renderer") ?: @"auto";
+    if ([key isEqual:@"renderer"]) {
+        NSString *renderer=getPrefObject(@"video.renderer") ?: @"auto";
+        return [renderer isEqual:@"auto"] ? OXText(@"Auto") : renderer;
+    }
     if ([key isEqual:@"profile"]) return BaseAuthenticator.current.authData[@"username"] ?: OXText(@"Select");
     if ([key isEqual:@"license"]) return OXText(@"Open source · GPLv3");
     if ([key isEqual:@"info"]) return @"ARM64   /   Java 8 · 17 · 21 · 25";
@@ -271,7 +274,7 @@
     if (!values.count) return;
     UIAlertController *menu = [UIAlertController alertControllerWithTitle:row[1] message:nil preferredStyle:UIAlertControllerStyleActionSheet];
     [values enumerateObjectsUsingBlock:^(id v, NSUInteger i, BOOL *stop) {
-        [menu addAction:[UIAlertAction actionWithTitle:[v description] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [menu addAction:[UIAlertAction actionWithTitle:([[v description].lowercaseString isEqual:@"auto"] ? OXText(@"Auto") : [v description]) style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             if ([key isEqual:@"workers"]) {
                 OXSet(@"ox.workers",i);
             } else if ([key isEqual:@"touch"]) {

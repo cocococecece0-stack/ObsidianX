@@ -86,3 +86,18 @@ public func checkLauncherState() -> Int32 {
         return 10
     }
 }
+
+@_cdecl("OXCreateLevelFixture")
+public func createLevelFixture(_ path:UnsafePointer<CChar>,_ mode:UInt8) -> Int32 {
+    do {
+        var data = Data([10,0,0,10,0,4])
+        data.append(contentsOf:"Data".utf8)
+        data.append(contentsOf:[3,0,8])
+        data.append(contentsOf:"GameType".utf8)
+        data.append(contentsOf:[0,0,0,mode,8,0,9])
+        data.append(contentsOf:"LevelName".utf8)
+        data.append(contentsOf:[0,1,65,0,0])
+        try WorldNBT.gzip(data,encode:true).write(to:URL(fileURLWithPath:String(cString:path)),options:.atomic)
+        return 0
+    } catch { return 1 }
+}

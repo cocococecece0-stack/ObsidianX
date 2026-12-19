@@ -194,6 +194,7 @@ final class LauncherViewModel: ObservableObject {
         arguments = d["args"] as? String ?? ""
         renderer = d["renderer"] as? String ?? ""
         renderers = d["renderers"] as? [String:String] ?? [:]
+        if renderers["auto"] != nil { renderers["auto"] = oxText("Auto") }
     }
 
     @discardableResult func send(_ command: String, _ data: NSDictionary = [:]) -> Bool {
