@@ -648,3 +648,6 @@
 "Reset this config" = "Reset this config";
 "History" = "History";
 "Archive and remove this file? The mod can regenerate it at launch." = "Archive and remove this file? The mod can regenerate it at launch.";
+"Local" = "Local";
+"Private" = "Private";
+"Crashes · 7 days" = "Crashes · 7 days";

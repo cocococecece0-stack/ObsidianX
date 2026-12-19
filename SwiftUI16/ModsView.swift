@@ -201,7 +201,7 @@ struct ModMaintenance:View {
             results = []
             untranslated = try await Task.detached {
                 try InstanceFiles.list(root,"mods",extensions:["jar"]).compactMap { url -> String? in
-                    let meta = try ModMetadata.inspect(url)
+                    guard let meta = try? ModMetadata.inspect(url) else { return nil }
                     return meta.russian ? nil : meta.id ?? url.deletingPathExtension().lastPathComponent
                 }
             }.value

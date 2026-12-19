@@ -168,6 +168,16 @@ private func checkPlayTools(_ base:URL) throws -> Bool {
     guard try WorldNBT(WorldNBT.read(world)).seed == -2,backups.count == 1,
           try WorldNBT.read(backups[0].appendingPathComponent("Rescue")) == Data([1]) else { return false }
 
+    let logs = root.appendingPathComponent("logs")
+    try fm.createDirectory(at:logs,withIntermediateDirectories:true)
+    try Data("[ERROR] Failed to read saves/Rescue/level.dat".utf8).write(to:logs.appendingPathComponent("latest.log"))
+    guard WorldFixer.failedWorlds(root,["Rescue","Other"]) == ["Rescue"] else { return false }
+    let reports = root.appendingPathComponent("crash-reports")
+    try fm.createDirectory(at:reports,withIntermediateDirectories:true)
+    let date = Date().addingTimeInterval(1)
+    let initial = SessionBook.crashes([root],now:date)
+    try Data().write(to:reports.appendingPathComponent("crash-check.txt"))
+    guard SessionBook.crashes([root],now:date) == initial+1 else { return false }
     let layout = root.appendingPathComponent("OX-"+UUID().uuidString+".json")
     let json = try JSONSerialization.jsonObject(with:LayoutDocument([StudioPad(key:19)]).data)
     try JSONSerialization.data(withJSONObject:["oxPads":json,"mControlDataList":[[String:Any]()]]).write(to:layout)

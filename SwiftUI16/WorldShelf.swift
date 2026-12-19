@@ -119,6 +119,7 @@ struct WorldShelf: View {
     @State private var rename = false
     @State private var internalName = false
     @State private var details = false
+    @State private var failed = Set<String>()
     @State private var backups = false
     @State private var revision = UUID()
     @State private var deleting = false
@@ -154,8 +155,8 @@ struct WorldShelf: View {
                             WorldLabel(fallback:model.artwork("OXUIBlock1",small:true),root:model.directory(model.selectedID),name:name,hidden:hidden,p:p)
                             Spacer()
                             Button { target = name;details = true } label: {
-                                Image(systemName:"note.text").padding(8).tile(p)
-                            }.accessibilityLabel(oxText("World details"))
+                                Image(systemName:failed.contains(name) ? "wrench.and.screwdriver.fill" : "note.text").foregroundColor(failed.contains(name) ? .orange : p.text).padding(8).tile(p)
+                            }.accessibilityLabel(oxText(failed.contains(name) ? "Check level.dat" : "World details"))
                             ShelfButton(name:oxText("Backup"),icon:"archivebox",p:p) { run(oxText("Saved to World-Backups")) { try ShelfStorage.worldCopy($0,name,remove:false) } }
                             ShelfButton(name:oxText("Rename"),icon:"pencil",p:p) { target = name; replacement = name; internalName = false; rename = true }
                             ShelfButton(name:oxText("Delete"),icon:"trash",p:p) { target = name; deleting = true }.foregroundColor(p.pink)
@@ -173,6 +174,13 @@ struct WorldShelf: View {
             Text(info.isEmpty ? oxText("Before launch · 3 local copies · Cloud exports to a chosen folder without pruning") : info)
                 .foregroundColor(p.secondary).font(.system(size:10))
         }.onAppear { reload() }.onChange(of:model.selectedID) { _ in info = ""; reload() }
+        .task(id:[model.selectedID] + names) {
+            failed = []
+            guard let root = model.directory(model.selectedID) else { return }
+            let list = names
+            let issues = await Task.detached(priority:.utility) { WorldFixer.failedWorlds(root,list) }.value
+            if !Task.isCancelled { failed = issues }
+        }
         .fileImporter(isPresented:$picking,allowedContentTypes:[.folder]) { result in
             guard case .success(let url) = result else { return }
             if !chooseCloud { run(oxText("World imported")) { try ShelfStorage.importWorld(url,$0) }; return }

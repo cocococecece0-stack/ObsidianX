@@ -83,9 +83,12 @@ struct HomeView: View {
                     Avatar(colors: p.avatarColors).frame(width: 23, height: 23)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(streamer ? oxText("Player") : (model.username.isEmpty ? oxText("Choose player") : model.username)).font(.uiText(10,bold:true))
-                        Text(streamer ? oxText("Streamer Mode") : oxText("Offline profile")).font(.system(size: 9)).foregroundColor(p.secondary)
+                        ViewThatFits(in:.horizontal) {
+                            Text(streamer ? oxText("Streamer Mode") : oxText("Offline profile")).fixedSize()
+                            Text(streamer ? oxText("Private") : oxText("Local")).minimumScaleFactor(0.85)
+                        }.font(.system(size:9)).foregroundColor(p.secondary).lineLimit(1)
                     }
-                    Spacer()
+                    Spacer(minLength:0)
                 }.padding(6).tile(p).padding(.bottom, 8)
             }
             .accessibilityIdentifier("ox.player")

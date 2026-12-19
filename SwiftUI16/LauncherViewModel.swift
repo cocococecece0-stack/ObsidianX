@@ -40,7 +40,7 @@ final class LauncherViewModel: ObservableObject {
             error = oxText("Add mods before a trial");return
         }
         let loader = current.loader
-        let runtime = java == "0" ? call("folder",["name":instance])["major"] as? Int ?? 0 : Int(java) ?? 0
+        let runtime = max(call("folder",["name":instance])["major"] as? Int ?? 0,Int(java) ?? 0)
         preparing = true
         Task { @MainActor in
             defer { preparing = false }
@@ -385,7 +385,26 @@ enum SessionBook {
         let minutes = Int(max(0,time)/60)
         return String(format:"%d:%02d",minutes/60,minutes%60)
     }
-    static var crashes:Int {
-        history.filter { ($0["exit"] as? Int ?? 0) != 0 && ($0["start"] as? Date ?? .distantPast) > Date().addingTimeInterval(-604800) }.count
+    // Match the report to its launch interval so a non-zero exit and its report count once.
+    static func crashes(_ roots:Set<URL>,now:Date = Date()) -> Int {
+        let since = now.addingTimeInterval(-604800)
+        let sessions = history
+        var launches = Set<Date>(),unattributed = 0
+        for row in sessions {
+            if let date = row["start"] as? Date,date >= since,date <= now,(row["exit"] as? Int ?? 0) != 0 { launches.insert(date) }
+        }
+        for root in roots {
+            let local = sessions.filter { $0["key"] as? String == root.lastPathComponent }
+            let reports = (try? InstanceFiles.list(root,"crash-reports",extensions:["txt"])) ?? []
+            for file in reports where file.lastPathComponent.hasPrefix("crash-") {
+                guard let time = try? file.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate,
+                      time >= since,time <= now else { continue }
+                if let row = local.first(where:{ ($0["start"] as? Date ?? .distantFuture) <= time }),
+                   let start = row["start"] as? Date,time.timeIntervalSince(start) <= (row["duration"] as? Double ?? 0)+120 {
+                    launches.insert(start)
+                } else { unattributed += 1 }
+            }
+        }
+        return launches.count+unattributed
     }
 }

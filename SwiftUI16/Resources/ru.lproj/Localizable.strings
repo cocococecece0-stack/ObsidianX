@@ -648,3 +648,6 @@
 "Reset this config" = "Сбросить этот конфиг";
 "History" = "История";
 "Archive and remove this file? The mod can regenerate it at launch." = "Сохранить копию и удалить файл? Мод сможет создать его заново при запуске.";
+"Local" = "Локальный";
+"Private" = "Скрыто";
+"Crashes · 7 days" = "Сбои за 7 дней";

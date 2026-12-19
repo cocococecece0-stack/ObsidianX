@@ -217,7 +217,7 @@ struct BuildShelf: View {
             let label = await Task.detached(priority:.utility) {
                 let mods = (try? InstanceFiles.list(root,"mods",extensions:["jar"])) ?? []
                 let bytes = mods.reduce(Int64(0)) { $0 + Int64((try? $1.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? 0) }
-                let count = String(mods.count) + (mods.count == 1 ? " Mod" : " Mods")
+                let count = oxText("Mods")+" "+String(mods.count)
                 return count + " · " + (bytes == 0 ? "0 KB" : ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file))
             }.value
             let time = SessionBook.duration(SessionBook.total(root))

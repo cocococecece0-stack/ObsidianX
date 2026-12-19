@@ -126,6 +126,26 @@ enum WorldFixer {
         guard let nbt = try? WorldNBT(WorldNBT.read(folder,file)) else { return false }
         return nbt.mode != nil || nbt.seed != nil
     }
+    // Never use a path from latest.log. Match only known save folders and offer a check.
+    static func failedWorlds(_ root:URL,_ names:[String]) -> Set<String> {
+        guard let log = try? InstanceFiles.checked(root.appendingPathComponent("logs/latest.log")),
+              (try? log.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true,
+              let file = try? FileHandle(forReadingFrom:log) else { return [] }
+        defer { try? file.close() }
+        guard let end = try? file.seekToEnd() else { return [] }
+        do { try file.seek(toOffset:end > 131072 ? end-131072 : 0) } catch { return [] }
+        guard let data = try? file.read(upToCount:131072) else { return [] }
+        let lines = String(decoding:data,as:UTF8.self).lowercased().split(separator:"\n").filter {
+            ($0.contains("session.lock") || $0.contains("level.dat")) &&
+            ($0.contains("failed") || $0.contains("error") || $0.contains("exception") || $0.contains("locked"))
+        }
+        guard !lines.isEmpty else { return [] }
+        return Set(names.filter { name in
+            let path = "saves/"+name.lowercased()+"/"
+            return lines.contains { $0.contains(path) }
+        })
+    }
+
     static func repair(_ root:URL,_ name:String) throws {
         let folder = try ShelfStorage.child(ShelfStorage.child(root,"saves"),name)
         let file = try ShelfStorage.child(folder,"level.dat")

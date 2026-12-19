@@ -101,7 +101,7 @@ struct DiagnosticsView: View {
                     .font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-        }.padding().sheet(isPresented:$profiling) { SessionGraph(root:model.directory(model.selectedID)) }.onAppear {
+        }.padding().sheet(isPresented:$profiling) { SessionGraph(root:model.directory(model.selectedID),roots:Set(model.instances.compactMap { model.directory($0.id) })) }.onAppear {
             if let root = model.directory(model.selectedID),InstanceFiles.trialFailed(root) { trial = root }
             let reply = model.call("signals", ["name":model.selectedID])
             text = reply["text"] as? String ?? ""
@@ -177,6 +177,8 @@ struct SessionTrace {
 }
 private struct SessionGraph:View {
     let root:URL?
+    let roots:Set<URL>
+    @State private var crashCount:Int?
     @State private var traces = [SessionTrace]()
     @Environment(\.dismiss) var dismiss
     @AppStorage("ox.trace") var record = false
@@ -186,7 +188,7 @@ private struct SessionGraph:View {
                 HStack {
                     Button(oxText("Back")) { dismiss() }
                     Spacer()
-                    Text(oxText("Nonzero exits · 7 days")+" · "+String(SessionBook.crashes))
+                    Text(oxText("Crashes · 7 days")+" · "+(crashCount.map { String($0) } ?? "—"))
                     Toggle("CSV",isOn:$record).fixedSize()
                 }
                 Text(oxText("Latest recordings · all builds")).bold()
@@ -240,6 +242,10 @@ private struct SessionGraph:View {
                     }
                 }
             }.padding()
-        }.task { traces = await Task.detached(priority:.utility){ SessionTrace.load() }.value }
+        }.task {
+            let dirs = roots
+            let result = await Task.detached(priority:.utility) { (SessionTrace.load(),SessionBook.crashes(dirs)) }.value
+            traces = result.0;crashCount = result.1
+        }
     }
 }
