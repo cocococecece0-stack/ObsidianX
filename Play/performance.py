@@ -50,6 +50,39 @@ def integrate_perf(change, replace):
         [self oxSyncInput];''')
     change(surface, '    BOOL gyroEnabled = ', '    [self oxSyncInput];\n    BOOL gyroEnabled = ')
     ctrl = "input/ControllerInput.m"
+    # Load once per game. Hardware mapping is part of the selected OX layout.
+    change(surface, '[KeyboardInput initKeycodeTable];', '''extern void OXLoadHardware(void);
+    OXLoadHardware();
+    [KeyboardInput initKeycodeTable];''')
+    change(ctrl, '    int keycode;', '''    int keycode = GLFW_KEY_UNKNOWN;
+    extern int OXMapped(char,int);
+    int mapped = OXMapped('g',controllerKeycode);
+    if (mapped) {
+        if (mapped<0) CallbackBridge_nativeSendMouseButton(-mapped-1,pressed,0);
+        else CallbackBridge_nativeSendKey(mapped,0,pressed,0);
+        return;
+    }''')
+    change(ctrl, 'if (xValue != 0 && yValue != 0)', 'if (xValue != 0 || yValue != 0)')
+    for side,stick,other in [(0,'left','right'),(1,'right','left')]:
+        head = 'gamepad.'+stick+'Thumbstick.valueChangedHandler = ^(GCControllerDirectionPad * _Nonnull dpad, float xValue, float yValue) {'
+        change(ctrl,head, 'extern BOOL OXSwapSticks(void); extern void OXAxes(int,float *,float *);\n    (OXSwapSticks() ? gamepad.'+other+'Thumbstick : gamepad.'+stick+'Thumbstick).'+head.split('Thumbstick.')[1]+'\n        OXAxes(OXSwapSticks() ? '+str(1-side)+' : '+str(side)+', &xValue, &yValue);')
+    change('input/KeyboardInput.m','int keycode = keycodeTable[key.keyCode];','''int keycode = keycodeTable[key.keyCode];
+    extern int OXMapped(char,int);
+    int mapped = OXMapped('k',keycode);
+    if (mapped) {
+        if (mapped<0) CallbackBridge_nativeSendMouseButton(-mapped-1,isDown,0);
+        else CallbackBridge_nativeSendKey(mapped,0,isDown,modifiers);
+        return YES;
+    }''')
+    change(surface,'[self sendTouchPoint:CGPointMake(deltaX, -deltaY)', '''extern void OXAxes(int,float *,float *);
+        OXAxes(2,&deltaX,&deltaY);
+        [self sendTouchPoint:CGPointMake(deltaX, -deltaY)''')
+    for button in ('LEFT','RIGHT','MIDDLE','4 + i'):
+        code='GLFW_MOUSE_BUTTON_'+button
+        change(surface,'CallbackBridge_nativeSendMouseButton('+code+', pressed, 0);',f'''extern int OXMapped(char,int);
+        int mapped=OXMapped('m',{code});
+        if (mapped>0) CallbackBridge_nativeSendKey(mapped,0,pressed,0);
+        else CallbackBridge_nativeSendMouseButton(mapped ? -mapped-1 : {code},pressed,0);''')
     marker = '+ (void)unregisterControllerCallbacks:(GCController *)controller {'
     change(ctrl, marker, marker + '\n    lastXValue = lastYValue = lastFrameTime = 0;')
     change(ctrl, 'CGFloat deltaTimeScale = (frameTime - lastFrameTime) /',
@@ -100,7 +133,7 @@ double OXReadWaitMS(unsigned *calls) { return OXConsumeWaitMS(calls); }''')
         NSProcessInfo *p=NSProcessInfo.processInfo;
         OXResources plan=OXPlan(p.physicalMemory>>20,(int)p.processorCount,(int)p.thermalState);
         uint64_t available=os_proc_available_memory()>>20;
-        allocmem=OXAutoHeap(plan,allocmem,available);
+        allocmem=OXProfileHeap(plan,allocmem,available,(int)OXInt(@"ox.power",0));
         NSLog(@"[ObsidianX] headroom %llu MiB, automatic Xmx %d MiB",available,allocmem);
         if (allocmem<=0) {
             UIKit_returnToSplitView();

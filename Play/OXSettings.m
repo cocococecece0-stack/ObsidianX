@@ -52,11 +52,11 @@
             @[@"control.gyroscope_sensitivity",@"Гироскоп, %",@[@25,@50,@75,@100,@125,@150,@200]],
             @[@"control.gyroscope_invert_x_axis",@"Инверсия оси X"],@[@"control.hardware_hide",@"Прятать кнопки с геймпадом"]]],
         @[@"Обложки",@"photo.stack",@[
-            @[@"accent",@"Акцент"],@[@"ox.black",@"Чёрный фон OLED"],@[@"ox.mountains",@"Горы"],
+            @[@"ox.black",@"Чёрный фон OLED"],@[@"ox.mountains",@"Горы"],
             @[@"ox.compact",@"Компактный запуск"],@[@"ox.island",@"Острова"],@[@"ox.eclipse",@"Затмение"],@[@"ox.sunset",@"Закат"],@[@"!ox.hideStats",@"Память и нагрев на главной"]]],
         @[@"О проекте",@"info.circle.fill",@[
             @[@"author",@"vadimkapipirka"],@[@"repo",@"Код и предложения"],
-            @[@"info",@"ObsidianX  1.1501 pre"],@[@"license",@"Игровая основа и лицензия"]]]
+            @[@"info",OXBuildLabel()],@[@"license",@"Игровая основа и лицензия"]]]
     ];
     UIImageView *art = [[UIImageView alloc] initWithImage:OXLoadArt(OXCover(),768)];
     art.frame = self.view.bounds;
@@ -145,7 +145,6 @@
     if ([key isEqual:@"author"]) return @"Автор   /   Telegram";
     if ([key isEqual:@"diagnostics"]) return @"Ошибки и последние 120 замеров. Перед отправкой откроется просмотр.";
     if ([key isEqual:@"repo"]) return @"GitHub";
-    if ([key isEqual:@"accent"]) return (@[@"Фиолетовый / кармин",@"Кармин",@"Мята",@"Янтарь"])[MIN(3,MAX(0,OXInt(@"ox.accent",0)))];
     if ([key isEqual:@"!ox.legacyWait"]) return @"Даёт процессору отдыхать между событиями. Сравните плавность после перезапуска игры.";
     if ([key isEqual:@"ox.background"]) return @"Авто на 4 ГБ — один рабочий поток чанков. Не меняет режим «Стандарт JVM».";
     if ([key isEqual:@"ox.jank"]) return @"Самый длинный интервал между кадрами за последнюю секунду.";
@@ -265,7 +264,6 @@
     NSDictionary *links = @{@"author":@"https://t.me/vadimkapipirka",@"repo":@"https://github.com/cocococecece0-stack/ObsidianX",@"license":@"https://github.com/cocococecece0-stack/ObsidianX/blob/main/THIRD_PARTY.md"};
     if (links[key]) { [UIApplication.sharedApplication openURL:[NSURL URLWithString:links[key]] options:@{} completionHandler:nil]; return; }
     NSArray *values = row.count == 3 ? row[2] : nil;
-    if ([key isEqual:@"accent"]) values = @[@"Фиолетовый / кармин",@"Кармин",@"Мята",@"Янтарь"];
     if ([key isEqual:@"renderer"]) values = getRendererNames(NO);
     if ([key isEqual:@"workers"]) values = @[@"Авто по памяти",@"Стандарт JVM",@"2 CPU",@"3 CPU",@"4 CPU"];
     if ([key isEqual:@"touch"]) values = @[@"Точные касания",@"Стандарт",@"Крупные кнопки"];
@@ -280,7 +278,6 @@
                 setPrefFloat(@"control.mouse_speed", [(@[@65,@100,@85])[i] floatValue]);
                 setPrefFloat(@"control.press_duration", [(@[@240,@400,@450])[i] floatValue]);
             } else if ([key isEqual:@"renderer"]) setPrefObject(@"video.renderer",getRendererKeys(NO)[i]);
-            else if ([key isEqual:@"accent"]) OXSet(@"ox.accent",i);
             else if ([key hasPrefix:@"ox."]) OXSet(key,[v integerValue]);
             else setPrefFloat(key,[v floatValue]);
             [self apply];

@@ -2,6 +2,7 @@
 @interface OXCatalog : UITableViewController
 @end
 @interface OXMods : UITableViewController
+@property(nonatomic) BOOL optimize;
 @end
 
 @interface OXInstances : UITableViewController

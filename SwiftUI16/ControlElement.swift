@@ -26,6 +26,8 @@ struct StudioPad: Codable, Identifiable, Equatable {
     var haptic: Bool?
     var codes: [Int]?
     var sequence: Bool?
+    // The required menu pad carries optional hardware settings in legacy array documents.
+    var hardware: [String:Int]?
     var kind: PadShape { shape ?? .rounded }
     var h: Double { kind == .rectangle ? height ?? size : size }
     var degrees: Double { angle ?? 0 }
@@ -47,6 +49,15 @@ struct StudioPad: Codable, Identifiable, Equatable {
                   (32...240).contains(pad.height ?? 64), (-180...180).contains(pad.degrees),
                   (pad.caption ?? "").utf16.count <= 32, pad.key != 19 || pad.codes == nil
             else { throw CocoaError(.fileReadCorruptFile) }
+            if let map = pad.hardware {
+                guard pad.isMenu, map.count <= 400, map.allSatisfy({ key, v in
+                    if key == "L" || key == "R" { return (0...50).contains(v) }
+                    if key == "swap" { return (0...1).contains(v) }
+                    if ["LX","LY","RX","RY","MX","MY"].contains(key) { return (-2...2).contains(v) }
+                    return key.range(of:"^[gkm][0-9]{1,3}$",options:.regularExpression) != nil &&
+                        ((32...348).contains(v) || (-3 ... -1).contains(v))
+                }) else { throw StorageFailure.invalid }
+            }
             if let keys = pad.codes {
                 guard (1...4).contains(keys.count), keys.allSatisfy({ (32...348).contains($0) })
                 else { throw CocoaError(.fileReadCorruptFile) }

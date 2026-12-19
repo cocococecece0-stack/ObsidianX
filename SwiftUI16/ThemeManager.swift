@@ -4,6 +4,9 @@ import Combine
 
 extension Font {
     static func voxel(_ size:CGFloat, bold:Bool = false) -> Font {
+        .system(size:size,weight:bold ? .semibold : .regular,design:.rounded).monospacedDigit()
+    }
+    static func brandPixel(_ size:CGFloat, bold:Bool = false) -> Font {
         .custom(bold ? "Monocraft-Bold" : "Monocraft", fixedSize:size)
     }
 }
@@ -134,7 +137,7 @@ final class ThemeManager: ObservableObject {
     }
     private static let key = "ObsidianX.home.theme"
     @Published var preset: ThemePreset {
-        didSet { custom = nil; defaults.removeObject(forKey: "ox.customTheme"); defaults.set(preset.rawValue, forKey: Self.key) }
+        didSet { custom = nil; defaults.removeObject(forKey: "ox.customTheme"); defaults.set(preset.rawValue, forKey: Self.key); publishPalette() }
     }
     @Published private(set) var custom: OXPalette?
     var palette: OXPalette { custom ?? preset.palette }
@@ -154,13 +157,18 @@ final class ThemeManager: ObservableObject {
         guard colors.count == 4 else { throw StorageFailure.invalid }
         custom = OXPalette(colors[0], colors[1], colors[2], colors[3])
         defaults.set(data, forKey: "ox.customTheme")
+        publishPalette()
     }
 
+    private func publishPalette() {
+        defaults.set(palette.colors, forKey:"ox.palette")
+    }
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         streamerMode = defaults.bool(forKey: Self.privacyKey)
         preset = ThemePreset(rawValue: defaults.string(forKey: Self.key) ?? "") ?? .purple
         if let data = defaults.data(forKey: "ox.customTheme") { try? install(data) }
+        publishPalette()
         // Existing @AppStorage switches and the Objective-C HUD use the same key.
         observer = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification, object: defaults)
             .receive(on: RunLoop.main)

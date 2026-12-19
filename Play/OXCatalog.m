@@ -49,6 +49,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
         id result = nil;
         NSInteger status = [(NSHTTPURLResponse *)response statusCode];
         if (!error && (status!=200 || ![response.URL.host isEqual:url.host])) message = [NSString stringWithFormat:@"Ответ сервера %ld",(long)status];
+        if (hash && data.length>67108864) message=@"Ошибка размера JAR.";
         if (!message && hash) {
             unsigned char digest[CC_SHA512_DIGEST_LENGTH];
             CC_SHA512(data.bytes,(CC_LONG)data.length,digest);
@@ -252,6 +253,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 @property(nonatomic,strong) NSURLSessionDataTask *task;
 @property(nonatomic,strong) UILabel *empty;
 @property(nonatomic) BOOL installing;
+@property(nonatomic,strong) NSURL *stage;
 @end
 
 @implementation OXMods
@@ -311,6 +313,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     url.queryItems = @[[NSURLQueryItem queryItemWithName:@"query" value:self.query.text ?: @""],
         [NSURLQueryItem queryItemWithName:@"facets" value:filters], [NSURLQueryItem queryItemWithName:@"limit" value:@"40"]];
     self.task = OXGet(url.URL,nil,^(NSDictionary *json,NSString *error){
+        if (self.installing) return;
         if (error && !json && self.task.state==NSURLSessionTaskStateRunning) return;
         self.items = [json isKindOfClass:NSDictionary.class] ? json[@"hits"] : @[];
         [self status:error ?: (self.items.count ? @"" : @"Совпадений нет")];
@@ -331,9 +334,11 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 }
 - (void)finish:(NSString *)message {
     [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@(-1)];
+    if (self.stage) [NSFileManager.defaultManager removeItemAtURL:self.stage error:nil];
+    self.stage=nil;
     self.installing = NO; self.filter.enabled = self.query.userInteractionEnabled = YES;
     self.title = [@"Fabric  /  " stringByAppendingString:self.version];
-    OXAlert(self,message);
+    if (message) OXAlert(self,message);
 }
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [table deselectRowAtIndexPath:ip animated:YES];
@@ -353,48 +358,136 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
         return;
     }
     if (!OXSafe(item[@"project_id"])) return;
-    OXChooseItem(self,item[@"title"],@[@"Проверить версию и установить"],^(NSUInteger index){
-        self.installing = YES;
-        [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@(0)];
-        self.filter.enabled = self.query.userInteractionEnabled = NO;
-        self.title = @"Проверка версии…";
-        NSURLComponents *c = [NSURLComponents componentsWithString:[NSString stringWithFormat:@"https://api.modrinth.com/v2/project/%@/version",item[@"project_id"]]];
-        c.queryItems = @[[NSURLQueryItem queryItemWithName:@"loaders" value:@"[\"fabric\"]"],
-            [NSURLQueryItem queryItemWithName:@"game_versions" value:[NSString stringWithFormat:@"[\"%@\"]",self.version]]];
-        self.task = OXGet(c.URL,nil,^(NSArray *rows,NSString *failure){
-            NSDictionary *choice = nil;
-            if ([rows isKindOfClass:NSArray.class]) for (NSDictionary *row in rows) {
-                if (![row[@"game_versions"] containsObject:self.version] || ![row[@"loaders"] containsObject:@"fabric"]) continue;
-                if (!choice || [row[@"version_type"] isEqual:@"release"]) choice=row;
-                if ([row[@"version_type"] isEqual:@"release"]) break;
+    [self resolveProjects:@[item[@"project_id"]]];
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    if (!self.optimize || !self.version) return;
+    self.optimize=NO;
+    NSData *json=[@"[\"sodium\",\"lithium\",\"ferrite-core\"]" dataUsingEncoding:NSUTF8StringEncoding];
+    [self resolveProjects:[NSJSONSerialization JSONObjectWithData:json options:0 error:nil]];
+}
+- (void)resolveProjects:(NSArray *)projects {
+    if (self.installing || !self.version) return;
+    [self.task cancel];
+    self.installing=YES;
+    self.filter.enabled=self.query.userInteractionEnabled=NO;
+    self.title=@"Проверка версии…";
+    [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@0];
+    NSMutableArray *queue=[NSMutableArray array];
+    for (NSString *project in projects) [queue addObject:@{@"project_id":project}];
+    [self resolve:queue selected:[NSMutableDictionary dictionary] files:[NSMutableArray array]];
+}
+- (void)resolve:(NSMutableArray *)queue selected:(NSMutableDictionary *)selected files:(NSMutableArray *)files {
+    if (!queue.count) {
+        NSArray *names=[files valueForKey:@"filename"];
+        if ([NSSet setWithArray:names].count!=names.count) { [self finish:@"Конфликт имён JAR"]; return; }
+        NSString *message=[names componentsJoinedByString:@"\n"];
+        UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Моды и обязательные библиотеки" message:message preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:^(UIAlertAction *a){ [self finish:nil]; }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Установить" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+            NSURL *stage=[[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:NSUUID.UUID.UUIDString];
+            NSError *error=nil;
+            if (![NSFileManager.defaultManager createDirectoryAtURL:stage withIntermediateDirectories:NO attributes:nil error:&error]) {
+                [self finish:error.localizedDescription]; return;
             }
-            NSDictionary *file = [choice[@"files"] firstObject];
-            for (NSDictionary *entry in choice[@"files"]) if ([entry[@"primary"] boolValue]) file = entry;
-            NSString *name = file[@"filename"], *digest = file[@"hashes"][@"sha512"];
-            if (!OXSafe(name) || ![name hasSuffix:@".jar"] || digest.length!=128 || [file[@"size"] longLongValue]>67108864) {
-                [self finish:failure ?: @"Нет подходящего JAR до 64 МБ."]; return;
-            }
-            NSMutableArray *required = [NSMutableArray array];
-            for (NSDictionary *dep in choice[@"dependencies"])
-                if ([dep[@"dependency_type"] isEqual:@"required"] && [dep[@"project_id"] isKindOfClass:NSString.class])
-                    [required addObject:dep[@"project_id"]];
-            self.title = @"Загрузка мода…";
-        [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@(1)];
-            self.task = OXGet([NSURL URLWithString:file[@"url"]],digest,^(NSData *bytes,NSString *err){
-                if (err || bytes.length!=[file[@"size"] unsignedLongLongValue]) { [self finish:err ?: @"Ошибка размера JAR."]; return; }
-                NSString *path = [self.folder stringByAppendingPathComponent:name];
-        [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@(2)];
-                NSString *failure=[OXBackup snapshot:self.folder.stringByDeletingLastPathComponent];
-                if (failure) { [self finish:failure]; return; }
-                NSError *writeError = nil;
-                if (![NSFileManager.defaultManager createDirectoryAtPath:self.folder withIntermediateDirectories:YES attributes:nil error:&writeError] ||
-                    ![bytes writeToFile:path options:NSDataWritingWithoutOverwriting error:&writeError]) {
-                    [self finish:writeError.localizedDescription]; return;
-                }
-                [self finish:required.count ? [NSString stringWithFormat:@"Установлен %@. Отдельно проверьте обязательные зависимости Modrinth: %@",name,[required componentsJoinedByString:@", "]] : [@"Установлен " stringByAppendingString:name]];
-            });
-        });
+            self.stage=stage;
+            [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@1];
+            [self fetch:files index:0];
+        }]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
+    NSDictionary *dep=queue.firstObject;
+    [queue removeObjectAtIndex:0];
+    NSString *project=dep[@"project_id"], *pin=dep[@"version_id"];
+    if (![pin isKindOfClass:NSString.class]) pin=nil;
+    if (![project isKindOfClass:NSString.class]) project=nil;
+    NSString *key=pin ?: project;
+    if (!OXSafe(key) || [key rangeOfString:@"^[A-Za-z0-9_-]+$" options:NSRegularExpressionSearch].location==NSNotFound ||
+        selected.count>=64 || queue.count>128) { [self finish:@"Некорректная зависимость"]; return; }
+    NSString *path=pin ? [@"version/" stringByAppendingString:pin] : [NSString stringWithFormat:@"project/%@/version",project];
+    NSURLComponents *c=[NSURLComponents componentsWithString:[@"https://api.modrinth.com/v2/" stringByAppendingString:path]];
+    if (!pin) c.queryItems=@[[NSURLQueryItem queryItemWithName:@"loaders" value:@"[\"fabric\"]"],
+        [NSURLQueryItem queryItemWithName:@"game_versions" value:[NSString stringWithFormat:@"[\"%@\"]",self.version]]];
+    self.task=OXGet(c.URL,nil,^(id response,NSString *error){
+        if (error) { [self finish:error]; return; }
+        NSArray *rows=pin ? @[response] : response;
+        NSDictionary *choice=nil;
+        if ([rows isKindOfClass:NSArray.class]) for (NSDictionary *row in rows) {
+            if (![row isKindOfClass:NSDictionary.class] || ![row[@"game_versions"] isKindOfClass:NSArray.class] ||
+                ![row[@"loaders"] isKindOfClass:NSArray.class] || ![row[@"game_versions"] containsObject:self.version] ||
+                ![row[@"loaders"] containsObject:@"fabric"] || !OXSafe(row[@"project_id"]) || !OXSafe(row[@"id"])) continue;
+            if (pin && (![row[@"id"] isEqual:pin] || (project && ![row[@"project_id"] isEqual:project]))) continue;
+            if (!choice || [row[@"version_type"] isEqual:@"release"]) choice=row;
+            if ([row[@"version_type"] isEqual:@"release"]) break;
+        }
+        if (!choice) { [self finish:[@"Нет совместимой версии Fabric · " stringByAppendingString:key]]; return; }
+        NSString *pid=choice[@"project_id"];
+        if (selected[pid]) {
+            if (pin && ![pin isEqual:selected[pid]]) { [self finish:@"Конфликт версий зависимостей"]; return; }
+            [self resolve:queue selected:selected files:files]; return;
+        }
+        selected[pid]=choice[@"id"];
+        NSDictionary *file=nil;
+        if ([choice[@"files"] isKindOfClass:NSArray.class]) for (NSDictionary *entry in choice[@"files"]) {
+            if (![entry isKindOfClass:NSDictionary.class]) continue;
+            if (!file || [entry[@"primary"] isEqual:@YES]) file=entry;
+        }
+        NSString *digest=[file[@"hashes"] isKindOfClass:NSDictionary.class] ? file[@"hashes"][@"sha512"] : nil;
+        if (!OXSafe(file[@"filename"]) || ![file[@"filename"] hasSuffix:@".jar"] ||
+            ![file[@"size"] isKindOfClass:NSNumber.class] || [file[@"size"] longLongValue]<=0 ||
+            [file[@"size"] longLongValue]>67108864 || ![digest isKindOfClass:NSString.class] || digest.length!=128 ||
+            ![file[@"url"] isKindOfClass:NSString.class] || ![[NSURL URLWithString:file[@"url"]].host isEqual:@"cdn.modrinth.com"]) {
+            [self finish:@"Нет подходящего JAR до 64 МБ."]; return;
+        }
+        [files addObject:file];
+        if (![choice[@"dependencies"] isKindOfClass:NSArray.class]) { [self finish:@"Некорректная зависимость"]; return; }
+        for (NSDictionary *child in choice[@"dependencies"]) {
+            if (![child isKindOfClass:NSDictionary.class]) { [self finish:@"Некорректная зависимость"]; return; }
+            if ([child[@"dependency_type"] isEqual:@"required"]) [queue addObject:child];
+        }
+        [self resolve:queue selected:selected files:files];
     });
+}
+- (void)fetch:(NSArray *)files index:(NSUInteger)i {
+    if (i<files.count) {
+        NSDictionary *file=files[i];
+        self.title=[NSString stringWithFormat:@"Fabric · %lu/%lu",(unsigned long)i+1,(unsigned long)files.count];
+        self.task=OXGet([NSURL URLWithString:file[@"url"]],file[@"hashes"][@"sha512"],^(NSData *bytes,NSString *error){
+            NSError *err=nil;
+            if (error || bytes.length!=[file[@"size"] unsignedLongLongValue] ||
+                ![bytes writeToURL:[self.stage URLByAppendingPathComponent:file[@"filename"]] options:NSDataWritingWithoutOverwriting error:&err]) {
+                [self finish:error ?: err.localizedDescription ?: @"Ошибка размера JAR."]; return;
+            }
+            [self fetch:files index:i+1];
+        });
+        return;
+    }
+    [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@2];
+    NSString *path=self.folder.stringByStandardizingPath;
+    if (![path.stringByResolvingSymlinksInPath isEqual:path]) { [self finish:@"Linked folders are unsupported"]; return; }
+    NSString *failure=[OXBackup snapshot:path.stringByDeletingLastPathComponent];
+    if (failure) { [self finish:failure]; return; }
+    NSFileManager *fm=NSFileManager.defaultManager;
+    NSError *err=nil;
+    if (![fm createDirectoryAtPath:path withIntermediateDirectories:YES attributes:nil error:&err]) { [self finish:err.localizedDescription]; return; }
+    NSMutableArray *added=[NSMutableArray array];
+    for (NSDictionary *file in files) {
+        NSString *name=file[@"filename"];
+        NSString *dest=[path stringByAppendingPathComponent:name];
+        NSString *src=[self.stage.path stringByAppendingPathComponent:name];
+        if ([fm fileExistsAtPath:[dest stringByAppendingString:@".disabled"]]) { failure=name; break; }
+        if ([fm fileExistsAtPath:dest]) {
+            if (![[fm attributesOfItemAtPath:dest error:nil].fileType isEqual:NSFileTypeRegular] || ![fm contentsEqualAtPath:src andPath:dest]) { failure=name; break; }
+            continue;
+        }
+        if (![fm moveItemAtPath:src toPath:dest error:&err]) { failure=err.localizedDescription; break; }
+        [added addObject:dest];
+    }
+    if (failure) for (NSString *file in added) [fm removeItemAtPath:file error:nil];
+    [self finish:failure ? [@"Конфликт файлов · " stringByAppendingString:failure] : @"Установка завершена"];
 }
 @end
 

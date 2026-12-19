@@ -21,12 +21,12 @@
     if (self.style==OXNav) return;
     BOOL bright=self.style==OXPrimary || self.style==OXSelected;
     BOOL row=self.style==OXList;
-    UIBezierPath *path=[UIBezierPath bezierPathWithRoundedRect:CGRectInset(self.bounds,1,1) cornerRadius:row?12:MIN(18,h*.38)];
+    UIBezierPath *path=[UIBezierPath bezierPathWithRoundedRect:CGRectInset(self.bounds,1,1) cornerRadius:MIN(OXCornerRadius(),h*.5)];
     CGContextRef ctx=UIGraphicsGetCurrentContext();
     CGContextSaveGState(ctx);
     [path addClip];
-    UIColor *left=bright?OXRGB(0xd02039):[OXPanel() colorWithAlphaComponent:.91];
-    UIColor *right=bright?(OXInt(@"ox.accent",0)?OXAccent():OXRGB(0x7923c6)):[OXPanel() colorWithAlphaComponent:.68];
+    UIColor *left=bright?OXStart():[OXPanel() colorWithAlphaComponent:.91];
+    UIColor *right=bright?OXEnd():[OXPanel() colorWithAlphaComponent:.68];
     NSArray *colors=@[(id)left.CGColor,(id)right.CGColor];
     CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
     CGGradientRef gradient=CGGradientCreateWithColors(space,(__bridge CFArrayRef)colors,NULL);

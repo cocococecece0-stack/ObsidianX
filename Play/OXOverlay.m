@@ -14,11 +14,25 @@ static double OXCPU(void) {
     getrusage(RUSAGE_SELF,&u);
     return u.ru_utime.tv_sec + u.ru_stime.tv_sec + (u.ru_utime.tv_usec+u.ru_stime.tv_usec)*1e-6;
 }
-static atomic_int oxHz;
+static atomic_int oxHz, oxLimit;
+static int OXCap(NSInteger heat) {
+    return OXFrameLimit((int)OXInt(@"ox.power",0),(int)heat,(int)OXInt(@"ox.thermalFPS",0));
+}
 void OXDidSwap(void) {
     static _Thread_local OXPacer pacer;
     int hz=atomic_load_explicit(&oxHz,memory_order_relaxed);
-    if (hz && OXExcessDelay(&pacer,CACurrentMediaTime(),hz)>0) {
+    int cap=atomic_load_explicit(&oxLimit,memory_order_relaxed);
+    static _Thread_local double prior;
+    if (cap) {
+        double remain=prior+1.0/cap-CACurrentMediaTime();
+        if (remain>0 && remain<=1.0/cap) {
+            static _Thread_local mach_timebase_info_data_t units;
+            if (!units.denom) mach_timebase_info(&units);
+            mach_wait_until(mach_absolute_time()+(uint64_t)(remain*1e9*units.denom/units.numer));
+        }
+        prior=CACurrentMediaTime();
+        pacer=(OXPacer){0};
+    } else if (hz && OXExcessDelay(&pacer,CACurrentMediaTime(),hz)>0) {
         static _Thread_local mach_timebase_info_data_t base;
         if (!base.denom) mach_timebase_info(&base);
         double target=pacer.previous+1.0/hz;
@@ -123,6 +137,7 @@ void OXDidSwap(void) {
 - (void)poll {
     NSProcessInfo *info = NSProcessInfo.processInfo;
     NSInteger t = info.thermalState;
+    atomic_store(&oxLimit, OXCap(t));
     double now = CACurrentMediaTime();
     double cpu = OXCPU();
     double elapsed = now-self.lastSample;
@@ -151,7 +166,7 @@ void OXDidSwap(void) {
         if (showCPU) text=[text stringByAppendingFormat:@" · CPU %.0f%%",work];
         if (showPeak) text=[text stringByAppendingFormat:@" · %u мс",maximum];
         if (self.warned) text=@"Мало ОЗУ";
-        if (t==3) text=@"Перегрев · Пауза";
+        if (t==3) text=@"Критический нагрев";
         NSInteger level=self.warned?3:MIN(3,MAX(0,t));
         if (![self.badge.text isEqualToString:text] || self.badge.tag!=level+1) {
             self.badge.tag=level+1;
@@ -177,6 +192,7 @@ void OXDidSwap(void) {
     [self.timer invalidate];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [self.trace closeFile]; self.trace = nil;
+    atomic_store(&oxLimit,self.window ? OXCap(NSProcessInfo.processInfo.thermalState) : 0);
     atomic_store(&oxHz, self.window && !OXInt(@"ox.unpaced",0) ? (int)self.window.screen.maximumFramesPerSecond : 0);
     if (!self.window) return;
     if (self.note) [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(gamePosition:) name:@"OXGamePosition" object:nil];

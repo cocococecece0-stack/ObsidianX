@@ -80,6 +80,45 @@ NSDictionary *OXReadPads(BOOL reset) {
     for (NSArray *pair in OXKeys()) [labels addObject:pair[0]];
     return @{@"scale":@(getPrefFloat(@"control.button_scale")/100.0),@"labels":labels,@"pads":[NSJSONSerialization dataWithJSONObject:OXValidPads(pads)?pads:OXPadDefaults() options:0 error:nil]};
 }
+static NSDictionary *hardware;
+void OXLoadHardware(void) {
+    hardware = nil;
+    NSString *file = OXLayoutPath([PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"]);
+    NSArray *pads = file ? parseJSONFromFile(file)[@"oxPads"] : nil;
+    if (!OXValidPads(pads)) return;
+    for (NSDictionary *pad in pads) {
+        if ([pad[@"key"] intValue]==19 && [pad[@"hardware"] isKindOfClass:NSDictionary.class]) {
+            hardware = [pad[@"hardware"] copy];
+            break;
+        }
+    }
+}
+static int OXBinding(NSString *key) {
+    id value=hardware[key];
+    return [value isKindOfClass:NSNumber.class] ? [value intValue] : 0;
+}
+int OXMapped(char kind,int button) {
+    if (!hardware.count) return 0;
+    int v=OXBinding([NSString stringWithFormat:@"%c%d",kind,button]);
+    return ((v>=32 && v<=348) || (v>=-3 && v<=-1)) ? v : 0;
+}
+static float OXComponent(int mode,float x,float y,float fallback) {
+    switch (mode) { case 1:return x; case -1:return -x; case 2:return y; case -2:return -y; default:return fallback; }
+}
+void OXAxes(int side,float *x,float *y) {
+    if (!hardware.count) return;
+    float a=*x,b=*y;
+    if (side<2) {
+        float d=fminf(.5f,fmaxf(0,OXBinding(side ? @"R" : @"L")*.01f));
+        float length=hypotf(a,b);
+        float scale=length<=d ? 0 : (length-d)/(length*(1-d));
+        a*=scale; b*=scale;
+    }
+    *x=OXComponent(OXBinding(side==0 ? @"LX" : side==1 ? @"RX" : @"MX"),a,b,a);
+    *y=OXComponent(OXBinding(side==0 ? @"LY" : side==1 ? @"RY" : @"MY"),a,b,b);
+}
+BOOL OXSwapSticks(void) { return OXBinding(@"swap")==1; }
+
 NSString *OXWritePads(NSData *json) {
     NSArray *pads=json ? [NSJSONSerialization JSONObjectWithData:json options:0 error:nil] : nil;
     if (!OXValidPads(pads)) return @"Оставьте кнопку Меню. Допустимо до 40 кнопок.";

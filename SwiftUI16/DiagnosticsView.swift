@@ -1,7 +1,53 @@
 import SwiftUI
 
 struct DiagnosticsView: View {
-    let model: LauncherModel
+    @ObservedObject var model: LauncherModel
+    @State private var cause = ""
+    @State private var jar = ""
+    @State private var result = ""
+    private var diagnosis: String {
+        switch cause {
+        case "memory": return "Java ran out of memory"
+        case "java": return "Incompatible Java version"
+        case "dependency": return "Missing dependency"
+        case "mod": return "Mod conflict"
+        default: return "Renderer error"
+        }
+    }
+    private func apply(java:String,renderer:String) {
+        if model.send("settings",["name":model.selectedID,"java":java,"renderer":renderer,"args":model.arguments]) { dismiss() }
+        else { result = model.error ?? "" }
+    }
+    private var doctor: some View {
+        HStack {
+            Label(diagnosis,systemImage:"stethoscope").bold()
+            Spacer()
+            if cause == "memory" {
+                Button("RAM Auto") { if model.send("auto",["value":true]) { dismiss() } }
+            } else if cause == "java" {
+                Menu("Change Java") {
+                    ForEach(["8","17","21","25"],id:\.self) { v in
+                        Button("Java " + v) { apply(java:v,renderer:model.renderer) }
+                    }
+                }
+            } else if cause == "renderer" {
+                Menu("Change renderer") {
+                    ForEach(model.renderers.keys.sorted(),id:\.self) { key in
+                        Button(model.renderers[key] ?? key) { apply(java:model.java,renderer:key) }
+                    }
+                }
+            } else if cause == "mod" && !jar.isEmpty {
+                Button("Disable " + jar) {
+                    if model.send("toggle",["name":model.selectedID,"kind":"mods","file":jar,"enabled":false]) {
+                        model.reloadMods()
+                        dismiss()
+                    } else { result = model.error ?? "" }
+                }
+            } else {
+                Button("Mods & Packs") { model.open(.mods); dismiss() }
+            }
+        }.padding(8).background(Color.secondary.opacity(0.15),in:RoundedRectangle(cornerRadius:10))
+    }
     @State private var text = ""
     @State private var query = ""
     @State private var filter = 0
@@ -26,6 +72,8 @@ struct DiagnosticsView: View {
                     copied = true
                 }.disabled(filtered.isEmpty)
             }
+            if !cause.isEmpty { doctor }
+            if !result.isEmpty { Text(result).foregroundColor(.orange) }
             Picker("Фильтр", selection: $filter) {
                 ForEach(["Все","Errors","Render","JVM"].indices, id: \.self) { i in
                     Text(["Все","Errors","Render","JVM"][i]).tag(i)
@@ -38,7 +86,14 @@ struct DiagnosticsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }.padding().onAppear {
-            text = model.call("signals", [:])["text"] as? String ?? ""
+            let reply = model.call("signals", ["name":model.selectedID])
+            text = reply["text"] as? String ?? ""
+            let data = reply["doctor"] as? [String:String] ?? [:]
+            cause = data["cause"] ?? ""
+            if let file = data["jar"] {
+                model.reloadMods()
+                if model.mods.contains(where: { $0.enabled && $0.filename == file }) { jar = file }
+            }
         }.onChange(of: filtered) { _ in copied = false }
     }
 }

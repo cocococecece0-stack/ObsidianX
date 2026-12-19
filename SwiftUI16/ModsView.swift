@@ -91,6 +91,7 @@ struct ModsView: View {
                     Text(tab == 2 ? "Saves & Worlds" : "Mod Manager").font(.headline)
                     Spacer()
                     if tab == 0 && model.current.loader == "Fabric" {
+                        Button("Optimize") { model.send("catalog",["optimize":true]) }
                         Button("Modrinth +") { model.send("catalog") }
                     }
                 }

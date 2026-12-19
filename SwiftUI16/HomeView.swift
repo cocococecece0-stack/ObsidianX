@@ -61,7 +61,7 @@ struct HomeView: View {
         VStack(spacing: 0) {
             model.artwork("OXUILogo",small:true).resizable().scaledToFit().frame(width: 44,height: 44)
                 .shadow(color:p.accent.opacity(0.55),radius:6)
-            Text("ObsidianX").font(.voxel(18,bold:true))
+            Text("ObsidianX").font(.brandPixel(18,bold:true))
                 .foregroundStyle(p.brand).padding(.bottom, 9)
             Button {
                 if streamer { model.error = "Turn off Streamer Mode to show player names." }
@@ -91,7 +91,7 @@ struct HomeView: View {
         HStack(spacing: item == .instances ? 3 : 6) {
             Image(systemName: item.icon).frame(width: 15)
                 .foregroundColor(item == model.route ? p.pink : p.secondary)
-            Text(item.rawValue).font(.voxel(item == .instances ? 8.5 : 10))
+            Text(item.rawValue).font(.voxel(item == .instances ? 10 : 11))
                 .minimumScaleFactor(0.62).allowsTightening(true)
             Spacer(minLength: 0)
             if item == .instances {
@@ -141,7 +141,7 @@ struct HomeView: View {
     private var play: some View {
         Button(action: launch) {
             VStack(spacing: 1) {
-                Text(model.busy ? "DETAILS" : "PLAY").font(.voxel(20,bold:true))
+                Text(model.busy ? "DETAILS" : "PLAY").font(model.busy ? .voxel(20,bold:true) : .brandPixel(20,bold:true))
                 Text(streamer ? (model.busy ? "Запуск…" : "ObsidianX") : model.status)
                     .font(.system(size: 10))
             }
@@ -157,7 +157,7 @@ struct HomeView: View {
     private var installed: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Instances").font(.voxel(11,bold:true))
+                Text("Instances").font(.brandPixel(11,bold:true))
                 Spacer()
                 Menu("Недавние") {
                     let recent = UserDefaults.standard.stringArray(forKey: "ox.history") ?? []
@@ -199,7 +199,7 @@ struct HomeView: View {
 
     private var presets: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("Touch Controls").font(.voxel(10,bold:true))
+            Text("Touch Controls").font(.brandPixel(10,bold:true))
             HStack(spacing: 4) {
                 ForEach(InputPreset.allCases, id: \.self) { mode in
                     Button { if model.send("preset", ["value": mode.rawValue]) { model.input = mode } } label: {
@@ -217,7 +217,7 @@ struct HomeView: View {
 
     private var system: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("System & Privacy").font(.voxel(10,bold:true))
+            Text("System & Privacy").font(.brandPixel(10,bold:true))
             if !model.hideStats {
                 Text(model.autoRAM ? "RAM · Auto at launch" : "RAM · \(model.ram) / \(model.ramLimit) MiB")
                     .font(.system(size: 10)).foregroundColor(p.secondary)

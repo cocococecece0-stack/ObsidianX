@@ -52,6 +52,30 @@ static inline NSString *OXSignals(NSString *raw) {
     return flags.count ? [flags componentsJoinedByString:@"\n"] : @"нет известных сигнатур";
 }
 
+// Return stable keys. Never pass arbitrary log lines to SwiftUI.
+static inline NSDictionary *OXDiagnosis(NSString *raw) {
+    if (!raw.length) return @{};
+    NSArray *rules = @[
+        @[@"memory",@"OutOfMemoryError|Java heap space|GC overhead limit exceeded|Could not reserve enough space"],
+        @[@"java",@"UnsupportedClassVersionError|unsupported class file major version"],
+        @[@"dependency",@"missing (?:mandatory )?dependenc|requires [^\\n]{1,240}(?:missing|not installed|absent)|NoClassDefFoundError"],
+        @[@"mod",@"mixin(?: apply failed|transformererror|applyerror|.*exception)|incompatible mods|mod conflict|conflicts with"],
+        @[@"renderer",@"GLFW error|GL_(?:INVALID|OUT_OF_MEMORY)|EGL_BAD_|OpenGL error|GL4ES error|failed to create (?:gl|window)|renderer error"]
+    ];
+    for (NSArray *rule in rules) {
+        NSRange hit = [raw rangeOfString:rule[1] options:NSRegularExpressionSearch|NSCaseInsensitiveSearch];
+        if (!hit.length) continue;
+        if ([rule[0] isEqual:@"mod"] && !OXInt(@"ox.streamer",0)) {
+            NSString *line = [raw substringWithRange:[raw lineRangeForRange:hit]];
+            NSRegularExpression *re=[NSRegularExpression regularExpressionWithPattern:@"(?<![\\w.\\-+])[\\w][\\w.+-]{0,160}\\.jar\\b" options:NSRegularExpressionCaseInsensitive error:nil];
+            NSArray *matches=[re matchesInString:line options:0 range:NSMakeRange(0,line.length)];
+            if (matches.count==1) return @{@"cause":rule[0],@"jar":[line substringWithRange:[matches.firstObject range]]};
+        }
+        return @{@"cause":rule[0]};
+    }
+    return @{};
+}
+
 static inline NSString *OXVersionLabel(NSString *version) {
     if (![version isKindOfClass:NSString.class]) return @"unknown";
     BOOL fabric = [version hasPrefix:@"fabric-loader-"];

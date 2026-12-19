@@ -82,9 +82,9 @@ struct ShelfCard: ViewModifier {
     var active: Bool
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius:CGFloat(radius),style:.continuous)
-        content.background(p.panel,in:shape)
+        content.modifier(WallpaperCard(shape:shape,p:p))
             .background(p.accent.opacity(active ? glow/500 : 0),in:shape)
-            .overlay(shape.strokeBorder(active ? p.accent : p.line,lineWidth:active ? 1.5 : 1))
+            .overlay(shape.strokeBorder(active ? p.accent : p.line,lineWidth:active ? 1.5 : 0.5))
             .shadow(color:p.accent.opacity(active ? glow/350 : 0),radius:6)
     }
 }
@@ -226,6 +226,7 @@ struct PackShelf: View {
                 Spacer()
                 Text("Modrinth · Fabric").font(.headline)
                 if model.current.loader == "Fabric" {
+                    ShelfButton(name:"Optimize",icon:"bolt.fill",p:p) { model.send("catalog",["optimize":true]) }
                     ShelfButton(name:"Browse compatible mods",icon:"magnifyingglass",p:p,primary:true) { model.send("catalog") }
                 } else {
                     Text("Select a Fabric instance to browse compatible mods.")

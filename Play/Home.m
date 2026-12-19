@@ -291,7 +291,13 @@ extern NSString *OXCommitProfile(NSDictionary *item);
         NSString *launcher=@(getenv("AME_HOME"));
         NSString *gameLog=OXLogPart(dir,[dir stringByAppendingPathComponent:@"logs/latest.log"],NO);
         NSString *nativeLog=OXLogPart(launcher,[launcher stringByAppendingPathComponent:@"latestlog.old.txt"],NO);
-        return @{@"text":OXSignals([NSString stringWithFormat:@"%@\n%@",gameLog ?: @"", nativeLog ?: @""])};
+        NSDate *modified=[NSFileManager.defaultManager attributesOfItemAtPath:[dir stringByAppendingPathComponent:@"logs/latest.log"] error:nil].fileModificationDate;
+        NSString *report=OXRecentCrash(dir,modified ? [modified dateByAddingTimeInterval:-60] : NSDate.distantPast);
+        NSString *crash=report ? OXLogPart(dir,report,YES) : nil;
+        NSDictionary *doctor=OXDiagnosis(crash);
+        if (!doctor.count) doctor=OXDiagnosis(gameLog);
+        if (!doctor.count && !gameLog.length) doctor=OXDiagnosis(nativeLog);
+        return @{@"text":OXSignals([NSString stringWithFormat:@"%@\n%@\n%@",crash ?: @"",gameLog ?: @"",nativeLog ?: @""]),@"doctor":doctor};
     }
     if ([action isEqual:@"preview"]) {
         NSString *game=[PLProfiles resolveKeyForCurrentProfile:@"gameDir"];
@@ -355,7 +361,11 @@ extern NSString *OXCommitProfile(NSDictionary *item);
     else if ([action isEqual:@"advanced"]) OXPush(self,[OXSettings new]);
     else if ([action isEqual:@"inputSettings"]) OXPush(self,[[OXSettings alloc] initWithPage:2]);
     else if ([action isEqual:@"performance"]) OXPush(self,[[OXSettings alloc] initWithPage:1]);
-    else if ([action isEqual:@"catalog"]) OXPush(self,[OXMods new]);
+    else if ([action isEqual:@"catalog"]) {
+        OXMods *mods=[OXMods new];
+        mods.optimize=[d[@"optimize"] boolValue];
+        OXPush(self,mods);
+    }
     else if ([action isEqual:@"diagnostics"]) OXShareDiagnostics(self,self.host.view);
     else if ([action isEqual:@"select"]) {
         NSString *failure=[[OXInstances new] activate:d[@"name"]];

@@ -101,7 +101,12 @@ struct ControlsEditorView: View {
 
     private func save(export: Bool) {
         do {
-            let doc = try LayoutDocument(studio.pads)
+            var pads = studio.pads
+            // Keep one authoritative binding map when duplicating or reordering menu controls.
+            let map = pads.compactMap(\.hardware).first
+            for i in pads.indices { pads[i].hardware = nil }
+            if let index = pads.firstIndex(where: \.isMenu) { pads[index].hardware = map }
+            let doc = try LayoutDocument(pads)
             _ = try StudioPad.decode(doc.data, count: studio.labels.count)
             if export { document = doc; exporting = true; return }
             if model.send("save", ["pads": doc.data, "name": studio.owner]) { model.open(.controls) }

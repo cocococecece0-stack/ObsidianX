@@ -14,6 +14,7 @@ static inline int OXProcessorBudget(NSInteger setting, uint64_t bytes, NSInteger
 }
 static inline int OXBudget(void) {
     NSProcessInfo *p = NSProcessInfo.processInfo;
+    if (OXInt(@"ox.power",0)==1) return MIN(2,(int)p.processorCount);
     NSInteger mode=OXInt(@"ox.workers",0);
     if (!mode && p.thermalState>=NSProcessInfoThermalStateSerious) return MIN(2,(int)p.processorCount);
     return OXProcessorBudget(mode,p.physicalMemory,p.processorCount);
@@ -22,6 +23,7 @@ static inline int OXBudget(void) {
 // use two workers, but the chunk pool can be constrained independently.
 static inline int OXChunkBudget(int budget) {
     if (budget<2) return 0;
+    if (OXInt(@"ox.power",0)==1) return 1;
     NSInteger setting=OXInt(@"ox.background",0);
     if (setting==0) {
         NSProcessInfo *p = NSProcessInfo.processInfo;

@@ -25,7 +25,7 @@ struct LauncherBackdrop:View {
     let p:OXPalette
     @AppStorage("ox.wallpaper") var enabled = false
     @AppStorage("ox.artRevision") var revision = ""
-    @AppStorage("ox.blur") var blur = 75.0
+
     @State private var image:UIImage?
     var body:some View {
         GeometryReader { g in
@@ -36,11 +36,11 @@ struct LauncherBackdrop:View {
                         .frame(width:g.size.width,height:g.size.height).clipped().opacity(0.38)
                 }
             }
-        }.task(id:revision + String(enabled) + String(Int(blur))) {
+        }.task(id:revision + String(enabled)) {
             guard enabled else { image = nil; return }
             try? await Task.sleep(nanoseconds:100_000_000)
             guard !Task.isCancelled else { return }
-            let width = Int(1450 * pow(0.015,blur/100))
+            let width = 1600
             let thumb = await Task.detached(priority:.utility) { try? Wallpaper.thumbnail(Wallpaper.file,width:width) }.value
             if !Task.isCancelled { image = thumb }
         }
@@ -97,7 +97,12 @@ struct StyleShelf:View {
                             }.padding(6).tile(p)
                         }
                     }
-                    ShelfSlider(title:"Background Blur",value:$blur).disabled(!enabled)
+                    Picker("Background Blur",selection:$blur) {
+                        Text("Off").tag(0.0)
+                        Text("Light").tag(35.0)
+                        Text("Regular").tag(75.0)
+                    }.pickerStyle(.segmented).disabled(!enabled)
+                    .onAppear { blur = blur <= 0 ? 0 : blur < 55 ? 35 : 75 }
                 }
                 HStack(spacing:22) {
                     ShelfSlider(title:"Glow Intensity",value:$glow)
@@ -136,5 +141,19 @@ struct StyleShelf:View {
                 } catch { model.error = "Enter #RRGGBB" }
             }
         }
+    }
+}
+
+struct WallpaperCard: ViewModifier {
+    @AppStorage("ox.wallpaper") var wallpaper = false
+    @AppStorage("ox.blur") var strength = 75.0
+    @Environment(\.accessibilityReduceTransparency) var reduce
+    let shape: RoundedRectangle
+    let p: OXPalette
+    func body(content: Content) -> some View {
+        if wallpaper && strength > 0 && !reduce {
+            content.background(p.rail.opacity(0.45),in:shape)
+                .background(strength < 55 ? Material.ultraThin : Material.regular,in:shape)
+        } else { content.background(p.panel,in:shape) }
     }
 }

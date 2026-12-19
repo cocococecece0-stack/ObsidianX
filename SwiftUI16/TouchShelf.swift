@@ -41,6 +41,7 @@ struct ShelfSlider: View {
 struct TouchShelf: View {
     @ObservedObject var model:LauncherModel
     let p:OXPalette
+    @State private var hardware = [String:Int]()
     @State private var tab = 0
     @State private var pads = [StudioPad]()
     @State private var labels = [String]()
@@ -63,15 +64,7 @@ struct TouchShelf: View {
                     if tab == 0 {
                         ForEach(pads) { pad in padView(pad,area.size) }
                     } else {
-                        VStack(spacing:10) {
-                            Image(systemName:tab == 1 ? "gamecontroller.fill" : "keyboard").font(.largeTitle)
-                            if tab == 1 {
-                                Text(GCController.controllers().first?.vendorName ?? "No controller connected")
-                            } else {
-                                Text(GCKeyboard.coalesced == nil ? "No keyboard" : "Keyboard connected")
-                                Text(GCMouse.current == nil ? "No mouse" : "Mouse connected")
-                            }
-                        }.padding(14).background(p.ink.opacity(0.82),in:RoundedRectangle(cornerRadius:14))
+                        HardwareMap(bindings:$hardware,gamepad:tab == 1).background(p.ink.opacity(0.94))
                     }
                 }
             }.clipShape(RoundedRectangle(cornerRadius:13))
@@ -88,6 +81,15 @@ struct TouchShelf: View {
                     Toggle("Haptic Feedback",isOn:$vibration).frame(width:160)
                         .onChange(of:vibration) { value in model.send("touch",["haptic":value]) }
                     Spacer()
+                    if tab != 0 {
+                        Button("Reset") { hardware = [:] }
+                        Button("Apply") {
+                            guard let index = pads.firstIndex(where: \.isMenu) else { return }
+                            var next = pads
+                            next[index].hardware = hardware
+                            if let data = try? JSONEncoder().encode(next),model.send("save",["pads":data,"name":model.selectedID]) { pads = next }
+                        }.disabled(pads.isEmpty)
+                    }
                     ShelfButton(name:"Input settings",icon:"slider.horizontal.3",p:p) { model.send("inputSettings") }.disabled(hidden)
                     ShelfButton(name:"Edit Layout",icon:"pencil",p:p,primary:true) { model.detail = .editor }
                 }
@@ -117,10 +119,71 @@ struct TouchShelf: View {
         let info = model.call("layout",["reset":false])
         labels = info["labels"] as? [String] ?? []
         pads = (try? StudioPad.decode(info["pads"] as? Data ?? Data(),count:labels.count)) ?? []
+        hardware = pads.first(where: \.isMenu)?.hardware ?? [:]
         alpha = max(15,(pads.first?.alpha ?? 0.78)*100)
         let options = model.call("touch",[:])
         speed = max(10,min(200,options["speed"] as? Double ?? 100))
         vibration = options["haptic"] as? Bool ?? true
         hide = options["hide"] as? Bool ?? false
+    }
+}
+
+struct HardwareMap: View {
+    @Binding var bindings:[String:Int]
+    let gamepad:Bool
+    private var keys:[Int] { Array(65...90) + Array(48...57) + [32,256,257,258,340,341,342] + Array(262...265) + Array(290...301) }
+    private func keyName(_ key:Int) -> String {
+        if (48...90).contains(key), let scalar = UnicodeScalar(key) { return String(scalar) }
+        if (290...301).contains(key) { return "F" + String(key-289) }
+        return [32:"Space",256:"Esc",257:"Enter",258:"Tab",340:"Shift",341:"Ctrl",342:"Alt",262:"→",263:"←",264:"↓",265:"↑"][key] ?? "—"
+    }
+    private var sources:[(String,String)] {
+        if gamepad {
+            let names = ["A","B","X","Y","LB","RB","Back","Start","Guide","L3","R3","↑","→","↓","←"]
+            return names.indices.map { ("g\($0)",names[$0]) } + [("g349","LT"),("g350","RT")]
+        }
+        return (0..<8).map { ("m\($0)","Mouse \($0+1)") } + keys.map { ("k\($0)",keyName($0)) }
+    }
+    private func value(_ key:String) -> Binding<Int> {
+        Binding(get:{bindings[key] ?? 0},set:{bindings[key] = $0 == 0 ? nil : $0})
+    }
+    var body:some View {
+        ScrollView {
+            VStack {
+                if gamepad {
+                    Toggle("Swap sticks",isOn:Binding(get:{bindings["swap"] == 1},set:{bindings["swap"] = $0 ? 1 : 0}))
+                }
+                ForEach(gamepad ? ["L","R"] : ["M"],id:\.self) { axis in
+                    if gamepad {
+                        ShelfSlider(title:axis+" · Dead zone",value:Binding(get:{Double(bindings[axis] ?? 0)},set:{bindings[axis] = Int($0)}),range:0...50)
+                    }
+                    HStack {
+                        Text(axis)
+                        ForEach(["X","Y"],id:\.self) { component in
+                            Picker(component,selection:value(axis+component)) {
+                                Text(component).tag(0)
+                                ForEach([1,-1,2,-2],id:\.self) { i in
+                                    Text((i<0 ? "−" : "+") + (abs(i)==1 ? "X" : "Y")).tag(i)
+                                }
+                            }.pickerStyle(.menu)
+                        }
+                    }
+                }
+                let options = sources
+                LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())]) {
+                    ForEach(options.indices,id:\.self) { i in
+                        HStack {
+                            Text(options[i].1)
+                            Spacer()
+                            Picker(options[i].1,selection:value(options[i].0)) {
+                                Text("Default").tag(0)
+                                ForEach(keys,id:\.self) { key in Text(keyName(key)).tag(key) }
+                                ForEach(1...3,id:\.self) { j in Text("Mouse \(j)").tag(-j) }
+                            }.labelsHidden().pickerStyle(.menu)
+                        }.padding(.horizontal,8)
+                    }
+                }
+            }.padding(10)
+        }
     }
 }

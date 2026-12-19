@@ -26,6 +26,14 @@ static inline int OXAutoHeap(OXResources plan, int requested, uint64_t available
     return room<upper ? (int)(room/16)*16 : upper;
 }
 
+static inline int OXProfileHeap(OXResources plan,int requested,uint64_t available,int power) {
+    return OXAutoHeap(plan,power == 2 ? plan.maxHeapMiB : requested,available);
+}
+static inline int OXFrameLimit(int power,int heat,int cap) {
+    if (heat >= 2 && (cap == 30 || cap == 45)) return cap;
+    return power == 1 ? 60 : 0;
+}
+
 typedef struct { double x,y,w,h; } OXRect;
 enum { OXMark,OXControlsNav,OXModsNav,OXReportNav,OXPrefsNav,OXBuild,OXPlayer,
        OXCaption,OXBrand,OXDetails,OXVersion,OXPlay,OXStats,OXNodeCount };

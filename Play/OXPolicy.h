@@ -7,6 +7,10 @@ static inline NSInteger OXInt(NSString *key, NSInteger fallback) {
     id n = [NSUserDefaults.standardUserDefaults objectForKey:key];
     return n ? [n integerValue] : fallback;
 }
+static inline NSString *OXBuildLabel(void) {
+    NSDictionary *info = [NSBundle mainBundle].infoDictionary;
+    return [NSString stringWithFormat:@"ObsidianX %@ pre (%@)", info[@"CFBundleShortVersionString"] ?: @"?", info[@"CFBundleVersion"] ?: @"?"];
+}
 static inline NSString *OXHeat(NSInteger t) {
     return (@[@"Норма",@"Тёплый",@"Горячий",@"Перегрев"])[MIN(3,MAX(0,t))];
 }

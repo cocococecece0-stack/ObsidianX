@@ -71,8 +71,8 @@ static NSString *OXReport(void) {
     NSProcessInfo *info = NSProcessInfo.processInfo;
     NSOperatingSystemVersion os = info.operatingSystemVersion;
     NSMutableString *out = [NSMutableString stringWithFormat:
-        @"ObsidianX 1.1501 pre (1501) / diagnostics 4\n%s / iOS %ld.%ld.%ld / RAM %llu MiB\n",
-        u.machine,(long)os.majorVersion,(long)os.minorVersion,(long)os.patchVersion,info.physicalMemory>>20];
+        @"%@ / diagnostics 4\n%s / iOS %ld.%ld.%ld / RAM %llu MiB\n",
+        OXBuildLabel(),u.machine,(long)os.majorVersion,(long)os.minorVersion,(long)os.patchVersion,info.physicalMemory>>20];
     NSString *home = OXHome();
     if (s) {
         [out appendFormat:@"Minecraft %@ / Java %@ / renderer %@\n",s[@"version"],s[@"java"],s[@"renderer"]];
@@ -102,6 +102,20 @@ static NSString *OXReport(void) {
     [out appendString:@"\n[measurements]\n"];
     [out appendString:OXSampleHeader()];
     for (NSString *line in s[@"recent"]) [out appendString:line];
+    if (OXInt(@"ox.streamer",0)) {
+        // Keep the numeric CSV samples intact. They contain only typed metrics.
+        NSUInteger tail = out.length - [out rangeOfString:@"\n[measurements]\n"].location;
+        NSString *dir = [home stringByAppendingPathComponent:@"accounts"];
+        for (NSString *name in [NSFileManager.defaultManager contentsOfDirectoryAtPath:dir error:nil]) {
+            if (![name.pathExtension.lowercaseString isEqual:@"json"]) continue;
+            NSString *nick = name.stringByDeletingPathExtension;
+            if (nick.length >= 3) {
+                [out replaceOccurrencesOfString:nick withString:@"***" options:NSCaseInsensitiveSearch range:NSMakeRange(0,out.length-tail)];
+            }
+        }
+        NSString *mask = @"(?i)(?:/(?:private/)?var/mobile/[^\\r\\n]*|(?:\\d{1,3}\\.){3}\\d{1,3}|(?:[a-f0-9]{0,4}:){2,7}[a-f0-9]{0,4}|(?:[\\p{L}0-9_-]+\\.)+[\\p{L}]{2,})";
+        [out replaceOccurrencesOfString:mask withString:@"***" options:NSRegularExpressionSearch range:NSMakeRange(0,out.length-tail)];
+    }
     return out;
 }
 

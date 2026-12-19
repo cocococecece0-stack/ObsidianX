@@ -19,6 +19,7 @@ struct MainView: View {
         .overlay { if model.working { ProgressView().padding().tile(p) } }
         .foregroundColor(p.text)
         .tint(p.accent)
+        .monospacedDigit()
         .background(p.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .modifier(ReleaseCheck())
@@ -28,7 +29,7 @@ struct MainView: View {
                     p.background.ignoresSafeArea()
                     VStack {
                         model.artwork(model.cover).resizable().scaledToFill().frame(width: 282, height: 108).clipped().cornerRadius(16)
-                        Text("ObsidianX").font(.voxel(30,bold:true)).foregroundStyle(p.brand)
+                        Text("ObsidianX").font(.brandPixel(30,bold:true)).foregroundStyle(p.brand)
                         Text(model.preparing ? "Резервное копирование…" : (theme.streamerMode ? "Запуск…" : model.status)).foregroundStyle(p.secondary)
                     }
                 }

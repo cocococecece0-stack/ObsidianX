@@ -8,6 +8,9 @@ struct PreferenceShelf:View {
     @AppStorage("ox.video.volume") var volume = -1.0
     @AppStorage("ox.video.lang") var language = ""
     @AppStorage("ox.updates") var checks = false
+    @AppStorage("ox.power") var power = 0
+    @AppStorage("ox.thermalFPS") var cap = 0
+    @State private var tools = false
     @State private var diagnostics = false
     @State private var confirmation = false
     @State private var cleared = false
@@ -15,7 +18,7 @@ struct PreferenceShelf:View {
     var p:OXPalette { theme.palette }
     func section<Content:View>(_ title:String,_ icon:String,@ViewBuilder content:()->Content) -> some View {
         VStack(alignment:.leading,spacing:4) {
-            Label(title,systemImage:icon).font(.voxel(11,bold:true))
+            Label(title,systemImage:icon).font(.brandPixel(11,bold:true))
             Spacer(minLength:0)
             content()
         }.padding(.horizontal,12).padding(.vertical,8).frame(maxWidth:.infinity,maxHeight:.infinity).shelf(p)
@@ -33,6 +36,8 @@ struct PreferenceShelf:View {
             }
             Toggle("Check for Updates",isOn:$checks)
             Toggle("Streamer Mode",isOn:$theme.streamerMode)
+            Button("Legacy / Input") { model.send("advanced") }.disabled(theme.streamerMode)
+            Button("Tools") { tools = true }
         }
     }
     var performance:some View {
@@ -55,9 +60,17 @@ struct PreferenceShelf:View {
                     Text(model.java == "0" ? "Auto ▾" : "Java \(model.java) ▾").padding(5).tile(p)
                 }
             }
-            Button { model.detail = .preferences } label: {
-                Label("JVM Arguments",systemImage:"terminal").frame(maxWidth:.infinity).frame(height:21).tile(p)
+            Toggle("Auto RAM",isOn:model.flag("auto",\.autoRAM))
+            Picker("Power",selection:$power) {
+                Text("Cool").tag(1)
+                Text("Balanced").tag(0)
+                Text("Maximum").tag(2)
+            }.pickerStyle(.segmented).onChange(of:power) { value in
+                UserDefaults.standard.set(value == 1 ? 1 : 0,forKey:"ox.background")
+                UserDefaults.standard.set(0,forKey:"ox.workers")
+                if value == 2 { model.send("auto",["value":true]) }
             }
+            if !theme.streamerMode { JVMEditor(model:model,p:p) }
         }
     }
     func apply(_ java:String,_ renderer:String) {
@@ -75,11 +88,18 @@ struct PreferenceShelf:View {
                 } label: { Text((model.renderers[model.renderer] ?? model.renderer)+" ▾").padding(4).tile(p) }
             }
             ShelfSlider(title:"Max FPS",value:Binding(get:{fps == 0 ? 120 : fps},set:{fps = $0}),range:10...260,suffix:"",automatic:fps == 0)
+            Toggle("FPS Overlay",isOn:model.flag("hud",\.fpsOverlay))
+            Text("Thermal FPS limit")
+            Picker("Thermal FPS limit",selection:$cap) {
+                Text("Off").tag(0)
+                Text("30").tag(30)
+                Text("45").tag(45)
+            }.pickerStyle(.segmented)
             ShelfSlider(title:"Volume",value:Binding(get:{volume < 0 ? 100 : volume},set:{volume = $0}),automatic:volume < 0)
         }
     }
     var account:some View {
-        section("Account","person.crop.circle") {
+        section("Diagnostics & Account","person.crop.circle") {
             Button { model.send("player") } label: {
                 HStack {
                     Avatar(colors:p.avatarColors).frame(width:30,height:30)
@@ -89,7 +109,9 @@ struct PreferenceShelf:View {
                     }
                 }
             }.disabled(theme.streamerMode)
-            Spacer(minLength:0)
+            Toggle("Console Logs",isOn:model.flag("logs",\.consoleLogs))
+            Button("View Crash Logs") { diagnostics = true }.disabled(theme.streamerMode)
+            Button("Share diagnostics") { model.send("diagnostics") }
             Button { model.send("logout") } label: {
                 Label("Sign Out",systemImage:"rectangle.portrait.and.arrow.right")
                     .frame(maxWidth:.infinity).padding(6).foregroundColor(p.pink).tile(p)
@@ -100,23 +122,26 @@ struct PreferenceShelf:View {
         VStack(spacing:8) {
             ShelfHeader(.settings) {
                 CurrentMenu(model:model,p:p)
-                ShelfButton(name:"Advanced",icon:"gearshape",p:p) { model.detail = .preferences }
             }
-            HStack(spacing:10) { general; performance }.frame(height:120)
-            HStack(spacing:10) { video; account }.frame(height:123)
+            ScrollView {
+                VStack(spacing:10) {
+                    HStack(alignment:.top,spacing:10) { general; performance }
+                    HStack(alignment:.top,spacing:10) { video; account }
+                }
+            }.scrollDismissesKeyboard(.interactively)
             HStack(spacing:10) {
                 Button(cleared ? "Web Cache Cleared" : "Clear Web Cache") {
                     URLCache.shared.removeAllCachedResponses()
                     cleared = true
                 }.frame(maxWidth:.infinity).padding(7).tile(p)
-                Button("View Crash Logs") { diagnostics = true }.frame(maxWidth:.infinity).padding(7).tile(p).disabled(theme.streamerMode)
                 Button("Reset Defaults") { confirmation = true }.frame(maxWidth:.infinity).padding(7).tile(p)
             }
         }.sheet(isPresented:$diagnostics) { DiagnosticsView(model:model) }
+        .sheet(isPresented:$tools) { ToolsView(model:model) }
         .alert("Reset launcher preferences?",isPresented:$confirmation) {
             Button("Cancel",role:.cancel) {}
             Button("Reset",role:.destructive) {
-                fps = 0; volume = -1; language = ""; checks = false
+                power = 0; cap = 0; fps = 0; volume = -1; language = ""; checks = false
                 theme.preset = .purple
                 for key in ["ox.wallpaper","ox.radius","ox.blur","ox.glow"] { UserDefaults.standard.removeObject(forKey:key) }
                 if model.send("auto",["value":true]) { model.autoRAM = true }
