@@ -3,6 +3,16 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <math.h>
+#include <string.h>
+
+static inline int OXRenderPercent(uint64_t memoryMiB,int configured,bool manual) {
+    if (!manual && configured==100 && memoryMiB>0 && memoryMiB<=4096) return 85;
+    return configured;
+}
+static inline bool OXSafeDraw(const char *model,int power) {
+    return (power==0 || power==1) && model && (!strcmp(model,"iPhone12,1") ||
+        !strcmp(model,"iPhone12,3") || !strcmp(model,"iPhone12,5") || !strcmp(model,"iPhone12,8"));
+}
 
 static inline bool OXApplyLight(bool requested, bool customGraphics) { return requested && !customGraphics; }
 

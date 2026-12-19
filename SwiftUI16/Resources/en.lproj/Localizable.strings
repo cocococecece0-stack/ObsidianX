@@ -651,3 +651,12 @@
 "Local" = "Local";
 "Private" = "Private";
 "Crashes · 7 days" = "Crashes · 7 days";
+"Label exceeds 32 characters" = "Label exceeds 32 characters";
+"Menu cannot send commands" = "Menu cannot send commands";
+"Use /rtp, /home, /spawn, /back, /help or /tp Name" = "Use /rtp, /home, /spawn, /back, /help or /tp Name";
+"Key codes must be 32–348, up to four" = "Key codes must be 32–348, up to four";
+"F3+C updates XYZ. Tap to copy or send with T: /rtp, /home, /spawn, /back, /help, /tp Name." = "F3+C updates XYZ. Tap to copy or send with T: /rtp, /home, /spawn, /back, /help, /tp Name.";
+"Drag FPS overlay" = "Drag FPS overlay";
+"Taps pass through unless dragging is enabled." = "Taps pass through unless dragging is enabled.";
+"Fabric optimization" = "Fabric optimization";
+"Install modpack in a new instance?" = "Install modpack in a new instance?";

@@ -74,8 +74,8 @@ struct FavoriteProvider:TimelineProvider {
         guard let address = group.string(forKey:"server"),!address.isEmpty,
               let parts = URLComponents(string:"tcp://"+address),let host = parts.host,
               let port = UInt16(exactly:parts.port ?? 25565) else { submit(localized("Add favorite"));return }
-        StatusClient().start(host:host.trimmingCharacters(in:CharacterSet(charactersIn:"[]")),port:port,game:"1.20.5") { status,ms in
-            submit(status.map{$0.count+" · "+String(ms)+" ms"} ?? localized("Offline"))
+        StatusClient().start(host:host.trimmingCharacters(in:CharacterSet(charactersIn:"[]")),port:port,game:"1.20.5",resolveSRV:parts.port == nil) { status,ms in
+            submit(status.map{$0.count+" · "+(ms < 0 ? "—" : String(ms))+" ms"} ?? localized("Offline"))
         }
     }
 }

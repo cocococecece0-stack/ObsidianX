@@ -5,6 +5,9 @@ import ImageIO
 
 struct SkinStudioView:View {
     let root:URL
+    let gameRoot:URL?
+    let release:String
+    @State private var defaults = [Bool:UIImage]()
     @Environment(\.dismiss) private var dismiss
     @State private var skin:UIImage?
     @State private var cape:UIImage?
@@ -16,17 +19,62 @@ struct SkinStudioView:View {
     @State private var issue = ""
     @State private var files = [URL]()
     @State private var scene = SCNScene()
-    private var image:UIImage? { editingCape ? cape : skin }
+    private var activeSkin:UIImage? { skin ?? defaults[slim] }
+    private var image:UIImage? { editingCape ? cape : activeSkin }
     private var library:URL { FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("OXSkinLibrary") }
     private var local:URL { root.appendingPathComponent("ObsidianX-Skin") }
     private func decode(_ file:URL,cape:Bool) throws -> UIImage {
-        let data = try InstanceFiles.contents(file)
+        return try Self.texture(InstanceFiles.contents(file),cape:cape)
+    }
+    private static func texture(_ data:Data,cape:Bool) throws -> UIImage {
         guard data.starts(with:[137,80,78,71,13,10,26,10]),let src = CGImageSourceCreateWithData(data as CFData,nil),
               let info = CGImageSourceCopyPropertiesAtIndex(src,0,nil) as? [CFString:Any],
               info[kCGImagePropertyPixelWidth] as? Int == 64,info[kCGImagePropertyPixelHeight] as? Int == (cape ? 32 : 64),
               let cg = CGImageSourceCreateImageAtIndex(src,0,nil) else { throw PackError("Use a 64×64 skin or 64×32 cape PNG") }
         return UIImage(cgImage:cg)
     }
+    // Read the player's local client JAR. Never bundle or upload its textures.
+    private static func clientSkins(_ game:URL,_ version:String) -> [Bool:Data] {
+        guard !version.isEmpty,!version.contains("/"),version != "..",version != "." else { return [:] }
+        let path = game.appendingPathComponent("versions/\(version)/\(version).jar")
+        let base = "assets/minecraft/textures/entity/"
+        let selected = Set(["player/wide/steve.png","player/slim/alex.png","steve.png","alex.png"].map { base+$0 })
+        guard let file = try? InstanceFiles.checked(path),let jar = try? PackArchive(file,onlyTextures:selected) else { return [:] }
+        var result = [Bool:Data]()
+        for (slim,name) in [(false,"steve"),(true,"alex")] {
+            let shape = slim ? "slim" : "wide"
+            for suffix in ["player/\(shape)/\(name).png",name+".png"] {
+                if let data = try? jar.small(base+suffix) { result[slim] = data;break }
+            }
+        }
+        return result
+    }
+
+    // Original editable UV starter for devices without an installed client.
+    private static func starter(_ slim:Bool) -> UIImage {
+        let format = UIGraphicsImageRendererFormat();format.scale = 1
+        return UIGraphicsImageRenderer(size:CGSize(width:64,height:64),format:format).image { c in
+            func fill(_ x:Int,_ y:Int,_ w:Int,_ h:Int,_ rgb:Int) {
+                UIColor(Color(rgb:rgb)).setFill()
+                c.fill(CGRect(x:x,y:y,width:w,height:h))
+            }
+            let face = slim ? 0xF2BB93 : 0xB87859, hair = slim ? 0xA74F28 : 0x34232A
+            let shirt = slim ? 0x508557 : 0x238B98, pants = slim ? 0x46354E : 0x383D76
+            fill(0,0,32,16,hair);fill(8,10,8,6,face)
+            fill(9,12,6,1,0xFFF2E7);fill(11,12,2,1,face)
+            for x in [10,13] { fill(x,12,1,1,0x3C315F) }
+            fill(11,14,2,1,0x864238)
+            fill(16,16,24,16,shirt);fill(23,20,2,1,face)
+            fill(20,25,8,1,0x9240C8);fill(23,24,2,3,0xE7A3FB)
+            for (x,y) in [(40,16),(32,48)] {
+                fill(x,y,16,16,face);fill(x,y,16,9,shirt)
+            }
+            for (x,y) in [(0,16),(16,48)] {
+                fill(x,y,16,16,pants);fill(x,y+13,16,3,0x231F33)
+            }
+        }
+    }
+
     private func assign(_ value:UIImage) {
         if editingCape { cape = value } else { skin = value }
         rebuild()
@@ -39,7 +87,7 @@ struct SkinStudioView:View {
             let fm = FileManager.default
             let folder = try InstanceFiles.checked(local)
             try fm.createDirectory(at:folder,withIntermediateDirectories:true)
-            for (key,picture) in [("skin",skin),("cape",cape)] {
+            for (key,picture) in [("skin",activeSkin),("cape",cape)] {
                 let file = try ShelfStorage.child(folder,key+".png")
                 if let data = picture?.pngData() {
                     try data.write(to:file,options:.atomic)
@@ -81,7 +129,7 @@ struct SkinStudioView:View {
                                 }
                             }
                         }
-                        Button(oxText("Link to instance")) { bind() }.disabled(skin == nil && cape == nil)
+                        Button(oxText("Link to instance")) { bind() }.disabled(activeSkin == nil)
                     }.buttonStyle(.bordered)
                     Text(issue.isEmpty ? oxText("Local preview only · no account upload") : issue).font(.caption)
                     if let image {
@@ -98,25 +146,37 @@ struct SkinStudioView:View {
                 }
             }.frame(maxWidth:370)
         }.padding().onAppear {
+            defaults = [false:Self.starter(false),true:Self.starter(true)]
             skin = try? decode(local.appendingPathComponent("skin.png"),cape:false)
             cape = try? decode(local.appendingPathComponent("cape.png"),cape:true)
             slim = (try? InstanceFiles.contents(local.appendingPathComponent("model.txt"))) == Data("Alex".utf8)
             refresh();rebuild()
+        }.task(id:release) {
+            guard let gameRoot else { return }
+            let version = release
+            let textures = await Task.detached(priority:.utility) { Self.clientSkins(gameRoot,version) }.value
+            guard !Task.isCancelled else { return }
+            for (key,data) in textures {
+                if let texture = try? Self.texture(data,cape:false) { defaults[key] = texture }
+            }
+            if skin == nil { rebuild() }
         }.onChange(of:slim) { _ in rebuild() }
         .fileImporter(isPresented:$picking,allowedContentTypes:[.png]) { result in
             guard case .success(let url) = result else { return }
+            guard url.pathExtension.lowercased() == "png" else { issue = oxText("Use a 64×64 skin or 64×32 cape PNG");return }
             let scope = url.startAccessingSecurityScopedResource()
             defer { if scope { url.stopAccessingSecurityScopedResource() } }
             do { assign(try decode(url,cape:editingCape));issue = "" } catch { issue = error.localizedDescription }
         }
     }
     private func rebuild() {
+        let skin = activeSkin
         let world = SCNScene()
         world.background.contents = UIColor(red:0.08,green:0.06,blue:0.13,alpha:1)
         let camera = SCNNode()
         camera.name = "camera";camera.camera = SCNCamera()
         camera.camera?.usesOrthographicProjection = true
-        camera.camera?.orthographicScale = 20
+        camera.camera?.orthographicScale = 21
         camera.position = SCNVector3(0,0,60)
         world.rootNode.addChildNode(camera)
         let body = SCNNode();body.eulerAngles.y = -0.35

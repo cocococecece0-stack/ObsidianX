@@ -66,6 +66,17 @@ from release import integrate
 from direct_connect import integrate_direct_connect
 integrate(edit)
 integrate_direct_connect(edit)
+edit("Natives/SurfaceViewController.m", 'resolutionScale = getPrefFloat(@"video.resolution") / 100.0;',
+     'resolutionScale = OXRenderScale((int)getPrefFloat(@"video.resolution")) / 100.0;')
+edit("Natives/SurfaceViewController.m", '    [super viewDidLoad];', '    OXSetDrawPolicy();\n    [super viewDidLoad];')
+# The simulator job checks out only the launcher. The device job also builds MobileGlues.
+mg = Path("Natives/external/MobileGlues/src/main/cpp/config/settings.cpp")
+if mg.is_file():
+    edit(mg, '#include "settings.h"', '#include "settings.h"\n#include <cstdlib>')
+    edit(mg, '    global_settings.multidraw_mode = multidrawMode;',
+         '''    if (multidrawMode == multidraw_mode_t::Auto && std::getenv("OX_A13_DRAW_ELEMENTS"))
+        multidrawMode = multidraw_mode_t::DrawElements;
+    global_settings.multidraw_mode = multidrawMode;''')
 make = Path("Makefile").read_text(encoding="utf-8")
 recipe = "jre: native\n"
 for v in (8,17,21,25):

@@ -17,6 +17,7 @@ public func checkLauncherState() -> Int32 {
         launcher.reloadMods()
         guard launcher.java == "21", launcher.mods.contains(where: { $0.filename == "Lithium.jar" && $0.enabled }) else { return 4 }
 
+        guard checkPhoneFixes() else { return 32 }
         guard checkMigration() else { return 28 }
         let menu = StudioPad(key: 19)
         var macro = StudioPad(key:0)
@@ -218,4 +219,28 @@ private func checkPlayTools(_ base:URL) throws -> Bool {
           (try? ConfigDocument.validate(Data("a=\\uXY12".utf8),"properties")) == nil,
           (try? ConfigDocument.validate(Data("{x".utf8),"json")) == nil else { return false }
     return true
+}
+
+private func checkPhoneFixes() -> Bool {
+    guard StudioPad.validCommand("/rtp"),StudioPad.validCommand("/home"),
+          StudioPad.macroKeys(command:"/rtp",codes:"87 32") == [],
+          StudioPad.macroKeys(command:"/home",codes:"invalid") == [],
+          StudioPad.macroKeys(command:"",codes:"87 32") == [87,32],
+          StudioPad.macroKeys(command:"",codes:"349") == nil else { return false }
+    let raw:[UInt8] = [0,1,0,2,99,221,3,115,114,118,3,110,101,116,0]
+    guard let srv = MinecraftSRV(raw),srv.host == "srv.net",srv.port == 25565,
+          MinecraftSRV(Array(raw.dropLast())) == nil,MinecraftSRV([0,1,0,0,99,221,64,0]) == nil,
+          let other = MinecraftSRV([0,2]+Array(raw.dropFirst(2))),
+          MinecraftSRV.choose([other,srv])?.priority == 1 else { return false }
+    let target = GameInstance(name:"Test",version:"fabric-loader-0.16.0-1.20.5")
+    func candidate(_ filename:String,_ game:String) -> PackVersion {
+        let asset = PackVersion.Asset(filename:filename,url:"",primary:true,size:500,hashes:["sha512":String(repeating:"a",count:128)])
+        return PackVersion(id:"v",project_id:"m",version_number:"1",loaders:["fabric"],game_versions:[game],files:[asset],dependencies:[])
+    }
+    return !candidate("meg-client-mod-fabric-1.21-1.0-SNAPSHOT.jar","1.20.5").supports(target,"mods")
+        && !candidate("mod.jar","1.21").supports(target,"mods")
+        && candidate("sodium-fabric-0.5.8+mc1.20.5.jar","1.20.5").supports(target,"mods")
+        && ModrinthProvider.filter("Сборка ПВП",kind:"modpack").tags == ["combat"]
+        && ModrinthProvider.filter("для оптимизации",kind:"mod").tags == ["optimization"]
+        && ModrinthProvider.filter("фэнтези",kind:"shader").tags == ["fantasy"]
 }

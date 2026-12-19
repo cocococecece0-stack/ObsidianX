@@ -42,6 +42,8 @@ enum PackHTTP {
 }
 struct ProjectHit:Decodable,Identifiable {
     let project_id,title:String
+    var versions:[String]?
+    var compatible:PackVersion?
     var id:String { project_id }
 }
 struct PackVersion:Decodable,Identifiable {
@@ -63,9 +65,27 @@ struct PackVersion:Decodable,Identifiable {
     var changelog:String?
     var date_published:String?
     var file:Asset? { files.first(where:{$0.primary}) ?? files.first }
+    static func nameMatches(_ filename:String,game:String) -> Bool {
+        // Reject explicit Minecraft version markers, not unrelated release numbers such as 0.5.8.
+        let name = filename.lowercased()
+        let pattern = #"(?<![a-z0-9.])(?:minecraft[-_]?|mc[-_]?)?(1\.(?:[12][0-9])(?:\.\d+)?)(?!\d|\.[0-9])"#
+        guard let regex = try? NSRegularExpression(pattern:pattern) else { return false }
+        let source = name as NSString
+        let tags = regex.matches(in:name,range:NSRange(location:0,length:source.length)).map { source.substring(with:$0.range(at:1)) }
+        return tags.isEmpty || tags.contains(game)
+    }
     func supports(_ target:GameInstance,_ folder:String) -> Bool {
-        game_versions.contains(target.release) && (folder == "mods" ? loaders.contains(target.loader.lowercased()) :
-            folder == "shaderpacks" ? !Set(loaders).isDisjoint(with:["iris","optifine"]) : loaders.contains("minecraft"))
+        guard game_versions.contains(target.release),let file,PackArchive.safe(file.filename),
+              !file.filename.contains("/"),file.size > 0,file.hashes["sha512"]?.count == 128 else { return false }
+        let loader = target.loader.lowercased()
+        if folder == "modpacks" { return loaders.contains(loader) && file.filename.hasSuffix(".mrpack") && file.size <= 512<<20 }
+        guard file.size <= 64<<20 else { return false }
+        if folder == "mods" {
+            return loaders.contains(loader) && file.filename.hasSuffix(".jar") && Self.nameMatches(file.filename,game:target.release)
+        }
+        guard file.filename.hasSuffix(".zip") else { return false }
+        if folder == "shaderpacks" { return !Set(loaders).isDisjoint(with:["iris","optifine"]) }
+        return folder == "resourcepacks" && loaders.contains("minecraft")
     }
 }
 protocol ModCatalogProvider {
@@ -78,14 +98,51 @@ struct ModrinthProvider:ModCatalogProvider {
     let base = "https://api.modrinth.com/v2/"
     func search(_ text:String,kind:String = "mod") async throws -> [ProjectHit] {
         struct Page:Decodable { let hits:[ProjectHit] }
-        let tags = ["для оптимизации":"optimization","оптимизация":"optimization","пвп":"equipment","pvp":"equipment","пве":"adventure","фэнтези":"magic"]
-        let tag = tags[text.lowercased()]
+        let filter = Self.filter(text,kind:kind)
         var facets = [["project_type:"+kind],["versions:"+target.release]]
-        if kind == "mod" { facets.append(["categories:"+target.loader.lowercased()]);if let tag { facets.append(tag == "equipment" ? ["categories:equipment","categories:utility","categories:game-mechanics"] : ["categories:"+tag]) } }
+        if kind == "mod" || kind == "modpack" { facets.append(["categories:"+target.loader.lowercased()]) }
+        if !filter.tags.isEmpty { facets.append(filter.tags.map{"categories:"+$0}) }
         var url = URLComponents(string:base+"search")!
-        url.queryItems = [.init(name:"query",value:tag == "equipment" ? "pvp" : tag == nil ? text : ""),.init(name:"facets",value:String(decoding:try JSONEncoder().encode(facets),as:UTF8.self)),.init(name:"limit",value:"12")]
+        url.queryItems = [.init(name:"query",value:filter.term),.init(name:"facets",value:String(decoding:try JSONEncoder().encode(facets),as:UTF8.self)),.init(name:"limit",value:"12")]
         let page:Page = try await PackHTTP.json(url.string!)
-        return page.hits
+        let folder = ["shader":"shaderpacks","resourcepack":"resourcepacks","modpack":"modpacks"][kind] ?? "mods"
+        let hits = page.hits.filter { $0.versions?.contains(target.release) != false }
+        // Project-level facets can match a different release or loader. Verify before display.
+        var matched = [ProjectHit]()
+        for offset in stride(from:0,to:hits.count,by:3) {
+            try Task.checkCancellation()
+            let group = try await withThrowingTaskGroup(of:ProjectHit?.self) { group in
+                for hit in hits.dropFirst(offset).prefix(3) {
+                    group.addTask {
+                        guard let v = try await self.version(hit.id,folder:folder),v.project_id == hit.id else { return nil }
+                        var result = hit;result.compatible = v;return result
+                    }
+                }
+                var rows = [ProjectHit]()
+                for try await result in group { if let result { rows.append(result) } }
+                return rows
+            }
+            matched += group
+        }
+        return matched.sorted { a,b in (hits.firstIndex{$0.id == a.id} ?? 0) < (hits.firstIndex{$0.id == b.id} ?? 0) }
+    }
+    static func filter(_ text:String,kind:String) -> (term:String,tags:[String]) {
+        let words = text.lowercased().split(whereSeparator:{$0.isWhitespace})
+        let query = words.filter{!["сборка","сборки","для","modpack"].contains(String($0))}.joined(separator:" ")
+        switch query {
+        case "оптимизация","оптимизации":
+            if kind == "shader" { return ("",["low","potato"]) }
+            return ("",kind == "resourcepack" ? ["simplistic","8x-"] : ["optimization"])
+        case "пвп","pvp":
+            if kind == "shader" { return ("",["low"]) }
+            return (kind == "mod" ? "pvp" : "",kind == "mod" ? ["equipment","utility","game-mechanics"] : ["combat"])
+        case "пве","pve":
+            if kind == "shader" { return ("",["realistic"]) }
+            if kind == "resourcepack" { return ("",["environment","entities"]) }
+            return ("",kind == "modpack" ? ["adventure","quests"] : ["adventure","mobs"])
+        case "фэнтези","фентези": return ("",[kind == "shader" ? "fantasy" : kind == "resourcepack" ? "themed" : "magic"])
+        default: return (query,[])
+        }
     }
     func version(_ project:String,pin:String? = nil,folder:String = "mods") async throws -> PackVersion? {
         guard [project,pin ?? "x"].allSatisfy({ $0.range(of:"^[a-zA-Z0-9_-]+$",options:.regularExpression) != nil }) else { throw StorageFailure.invalid }
@@ -97,7 +154,7 @@ struct ModrinthProvider:ModCatalogProvider {
             var c = URLComponents(string:base+"project/"+project+"/version")!
             c.queryItems = [.init(name:"game_versions",value:String(decoding:try JSONEncoder().encode([target.release]),as:UTF8.self))]
             let versions:[PackVersion] = try await PackHTTP.json(c.string!)
-            return versions.first { $0.supports(target,folder) && $0.file != nil }
+            return versions.first { $0.supports(target,folder) }
         } catch URLError.fileDoesNotExist { return nil }
     }
     func identify(_ file:URL) async throws -> String? { try await installed(file)?.project_id }

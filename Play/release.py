@@ -57,7 +57,7 @@ def integrate(edit):
     if (!self.view.window || !isGrabbing || OXInt(@"ox.streamer",0) || !OXInt(@"ox.sendCommand",0)) return;
     NSString *command = event.object;
     if (![command isKindOfClass:NSString.class] || command.length > 48 ||
-        [command rangeOfString:@"^/(spawn|home|back|help|tp [A-Za-z0-9_]{1,16})$" options:NSRegularExpressionSearch].length != command.length || !command.length) return;
+        [command rangeOfString:@"^/(rtp|spawn|home|back|help|tp [A-Za-z0-9_]{1,16})$" options:NSRegularExpressionSearch].length != command.length || !command.length) return;
     static NSTimeInterval last;
     NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
     if (now-last < .5) return;

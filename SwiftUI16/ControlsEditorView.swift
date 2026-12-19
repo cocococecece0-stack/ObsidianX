@@ -167,9 +167,7 @@ struct ControlsEditorView: View {
                     studio.add([pad])
                 }.padding(8).tile(p).disabled(studio.pads.count >= 40)
                 Button(oxText("+ Macro")) {
-                    var pad = StudioPad(key: 0)
-                    pad.codes = [87,32]; pad.sequence = true
-                    studio.add([pad])
+                    studio.add([StudioPad(key:0)])
                 }.padding(8).tile(p).disabled(studio.pads.count >= 40)
                 Button(oxText("+ Hotbar")) { studio.hotbar() }.padding(8).tile(p).disabled(studio.pads.count > 31)
                 Button(oxText("Collapse")) { expanded = false }.padding(8)

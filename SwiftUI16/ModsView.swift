@@ -4,6 +4,7 @@ struct ModsView: View {
     @ObservedObject var model: LauncherModel
     let p: OXPalette
     @AppStorage("ox.streamer") private var streamer = false
+    @State private var findPacks = false
     @State private var maintenance = false
     @State private var sharing = false
     @State private var candidates = [URL]()
@@ -92,6 +93,7 @@ struct ModsView: View {
                 HStack {
                     Text(tab == 2 ? oxText("Saves & Worlds") : oxText("Mod Manager")).font(.headline)
                     Spacer()
+                    if tab == 1 { Button("Modrinth") { findPacks = true } }
                     if tab == 0 && model.current.loader != "Vanilla" {
                         Button(oxText("Trial launch")) { model.send("launch",["trial":true]) }
                         if model.current.loader == "Fabric" { Button(oxText("Optimize")) { model.send("catalog",["optimize":true]) } }
@@ -136,6 +138,9 @@ struct ModsView: View {
                 }.disabled(!model.ready || model.busy)
             }.frame(maxWidth: .infinity)
         }.padding(15).font(.system(size: 13)).buttonStyle(.plain)
+        .sheet(isPresented:$findPacks,onDismiss:{reload()}) {
+            if let root = model.directory(model.selectedID) { PackSearch(root:root,target:model.current,folder:"resourcepacks",initial:query) }
+        }
         .sheet(isPresented:$maintenance,onDismiss:{reload();model.reloadMods()}) {
             if let root = model.directory(model.selectedID) { ModMaintenance(root:root,target:model.current) }
         }
@@ -281,11 +286,81 @@ struct ModMaintenance:View {
                 Button(oxText("Apply selected updates")) {
                     run {
                         try await ModUpdate.apply(updates.filter{checked.contains($0.id)},root:root,target:target)
-                        updates = [];checked = [];message = oxText("Installed")
+                        updates = [];checked = [];message = oxText("Installation complete")
                     }
                 }.buttonStyle(.borderedProminent).disabled(checked.isEmpty)
             }
         }.onChange(of:russian){ value in message = "";if value { translations() } }
         .padding().buttonStyle(.bordered).disabled(working).interactiveDismissDisabled(working)
+    }
+}
+
+struct PackSearch:View {
+    let root:URL,target:GameInstance,folder:String,initial:String
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var hits = [ProjectHit]()
+    @State private var message = ""
+    @State private var busy = false
+    private var shaders:Bool { folder == "shaderpacks" }
+    private func run(_ action:@escaping @MainActor () async throws -> Void) {
+        busy = true;message = ""
+        Task { @MainActor in
+            defer { busy = false }
+            do { try await action() } catch { message = error.localizedDescription }
+        }
+    }
+    private func search() {
+        hits = []
+        run {
+            hits = try await ModrinthProvider(target:target).search(query,kind:shaders ? "shader" : "resourcepack")
+            if hits.isEmpty { message = oxText("No matches") }
+        }
+    }
+    private func install(_ hit:ProjectHit) {
+        run {
+            guard let version = hit.compatible,version.supports(target,folder),let file = version.file else { throw StorageFailure.invalid }
+            let data = try await file.bytes()
+            let dir = try ShelfStorage.child(root,folder)
+            let dest = try ShelfStorage.child(dir,file.filename)
+            try await Task.detached {
+                let temp = root.appendingPathComponent(".check-"+UUID().uuidString)
+                defer { try? FileManager.default.removeItem(at:temp) }
+                try PackHTTP.save(data,temp)
+                let archive = try PackArchive(temp)
+                guard folder == "shaderpacks" ? archive.paths.contains(where:{$0.hasPrefix("shaders/")}) : archive.paths.contains("pack.mcmeta")
+                else { throw StorageFailure.invalid }
+                guard !FileManager.default.fileExists(atPath:dest.path+".disabled") else { throw StorageFailure.changed }
+                try PackHTTP.save(data,dest)
+            }.value
+            message = oxText("Installation complete")+" · "+file.filename
+            hits.removeAll{$0.id == hit.id}
+        }
+    }
+    var body:some View {
+        VStack {
+            HStack {
+                Button(oxText("Back")) { dismiss() }
+                Text("Modrinth · "+oxText(shaders ? "Shaders" : "Resource Packs")+" · "+target.release).bold()
+                Spacer()
+                if busy { ProgressView() }
+            }
+            HStack {
+                TextField(oxText("Search"),text:$query).textFieldStyle(.roundedBorder).onSubmit { search() }
+                Button(oxText("Search")) { search() }.buttonStyle(.borderedProminent)
+            }
+            if !message.isEmpty { Text(message).font(.caption) }
+            ScrollView {
+                ForEach(hits) { hit in
+                    HStack {
+                        Text(hit.title)
+                        Spacer()
+                        Text(hit.compatible?.version_number ?? "").font(.caption.monospacedDigit())
+                        Button(oxText("Install")) { install(hit) }.buttonStyle(.bordered)
+                    }.padding(8).background(.thinMaterial,in:RoundedRectangle(cornerRadius:10))
+                }
+            }
+        }.padding().disabled(busy).interactiveDismissDisabled(busy).preferredColorScheme(.dark)
+            .onAppear { query = initial;search() }
     }
 }

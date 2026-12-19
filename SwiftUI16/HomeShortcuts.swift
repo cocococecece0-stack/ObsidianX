@@ -66,7 +66,7 @@ struct HomeShortcuts: View {
             if !streamer {
                 Button(oxText("Check server")) {
                     if let url = URLComponents(string:"tcp://"+address),let host = url.host,let port = UInt16(exactly:url.port ?? 25565) {
-                        probe.test(host.trimmingCharacters(in:CharacterSet(charactersIn:"[]")),port:port,game:model.current.release)
+                        probe.test(host.trimmingCharacters(in:CharacterSet(charactersIn:"[]")),port:port,game:model.current.release,resolveSRV:url.port == nil)
                     }
                 }.disabled(!DirectServer.valid(address))
             }
@@ -126,7 +126,7 @@ private struct FavoriteTile: View {
                   let host = url.host, let port = UInt16(exactly: url.port ?? 25565) else { return }
             defer { probe.stop() }
             while !Task.isCancelled {
-                probe.test(host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")), port: port,game:model.current.release)
+                probe.test(host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")), port: port,game:model.current.release,resolveSRV:url.port == nil)
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
             }
         }
@@ -140,13 +140,13 @@ final class ServerProbe:ObservableObject {
     private var active:StatusClient?
     func stop() { active?.cancel();active = nil }
     func reset() { server = nil;icon = nil;status = "" }
-    func test(_ host:String,port:UInt16,game:String) {
+    func test(_ host:String,port:UInt16,game:String,resolveSRV:Bool = true) {
         stop();reset();status = oxText("Checking…")
         let client = StatusClient();active = client
-        client.start(host:host,port:port,game:game) { [weak self,weak client] result,ms in
+        client.start(host:host,port:port,game:game,resolveSRV:resolveSRV) { [weak self,weak client] result,ms in
             guard let self,let client,self.active === client else { return }
             self.active = nil;self.server = result
-            self.status = result == nil ? oxText("Offline") : "\(ms) ms"
+            self.status = result == nil ? oxText("Offline") : (ms < 0 ? "— ms" : "\(ms) ms")
             if let png = result?.favicon,png.hasPrefix("data:image/png;base64,"),
                let bytes = Data(base64Encoded:String(png.dropFirst(22))),let image = UIImage(data:bytes),image.size == CGSize(width:64,height:64) { self.icon = image }
         }

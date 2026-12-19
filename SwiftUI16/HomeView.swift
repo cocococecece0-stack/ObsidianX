@@ -55,7 +55,7 @@ struct HomeView: View {
         }
         .background { LauncherBackdrop(p: p,visible:model.route == .play && !model.busy && !model.launching).ignoresSafeArea(.all) }
         .sheet(isPresented:$skins) {
-            if let root = model.directory(model.selectedID) { SkinStudioView(root:root) }
+            if let root = model.directory(model.selectedID) { SkinStudioView(root:root,gameRoot:(model.call("instances",["root":true])["path"] as? String).map { URL(fileURLWithPath:$0) },release:model.current.release) }
         }
         .preferredColorScheme(.dark)
     }

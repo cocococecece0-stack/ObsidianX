@@ -233,6 +233,7 @@ struct PackShelf: View {
     @State var picking = false
     @State var files = [String:Bool]()
     @State var search = ""
+    @State private var findPacks = false
     @State private var maintenance = false
     @State var metadata = [String:String]()
     @State var incoming:URL?
@@ -297,11 +298,15 @@ struct PackShelf: View {
                 if tab > 0 { Text(oxText("Make a ZIP available here, then activate it in the game.")).foregroundColor(p.secondary) }
                 HStack {
                     TextField(oxText("Search"),text:$search).padding(8).tile(p)
+                    if tab == 1 || tab == 2 { Button("Modrinth") { findPacks = true }.padding(6).tile(p) }
                     if tab == 0 { Button(oxText("Trial launch")) { model.send("launch",["trial":true]) }.padding(6).tile(p) }
                     ShelfButton(name:oxText("Diff & QR"),icon:"square.on.square",p:p) { model.detail = .library }
                     ShelfButton(name:tab == 0 ? oxText("Import (.jar)") : oxText("Import (.zip)"),icon:"plus",p:p,primary:true) { picking = true }
                 }
             }
+        }
+        .sheet(isPresented:$findPacks,onDismiss:{reload()}) {
+            if let root = model.directory(model.selectedID) { PackSearch(root:root,target:model.current,folder:category,initial:search) }
         }
         .sheet(isPresented:$maintenance,onDismiss:{reload();model.reloadMods()}) {
             if let root = model.directory(model.selectedID) { ModMaintenance(root:root,target:model.current) }

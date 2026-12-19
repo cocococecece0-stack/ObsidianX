@@ -6,6 +6,10 @@
 int main(int argc, char **argv) {
     @autoreleasepool {
         CHECK(argc == 2);
+        CHECK(OXRenderPercent(4096,100,false)==85 && OXRenderPercent(3072,75,false)==75);
+        CHECK(OXRenderPercent(4096,100,true)==100 && OXRenderPercent(6144,100,false)==100);
+        CHECK(OXSafeDraw("iPhone12,3",0) && OXSafeDraw("iPhone12,3",1));
+        CHECK(!OXSafeDraw("iPhone12,3",2) && !OXSafeDraw("iPhone13,3",0));
         CHECK(OXApplyLight(true,false) && !OXApplyLight(true,true));
         CHECK([OXSampleHeader() componentsSeparatedByString:@","].count==17);
         CHECK(OXRepositories([NSURL URLWithString:@"https://maven.fabricmc.net/net/fabricmc/a.jar"]).count==3);

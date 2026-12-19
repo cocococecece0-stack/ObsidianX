@@ -33,7 +33,7 @@
         @[OXText(@"Session"),@"play.circle.fill",@[
             @[@"profile",OXText(@"Local player")],@[@"ox.cacheOnly",OXText(@"Cache only")],@[@"ox.wifi",OXText(@"Wi-Fi downloads")],
             @[@"diagnostics",OXText(@"Share diagnostics")],
-            @[@"ox.guardSwipe",OXText(@"Guard bottom swipe")],@[@"ox.hud",OXText(@"FPS and heat overlay")],@[@"ox.fullHUD",OXText(@"Expanded overlay")],@[@"ox.opacity",OXText(@"Overlay background"),@[@35,@55,@75,@95]],
+            @[@"ox.guardSwipe",OXText(@"Guard bottom swipe")],@[@"ox.hud",OXText(@"FPS and heat overlay")],@[@"ox.moveHUD",OXText(@"Drag FPS overlay")],@[@"ox.fullHUD",OXText(@"Expanded overlay")],@[@"ox.opacity",OXText(@"Overlay background"),@[@35,@55,@75,@95]],
             @[@"ox.jank",OXText(@"Peak frame time")],@[@"ox.cpu",OXText(@"Overlay CPU usage")],@[@"ox.trace",OXText(@"Record CSV samples")],@[@"resetHUD",OXText(@"Reset overlay position")],@[@"general.debug_logging",OXText(@"Verbose log")]]],
         @[OXText(@"System"),@"cpu",@[
             @[@"cool",OXText(@"Reduce background load")],@[@"!ox.unpaced",OXText(@"Display sync")],
@@ -135,6 +135,7 @@
         NSDictionary *defaults = @{@"ox.opacity":@75,@"ox.chunks":@4,@"ox.hud":@1,@"ox.light":@0,@"ox.entities":@75,@"ox.noStats":@1};
         return OXInt(key,[defaults[key] integerValue]);
     }
+    if ([key isEqual:@"video.resolution"]) return OXRenderScale([getPrefObject(key) intValue]);
     return [getPrefObject(key) integerValue];
 }
 - (NSString *)detail:(NSString *)key {
@@ -167,7 +168,7 @@
     if ([key isEqual:@"ox.light"]) return OXText(@"Fast graphics and minimal particles at launch.");
     if ([key isEqual:@"ox.cacheOnly"]) return OXText(@"Skip game downloads. Install the version first.");
     if ([key isEqual:@"ox.guardSwipe"]) return OXText(@"Off allows automatic hiding. On gives the game priority at bottom and right. The indicator may stay visible.");
-    if ([key isEqual:@"ox.hud"]) return OXText(@"Green normal, yellow warm, orange hot, red warning. Drag to move.");
+    if ([key isEqual:@"ox.hud"]) return OXText(@"Taps pass through unless dragging is enabled.");
     if ([key isEqual:@"cool"]) return OXText(@"Uses automatic JVM settings and event waits. Disables Metal diagnostics, CSV, debugging and thread sampling.");
     if ([key isEqual:@"!ox.unpaced"]) return OXText(@"Avoids extra work when rendering faster than the display.");
     if ([key isEqual:@"java.allocated_memory"]) return OXText(@"Manual limit applies only with automatic allocation off.");
@@ -283,7 +284,10 @@
                 setPrefFloat(@"control.press_duration", [(@[@240,@400,@450])[i] floatValue]);
             } else if ([key isEqual:@"renderer"]) setPrefObject(@"video.renderer",getRendererKeys(NO)[i]);
             else if ([key hasPrefix:@"ox."]) OXSet(key,[v integerValue]);
-            else setPrefFloat(key,[v floatValue]);
+            else {
+                if ([key isEqual:@"video.resolution"]) OXSet(@"ox.manualScale",1);
+                setPrefFloat(key,[v floatValue]);
+            }
             [self apply];
         }]];
     }];

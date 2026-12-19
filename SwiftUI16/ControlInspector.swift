@@ -11,7 +11,15 @@ struct ControlInspector: View {
     @State private var caption = ""
     @State private var codes = ""
     @State private var sequence = false
-    @State private var invalid = false
+    private var chat:String { command.trimmingCharacters(in:.whitespaces) }
+    private var badChat:Bool { !chat.isEmpty && (studio.current?.key == 19 || !StudioPad.validCommand(chat)) }
+    private var keys:[Int]? { StudioPad.macroKeys(command:chat,codes:codes) }
+    private func outline(_ failed:Bool) -> some View {
+        RoundedRectangle(cornerRadius:6).stroke(failed ? p.pink : Color.clear,lineWidth:1).allowsHitTesting(false)
+    }
+    private func validation(_ failed:Bool,_ reason:String) -> some View {
+        Group { if failed { Text(oxText(reason)).font(.caption).foregroundColor(p.pink) } }
+    }
 
     private func tool(_ name: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -57,7 +65,6 @@ struct ControlInspector: View {
                             }
                         }
                         tool(oxText("Label and macro")) {
-                            invalid = false
                             command = item.command ?? ""; icon = item.icon ?? ""; tint = item.tint ?? 0; cooldown = item.cooldown ?? 1
                             caption = item.caption ?? ""
                             codes = (item.codes ?? []).map { String($0) }.joined(separator: " ")
@@ -105,7 +112,8 @@ struct ControlInspector: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(oxText("Button action")).font(.headline)
-                    TextField(oxText("Label"), text: $caption).textFieldStyle(.roundedBorder)
+                    TextField(oxText("Label"), text: $caption).textFieldStyle(.roundedBorder).overlay(outline(caption.utf16.count > 32))
+                    validation(caption.utf16.count > 32,"Label exceeds 32 characters")
                     Picker(oxText("Icon"),selection:$icon) {
                         ForEach(StudioPad.icons,id:\.self) { Text($0.isEmpty ? "—" : $0) }
                     }.pickerStyle(.segmented)
@@ -114,33 +122,32 @@ struct ControlInspector: View {
                         ForEach(0..<4,id:\.self) { i in
                             Button { tint = i } label: { Circle().fill([p.ink,p.accent,p.pink,p.end][i]).frame(width:32,height:32).overlay { if tint == i { Image(systemName:"checkmark").foregroundColor(p.text) } } }
                         }
-                        TextField("/home · /spawn · /back · /tp Steve",text:$command)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
                     }
+                    TextField("/rtp · /home · /spawn · /back · /tp Steve",text:$command)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder).overlay(outline(badChat))
+                    validation(badChat,studio.current?.key == 19 ? "Menu cannot send commands" : "Use /rtp, /home, /spawn, /back, /help or /tp Name")
                     Stepper(oxText("Command cooldown")+" · "+String(format:"%.1f s",cooldown),value:$cooldown,in:0.5...60,step:0.5)
-                    TextField(oxText("Space-separated GLFW codes"), text: $codes).textFieldStyle(.roundedBorder)
+                    if !chat.hasPrefix("/") {
+                    TextField(oxText("Space-separated GLFW codes"), text: $codes).textFieldStyle(.roundedBorder).overlay(outline(keys == nil))
+                    validation(keys == nil,"Key codes must be 32–348, up to four")
                     Text(oxText("Up to 4 keys. Use 87 32 for W and space. Leave empty to restore the primary action."))
                     Picker(oxText("Mode"), selection: $sequence) {
                         Text(oxText("Together")).tag(false)
                         Text(oxText("In sequence")).tag(true)
                     }.pickerStyle(.segmented)
-                    if invalid { Text(oxText("Invalid macro")).foregroundColor(p.pink) }
+                    }
                     Button(oxText("Apply")) {
-                        let tokens = codes.split(whereSeparator: { $0.isWhitespace })
-                        let keys = tokens.compactMap { Int($0) }
-                        guard command.isEmpty || (keys.isEmpty && StudioPad.validCommand(command) && studio.current?.key != 19), caption.utf16.count <= 32, keys.count == tokens.count, keys.count <= 4,
-                              keys.allSatisfy({ (32...348).contains($0) }) else { invalid = true; return }
+                        guard !badChat,caption.utf16.count <= 32,let keys else { return }
                         studio.mark()
                         studio.change {
-                            $0.command = command.isEmpty ? nil : command; $0.icon = icon; $0.tint = tint; $0.cooldown = cooldown
+                            $0.command = chat.isEmpty ? nil : chat; $0.icon = icon; $0.tint = tint; $0.cooldown = cooldown
                             $0.caption = caption
                             $0.codes = keys.isEmpty ? nil : keys
                             if !keys.isEmpty && $0.key == 19 { $0.key = 0 }
-                            $0.sequence = sequence
+                            $0.sequence = keys.isEmpty ? nil : sequence
                         }
-                        invalid = false
                         editing = false
-                    }.buttonStyle(.borderedProminent)
+                    }.buttonStyle(.borderedProminent).disabled(badChat || caption.utf16.count > 32 || keys == nil)
                 }.padding()
             }
         }

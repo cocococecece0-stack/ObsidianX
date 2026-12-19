@@ -55,7 +55,7 @@ struct PackArchive {
     private var entries = [String:Entry]()
     private let bytes:Data
     var paths:[String] { entries.keys.sorted() }
-    init(_ file:URL) throws {
+    init(_ file:URL,onlyTextures:Set<String>? = nil) throws {
         let data = try Data(contentsOf:file,options:.mappedIfSafe)
         guard (22...536870912).contains(data.count) else { throw StorageFailure.invalid }
         bytes = data
@@ -68,21 +68,23 @@ struct PackArchive {
               try read(end+4) == 0, try read(end+20,2)+end+22 == data.count else { throw StorageFailure.invalid }
         let count = try read(end+10,2)
         var at = try read(end+16), total = 0, seen = Set<String>()
-        guard count <= 8192, try read(end+12)+at == end else { throw StorageFailure.invalid }
+        guard count <= (onlyTextures == nil ? 8192 : 65534), try read(end+12)+at == end else { throw StorageFailure.invalid }
         for _ in 0..<count {
             guard try read(at)==0x02014b50, try read(at+8,2)&1==0, try read(at+38)>>28 != 10 else { throw StorageFailure.invalid }
             let n = try read(at+28,2), pos = try read(at+42), size = try read(at+24)
             let length = try read(at+20), method = try read(at+10,2)
+            let next = try at+46+n+read(at+30,2)+read(at+32,2)
+            guard next <= end,let name = String(data:data[(at+46)..<(at+46+n)],encoding:.utf8) else { throw StorageFailure.invalid }
+            if let onlyTextures,!onlyTextures.contains(name) { at = next;continue }
             let start = try pos+30+read(pos+26,2)+read(pos+28,2)
             guard at+46+n<=end, try read(pos)==0x04034b50, start+length<=end,
-                  let name = String(data:data[(at+46)..<(at+46+n)],encoding:.utf8),
                   Self.safe(name.hasSuffix("/") ? String(name.dropLast()) : name),
                   seen.insert(name.lowercased()).inserted,
                   size<=67108864, [0,8].contains(method) else { throw StorageFailure.invalid }
             total += size
             guard total <= 1<<30 else { throw StorageFailure.invalid }
             if !name.hasSuffix("/") { entries[name] = Entry(start:start,length:length,count:size,method:method,crc:try read(at+16)) }
-            at += try 46+n+read(at+30,2)+read(at+32,2)
+            at = next
         }
         guard at==end else { throw StorageFailure.invalid }
     }

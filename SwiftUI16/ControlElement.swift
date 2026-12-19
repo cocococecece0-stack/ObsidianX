@@ -28,7 +28,14 @@ struct StudioPad: Codable, Identifiable, Equatable {
     var panel:Bool?, panelX:Double?, panelY:Double?
     static let icons = ["","⌂","⚡","★","⚔","↩"]
     static func validCommand(_ text:String) -> Bool {
-        text.range(of:"^/(home|spawn|back|help|tp [A-Za-z0-9_]{1,16})$",options:.regularExpression) != nil && !text.contains(where:{$0.isNewline})
+        text.range(of:"^/(rtp|home|spawn|back|help|tp [A-Za-z0-9_]{1,16})$",options:.regularExpression) != nil && !text.contains(where:{$0.isNewline})
+    }
+    static func macroKeys(command:String,codes:String) -> [Int]? {
+        if command.hasPrefix("/") { return [] }
+        let tokens = codes.split(whereSeparator: { $0.isWhitespace })
+        let keys = tokens.compactMap { Int($0) }
+        guard tokens.count == keys.count,keys.count <= 4,keys.allSatisfy({ (32...348).contains($0) }) else { return nil }
+        return keys
     }
     var haptic: Bool?
     var codes: [Int]?

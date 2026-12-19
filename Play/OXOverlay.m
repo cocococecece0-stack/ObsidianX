@@ -69,7 +69,7 @@ void OXDidSwap(void) {
 }
 - (CGPoint)bounded:(CGPoint)p {
     CGRect area = UIEdgeInsetsInsetRect(self.bounds, self.safeAreaInsets);
-    CGFloat x = self.badge.bounds.size.width/2 + 6, y = self.badge.bounds.size.height/2 + 6;
+    CGFloat x = self.badge.bounds.size.width/2 + 6, y = self.badge.bounds.size.height/2 + 2;
     return CGPointMake(MAX(CGRectGetMinX(area)+x, MIN(CGRectGetMaxX(area)-x,p.x)),
                        MAX(CGRectGetMinY(area)+y, MIN(CGRectGetMaxY(area)-y,p.y)));
 }
@@ -175,8 +175,8 @@ void OXDidSwap(void) {
             UIColor *signal=(@[[UIColor colorWithRed:.42 green:1 blue:.81 alpha:1],UIColor.systemYellowColor,UIColor.systemOrangeColor,UIColor.systemRedColor])[level];
             self.badge.layer.borderColor=signal.CGColor;
             self.badge.textColor=level>=2?UIColor.whiteColor:signal;
-            CGFloat width=MAX(68,ceil([text sizeWithAttributes:@{NSFontAttributeName:self.badge.font}].width)+18);
-            CGFloat height=expanded?28:22;
+            CGFloat width=MAX(54,ceil([text sizeWithAttributes:@{NSFontAttributeName:self.badge.font}].width)+12);
+            CGFloat height=expanded?24:17;
             self.badge.bounds=CGRectMake(0,0,MIN(width,MAX(68,self.bounds.size.width-100)),height);
             self.badge.center=[self bounded:self.badge.center];
         }
@@ -219,17 +219,17 @@ void OXDidSwap(void) {
 void OXAttachMeter(UIView *host) {
     OXMeter *meter = [[OXMeter alloc] initWithFrame:host.bounds];
     meter.autoresizingMask = UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    UILabel *badge = [[UILabel alloc] initWithFrame:CGRectMake(0,0,68,22)];
+    UILabel *badge = [[UILabel alloc] initWithFrame:CGRectMake(0,0,54,17)];
     badge.backgroundColor = [UIColor colorWithRed:.055 green:.035 blue:.1 alpha:OXInt(@"ox.opacity",75)/100.0];
-    badge.layer.cornerRadius = 8;
+    badge.layer.cornerRadius = 6;
     badge.layer.borderColor = [UIColor colorWithRed:.73 green:.4 blue:1 alpha:.45].CGColor;
     badge.layer.borderWidth = 1;
     badge.clipsToBounds = YES;
-    badge.font = [UIFont monospacedDigitSystemFontOfSize:(OXInt(@"ox.fullHUD",0)?13:11) weight:UIFontWeightSemibold];
+    badge.font = [UIFont monospacedDigitSystemFontOfSize:(OXInt(@"ox.fullHUD",0)?12:10) weight:UIFontWeightSemibold];
     badge.adjustsFontSizeToFitWidth = YES;
     badge.textAlignment = NSTextAlignmentCenter;
-    badge.userInteractionEnabled = YES;
-    badge.accessibilityHint = OXText(@"Drag to reposition");
+    badge.userInteractionEnabled = OXInt(@"ox.moveHUD",0) != 0;
+    if (badge.userInteractionEnabled) badge.accessibilityHint = OXText(@"Drag to reposition");
     [badge addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:meter action:@selector(drag:)]];
     meter.badge = badge;
     [meter addSubview:badge];

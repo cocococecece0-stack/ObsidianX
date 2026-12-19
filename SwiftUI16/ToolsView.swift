@@ -37,9 +37,9 @@ struct ToolsView: View {
                             TextField(oxText("Manual XYZ label"), text: $note)
                             TextField(oxText("Quick command"), text: $command)
                             Button(oxText("Copy command")) { UIPasteboard.general.string = command }
-                            let valid = command.range(of: "^/(spawn|home|help|tp [A-Za-z0-9_]{1,16})$", options: .regularExpression) != nil
+                            let valid = StudioPad.validCommand(command)
                             Toggle(oxText("Send when tapping label"), isOn: $sending).disabled(!valid && !sending)
-                            Text(oxText("F3+C updates XYZ and direction. Tap to copy when sending is off. Sending requires T for chat and supports /spawn, /home, /help and /tp Name.")).font(.caption)
+                            Text(oxText("F3+C updates XYZ. Tap to copy or send with T: /rtp, /home, /spawn, /back, /help, /tp Name.")).font(.caption)
                             Toggle(oxText("Refresh server status every 30s"), isOn: $monitor)
                         }
                     }.padding(10)

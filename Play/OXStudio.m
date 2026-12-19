@@ -41,7 +41,7 @@ static BOOL OXValidPads(id list) {
         for (NSString *k in @[@"panel",@"tint",@"panelX",@"panelY",@"cooldown"]) if (p[k] && ![p[k] isKindOfClass:NSNumber.class]) return NO;
         if ([p[@"tint"] unsignedIntegerValue]>3 || (p[@"icon"] && ![@[@"",@"⌂",@"⚡",@"★",@"⚔",@"↩"] containsObject:p[@"icon"]])) return NO;
         if (p[@"command"] && (![p[@"command"] isKindOfClass:NSString.class] || [p[@"key"] intValue]==19 || p[@"codes"] ||
-            ![[NSPredicate predicateWithFormat:@"SELF MATCHES %@",@"^/(spawn|home|back|help|tp [A-Za-z0-9_]{1,16})$"] evaluateWithObject:p[@"command"]])) return NO;
+            ![[NSPredicate predicateWithFormat:@"SELF MATCHES %@",@"^/(rtp|spawn|home|back|help|tp [A-Za-z0-9_]{1,16})$"] evaluateWithObject:p[@"command"]])) return NO;
         if (p[@"codes"]) {
             if (![p[@"codes"] isKindOfClass:NSArray.class] || ![p[@"codes"] count] || [p[@"codes"] count]>4 || [p[@"key"] intValue]==19) return NO;
             for (NSNumber *code in p[@"codes"]) if (![code isKindOfClass:NSNumber.class] || code.intValue<32 || code.intValue>348) return NO;

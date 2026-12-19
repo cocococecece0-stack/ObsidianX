@@ -2,6 +2,7 @@
 #pragma once
 #import <Foundation/Foundation.h>
 #import <sys/utsname.h>
+#import "OXEngine.h"
 
 static inline NSString *OXText(NSString *key) {
     return [NSBundle.mainBundle localizedStringForKey:key value:key table:@"OXPlay"];
@@ -9,6 +10,15 @@ static inline NSString *OXText(NSString *key) {
 static inline NSInteger OXInt(NSString *key, NSInteger fallback) {
     id n = [NSUserDefaults.standardUserDefaults objectForKey:key];
     return n ? [n integerValue] : fallback;
+}
+static inline int OXRenderScale(int configured) {
+    return OXRenderPercent(NSProcessInfo.processInfo.physicalMemory>>20,configured,OXInt(@"ox.manualScale",0));
+}
+static inline void OXSetDrawPolicy(void) {
+    struct utsname device={0};
+    uname(&device);
+    if (OXSafeDraw(device.machine,(int)OXInt(@"ox.power",0))) setenv("OX_A13_DRAW_ELEMENTS","1",1);
+    else unsetenv("OX_A13_DRAW_ELEMENTS");
 }
 static inline NSString *OXBuildLabel(void) {
     NSDictionary *info = [NSBundle mainBundle].infoDictionary;

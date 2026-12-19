@@ -651,3 +651,12 @@
 "Local" = "Локальный";
 "Private" = "Скрыто";
 "Crashes · 7 days" = "Сбои за 7 дней";
+"Label exceeds 32 characters" = "Подпись длиннее 32 символов";
+"Menu cannot send commands" = "Кнопка меню не может отправлять команды";
+"Use /rtp, /home, /spawn, /back, /help or /tp Name" = "Допустимы /rtp, /home, /spawn, /back, /help или /tp Ник";
+"Key codes must be 32–348, up to four" = "Введите до четырёх кодов от 32 до 348";
+"F3+C updates XYZ. Tap to copy or send with T: /rtp, /home, /spawn, /back, /help, /tp Name." = "F3+C обновляет XYZ. Нажатие копирует команду или отправляет через T. Доступны /rtp, /home, /spawn, /back, /help, /tp Ник.";
+"Drag FPS overlay" = "Перетаскивание плашки FPS";
+"Taps pass through unless dragging is enabled." = "При выключенном перетаскивании нажатия проходят сквозь плашку.";
+"Fabric optimization" = "Оптимизация Fabric";
+"Install modpack in a new instance?" = "Установить сборку в новый инстанс?";
