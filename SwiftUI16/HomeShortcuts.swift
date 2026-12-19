@@ -10,7 +10,7 @@ struct HomeShortcuts: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("News & Shortcuts").bold()
+            Text("News & Shortcuts").font(.voxel(10,bold:true))
             ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: 6) {
                 Link(destination: URL(string: "https://github.com/cocococecece0-stack/ObsidianX/releases")!) {

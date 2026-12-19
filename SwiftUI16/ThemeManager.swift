@@ -2,6 +2,12 @@ import SwiftUI
 import UIKit
 import Combine
 
+extension Font {
+    static func voxel(_ size:CGFloat, bold:Bool = false) -> Font {
+        .custom(bold ? "Monocraft-Bold" : "Monocraft", fixedSize:size)
+    }
+}
+
 enum LauncherIcon: String, CaseIterable, Identifiable {
     case original = "ObsidianX", crimson = "Crimson", sunset = "Sunset"
     var id: Self { self }

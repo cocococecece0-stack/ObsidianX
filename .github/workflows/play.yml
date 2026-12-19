@@ -71,6 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           app=engine/artifacts/Payload/ObsidianX.app
+          cp SwiftUI16/Resources/Monocraft* "$app/"
           mkdir -p "$app/PlugIns"
           ditto "$RUNNER_TEMP/Widget/ObsidianLive.appex" "$app/PlugIns/ObsidianLive.appex"
           xcrun lipo "$app/PlugIns/ObsidianLive.appex/ObsidianLive" -verify_arch arm64
@@ -91,7 +92,8 @@ jobs:
           test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 1504
           test -s "$app/Frameworks/libObsidianXAccountJNI.dylib"
           cmp "$app/OXEclipse.png" ../../Play/Eclipse.png
-          for asset in ../../SwiftUI16/Resources/OXUI*.png; do cmp "$asset" "$app/$(basename "$asset")"; done
+          plutil -extract UIAppFonts json -o - "$app/Info.plist" | grep -F 'Monocraft-Bold.ttf'
+          for asset in ../../SwiftUI16/Resources/OXUI*.png ../../SwiftUI16/Resources/Monocraft*; do cmp "$asset" "$app/$(basename "$asset")"; done
           cmp "$app/OXFortress.png" ../../SwiftUI16/Resources/OXFortress.png
           cmp "$app/OXMark.png" ../../Play/Mark.png
           cmp "$app/OXLandscape.png" ../../Play/Island.png

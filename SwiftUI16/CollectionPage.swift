@@ -34,7 +34,7 @@ struct ShelfHeader<Actions:View>: View {
     }
     var body: some View {
         HStack(spacing:8) {
-            Text(page.rawValue).font(.system(size:18,weight:.bold)).layoutPriority(1)
+            Text(page.rawValue).font(.voxel(15,bold:true)).layoutPriority(1)
             Spacer(minLength:2)
             actions
         }.frame(height:32)
@@ -49,7 +49,7 @@ struct ShelfTabs: View {
         HStack(spacing:3) {
             ForEach(labels.indices,id:\.self) { n in
                 Button { index = n } label: {
-                    Text(labels[n]).frame(maxWidth:.infinity).frame(height:25)
+                    Text(labels[n]).font(.voxel(10)).frame(maxWidth:.infinity).frame(height:25)
                         .background(p.highlight.opacity(n == index ? 0.55 : 0),in:RoundedRectangle(cornerRadius:6))
                         .contentShape(Rectangle())
                 }.accessibilityAddTraits(n == index ? .isSelected : [])
@@ -68,7 +68,7 @@ struct ShelfButton: View {
         Button(action:action) {
             HStack(spacing:5) {
                 Image(systemName:icon)
-                if !name.isEmpty { Text(name) }
+                if !name.isEmpty { Text(name).font(.voxel(10)) }
             }.font(.system(size:11,weight:.semibold)).padding(.horizontal,9).frame(height:28)
              .background(p.highlight.opacity(primary ? 1 : 0)).tile(p)
         }.accessibilityLabel(name.isEmpty ? "More" : name)
@@ -165,7 +165,7 @@ struct BuildShelf: View {
                     HStack(spacing:10) {
                         model.artwork("OXUIBlock\(block)",small:true).resizable().scaledToFit().frame(width:42,height:42)
                         VStack(alignment:.leading,spacing:5) {
-                            Text(hidden ? item.loader : item.name).font(.system(size:14,weight:.bold))
+                            Text(hidden ? item.loader : item.name).font(.voxel(12,bold:true))
                             Text(item.loader + " · " + item.release).foregroundColor(p.secondary)
                         }
                         Spacer()
@@ -266,7 +266,7 @@ struct PackShelf: View {
         let icon = key.contains("sodium") ? "bolt.fill" : key.contains("iris") ? "camera.aperture" : key.contains("lithium") ? "leaf.fill" : tab == 2 ? "sun.max.fill" : "shippingbox.fill"
         return HStack(spacing:10) {
             Image(systemName:icon).frame(width:30,height:30).background(key.contains("sodium") ? Color.green : p.accent,in:RoundedRectangle(cornerRadius:8))
-            Text((file as NSString).deletingPathExtension).font(.system(size:13,weight:.semibold)).truncationMode(.middle)
+            Text((file as NSString).deletingPathExtension).font(.voxel(11,bold:true)).truncationMode(.middle)
             Spacer()
             Text(model.current.release).font(.system(size:10,design:.monospaced)).foregroundColor(p.secondary).frame(maxWidth:100)
             Toggle(file,isOn:Binding(get:{files[file] == true},set:{ value in

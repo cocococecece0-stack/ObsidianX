@@ -25,6 +25,7 @@ info = Path("Natives/Info.plist")
 plist = plistlib.loads(info.read_bytes())
 plist.update(CFBundleDisplayName="ObsidianX", CFBundleIdentifier="dev.obsidianx.play",
              CFBundleShortVersionString="1.1504", CFBundleVersion="1504", CFBundleName="ObsidianX", CFBundleExecutable="ObsidianX", UIRequiresFullScreen=True, MinimumOSVersion="16.0", NSSupportsLiveActivities=True)
+plist["UIAppFonts"] = list(dict.fromkeys(plist.get("UIAppFonts", []) + ["Monocraft.ttf","Monocraft-Bold.ttf"]))
 plist["CFBundleURLTypes"][0].update(CFBundleURLName="dev.obsidianx.play", CFBundleURLSchemes=["obsidianxplay"])
 for key in ["UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations~ipad"]:
     plist[key] = ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]
@@ -83,6 +84,15 @@ Path("Natives/resources/OXEclipse.png").write_bytes(cover.read_bytes())
 Path("Natives/resources/OXShard.png").write_bytes((root/"Play"/"Shard.png").read_bytes())
 Path("Natives/resources/OXSunset.png").write_bytes((root/"Play"/"Sunset.png").read_bytes())
 
+for font,expected in {
+    "Monocraft.ttf":"262e31822e0a75be567b02320bfa092143d871e8a273e529d1c5ab0c04cd215f",
+    "Monocraft-Bold.ttf":"d5b840fa300981271fbccb2385e27f61f4220c6a81b497e60ff582a2ede5ce99",
+    "Monocraft-OFL.txt":"f69c147003e052dbc9d96c40a9f73647e72766cfda95a597b94ed827fe25acb1"
+}.items():
+    data=(root/"SwiftUI16/Resources"/font).read_bytes()
+    if hashlib.sha256(data).hexdigest()!=expected:
+        raise SystemExit("Bad SHA256: "+font)
+    (Path("Natives/resources")/font).write_bytes(data)
 for ui in (root/"SwiftUI16/Resources").glob("OXUI*.png"):
     (Path("Natives/resources")/ui.name).write_bytes(ui.read_bytes())
 Path("Natives/resources/OXFortress.png").write_bytes((root/"SwiftUI16/Resources/OXFortress.png").read_bytes())

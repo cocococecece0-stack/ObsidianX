@@ -100,6 +100,8 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
     [self.window makeKeyAndVisible];
     [UIView setAnimationsEnabled:NO];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
+        REQUIRE([UIFont fontWithName:@"Monocraft" size:12] != nil);
+        REQUIRE([UIFont fontWithName:@"Monocraft-Bold" size:18] != nil);
         extern int32_t OXCheckState(void);
         int32_t stateCheck = OXCheckState();
         if (stateCheck) NSLog(@"State check %d failed", stateCheck);

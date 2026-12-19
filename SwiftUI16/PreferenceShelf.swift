@@ -15,7 +15,7 @@ struct PreferenceShelf:View {
     var p:OXPalette { theme.palette }
     func section<Content:View>(_ title:String,_ icon:String,@ViewBuilder content:()->Content) -> some View {
         VStack(alignment:.leading,spacing:4) {
-            Label(title,systemImage:icon).font(.system(size:13,weight:.semibold))
+            Label(title,systemImage:icon).font(.voxel(11,bold:true))
             Spacer(minLength:0)
             content()
         }.padding(.horizontal,12).padding(.vertical,8).frame(maxWidth:.infinity,maxHeight:.infinity).shelf(p)
@@ -84,7 +84,7 @@ struct PreferenceShelf:View {
                 HStack {
                     Avatar(colors:p.avatarColors).frame(width:30,height:30)
                     VStack(alignment:.leading) {
-                        Text(theme.playerLabel(model.username.isEmpty ? "Choose player" : model.username)).bold()
+                        Text(theme.playerLabel(model.username.isEmpty ? "Choose player" : model.username)).font(.voxel(11,bold:true))
                         Text("Local profile").foregroundColor(p.secondary)
                     }
                 }

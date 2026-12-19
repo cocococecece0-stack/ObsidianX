@@ -61,7 +61,7 @@ struct HomeView: View {
         VStack(spacing: 0) {
             model.artwork("OXUILogo",small:true).resizable().scaledToFit().frame(width: 44,height: 44)
                 .shadow(color:p.accent.opacity(0.55),radius:6)
-            Text("ObsidianX").font(.system(size: 19, weight: .bold))
+            Text("ObsidianX").font(.voxel(18,bold:true))
                 .foregroundStyle(p.brand).padding(.bottom, 9)
             Button {
                 if streamer { model.error = "Turn off Streamer Mode to show player names." }
@@ -70,7 +70,7 @@ struct HomeView: View {
                 HStack(spacing: 7) {
                     Avatar(colors: p.avatarColors).frame(width: 23, height: 23)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(streamer ? "Player" : (model.username.isEmpty ? "Choose player" : model.username)).bold()
+                        Text(streamer ? "Player" : (model.username.isEmpty ? "Choose player" : model.username)).font(.voxel(10,bold:true))
                         Text(streamer ? "Streamer Mode" : "Offline profile").font(.system(size: 9)).foregroundColor(p.secondary)
                     }
                     Spacer()
@@ -91,7 +91,7 @@ struct HomeView: View {
         HStack(spacing: 6) {
             Image(systemName: item.icon).frame(width: 15)
                 .foregroundColor(item == model.route ? p.pink : p.secondary)
-            Text(item.rawValue).font(.system(size: 10.5, weight: .medium))
+            Text(item.rawValue).font(.voxel(10))
             Spacer(minLength: 0)
             if item == .instances {
                 Text(String(model.instances.count)).font(.system(size:9,design:.monospaced)).fixedSize().padding(3).background(p.line,in:Capsule())
@@ -106,7 +106,7 @@ struct HomeView: View {
     private var banner: some View {
         VStack(alignment: .leading, spacing: 5) {
             Spacer()
-            Text("Minecraft: Java Edition").font(.system(size: 18, weight: .bold))
+            Text("Minecraft: Java Edition").font(.voxel(16,bold:true))
             Menu {
                 Button("Browse versions") { model.send("versions") }
                 ForEach(model.instances) { game in
@@ -140,7 +140,7 @@ struct HomeView: View {
     private var play: some View {
         Button(action: launch) {
             VStack(spacing: 1) {
-                Text(model.busy ? "DETAILS" : "PLAY").font(.system(size: 21, weight: .black, design: .rounded))
+                Text(model.busy ? "DETAILS" : "PLAY").font(.voxel(20,bold:true))
                 Text(streamer ? (model.busy ? "Запуск…" : "ObsidianX") : model.status)
                     .font(.system(size: 10))
             }
@@ -156,7 +156,7 @@ struct HomeView: View {
     private var installed: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Instances").font(.system(size: 12, weight: .semibold))
+                Text("Instances").font(.voxel(11,bold:true))
                 Spacer()
                 Menu("Недавние") {
                     let recent = UserDefaults.standard.stringArray(forKey: "ox.history") ?? []
@@ -172,9 +172,10 @@ struct HomeView: View {
                         Button { model.select(game.id) } label: {
                             VStack(spacing: 7) {
                                 HStack(spacing: 4) {
-                                    Image(systemName: game.symbol).font(.system(size: 16))
+                                    model.artwork(game.loader == "Vanilla" ? "OXUIBlock1" : game.loader == "Fabric" ? "OXUIBlock0" : "OXUIBlock2",small:true)
+                                        .resizable().scaledToFit().frame(width:18,height:18)
                                     VStack(alignment: .leading) {
-                                        Text(title(for: game)).bold()
+                                        Text(title(for: game)).font(.voxel(10))
                                         Text(game.loader).foregroundColor(p.secondary)
                                     }
                                     Spacer(minLength: 0)
@@ -197,7 +198,7 @@ struct HomeView: View {
 
     private var presets: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("Touch Controls").bold()
+            Text("Touch Controls").font(.voxel(10,bold:true))
             HStack(spacing: 4) {
                 ForEach(InputPreset.allCases, id: \.self) { mode in
                     Button { if model.send("preset", ["value": mode.rawValue]) { model.input = mode } } label: {
@@ -215,7 +216,7 @@ struct HomeView: View {
 
     private var system: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("System & Privacy").bold()
+            Text("System & Privacy").font(.voxel(10,bold:true))
             if !model.hideStats {
                 Text(model.autoRAM ? "RAM · Auto at launch" : "RAM · \(model.ram) / \(model.ramLimit) MiB")
                     .font(.system(size: 10)).foregroundColor(p.secondary)

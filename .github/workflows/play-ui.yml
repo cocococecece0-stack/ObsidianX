@@ -31,7 +31,7 @@ jobs:
           set -euo pipefail
           (cd engine && python3 -B ../Play/prepare.py)
           mkdir -p Test.app screens
-          cp engine/Natives/resources/OX*.png Test.app/
+          cp engine/Natives/resources/OX*.png engine/Natives/resources/Monocraft* Test.app/
           cp PlayUI/Info.plist Test.app/
           sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
           xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -target "$(uname -m)-apple-ios17.0-simulator" -sdk "$sdk" -whole-module-optimization -emit-object SwiftUI16/*.swift LiveActivity/Shared/*.swift PlayUI/StateTests.swift -o Shell.o

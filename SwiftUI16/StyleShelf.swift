@@ -66,7 +66,7 @@ struct StyleShelf:View {
             ShelfHeader(.theme) {
                 ShelfButton(name:"Icon · JSON · QR",icon:"square.and.arrow.up",p:p) { model.detail = .preferences }
             }
-            Text("Color Presets").font(.system(size:13,weight:.semibold))
+            Text("Color Presets").font(.voxel(12,bold:true))
             HStack(spacing:10) {
                 ForEach(presets.indices,id:\.self) { i in
                     Button { theme.preset = presets[i] } label: {
@@ -77,7 +77,7 @@ struct StyleShelf:View {
                                 .overlay(alignment:.topTrailing) {
                                     if active { Image(systemName:"checkmark.circle.fill").font(.body).padding(5) }
                                 }
-                            Text(names[i]).font(.system(size:11))
+                            Text(names[i]).font(.voxel(10))
                         }.padding(6).frame(maxWidth:.infinity).shelf(p,active)
                     }
                 }

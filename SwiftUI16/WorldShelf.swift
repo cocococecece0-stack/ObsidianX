@@ -220,7 +220,7 @@ private struct WorldLabel: View {
                 Image(uiImage:image).resizable().scaledToFill().frame(width:72,height:48).clipShape(RoundedRectangle(cornerRadius:7))
             } else { fallback.resizable().scaledToFit().frame(width:58,height:42) }
             VStack(alignment:.leading,spacing:5) {
-                Text(hidden ? "World" : name).bold().truncationMode(.middle)
+                Text(hidden ? "World" : name).font(.voxel(11,bold:true)).truncationMode(.middle)
                 Text(bytes).monospacedDigit().foregroundColor(p.secondary)
             }
         }.task(id:root) {

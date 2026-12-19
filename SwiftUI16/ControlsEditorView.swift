@@ -113,7 +113,7 @@ struct ControlsEditorView: View {
             Button {
                 if studio.history.isEmpty { model.open(.controls) } else { discard = true }
             } label: { Image(systemName: "chevron.left").padding(8) }
-            Text("Студия управления").bold().lineLimit(1).minimumScaleFactor(0.7)
+            Text("Студия управления").font(.voxel(12,bold:true)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             Button { studio.restore(false) } label: { Image(systemName: "arrow.uturn.backward") }.disabled(studio.history.isEmpty)
             Button { studio.restore(true) } label: { Image(systemName: "arrow.uturn.forward") }.disabled(studio.future.isEmpty)
