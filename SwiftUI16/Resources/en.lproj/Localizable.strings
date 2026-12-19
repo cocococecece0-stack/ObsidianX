@@ -555,7 +555,9 @@
 "Pack download failed" = "Pack download failed";
 "Layout not applied" = "Layout not applied";
 "All in one" = "All in one";
-"Search Modrinth" = "Search Modrinth";
+"Search mods & modpacks…" = "Search mods & modpacks…";
+"SHA-512 (optional)" = "SHA-512 (optional)";
+"SHA-512 (required)" = "SHA-512 (required)";
 "Build selection" = "Build selection";
 "Build weight" = "Build weight";
 "Light · 4 GB" = "Light · 4 GB";

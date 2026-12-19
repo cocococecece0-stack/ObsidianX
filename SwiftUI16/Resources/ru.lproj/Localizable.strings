@@ -555,7 +555,9 @@
 "Pack download failed" = "Не удалось проверить или скачать файлы сборки";
 "Layout not applied" = "Раскладка не применена";
 "All in one" = "Всё в одном";
-"Search Modrinth" = "Поиск на Modrinth";
+"Search mods & modpacks…" = "Поиск модов и сборок…";
+"SHA-512 (optional)" = "SHA-512 (необязательно)";
+"SHA-512 (required)" = "SHA-512 (обязательно)";
 "Build selection" = "Собрать подборку";
 "Build weight" = "Вес сборки";
 "Light · 4 GB" = "Лёгкая · 4 ГБ";

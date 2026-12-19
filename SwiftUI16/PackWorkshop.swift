@@ -98,10 +98,35 @@ struct PackWorkshop:View {
         if let pads,!model.send("save",["name":model.selectedID,"pads":pads]) { throw PackError("Layout not applied") }
         message = oxText("Installed")+" · "+id
     }
-    @ViewBuilder private var source:some View {
+    private func pills<T:Hashable>(_ choices:[T], selection:Binding<T>, label:@escaping (T)->String) -> some View {
+        HStack(spacing:3) {
+            ForEach(choices,id:\.self) { choice in
+                let selected = selection.wrappedValue == choice
+                Button { selection.wrappedValue = choice } label: {
+                    Text(label(choice)).font(.uiText(10)).lineLimit(1).minimumScaleFactor(0.85)
+                        .frame(maxWidth:.infinity).frame(minHeight:28)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius:6).fill(p.highlight).opacity(0.72)
+                                    .shadow(color:p.accent.opacity(0.26),radius:4)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }.accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }.buttonStyle(.plain).padding(3).tile(p)
+    }
+    private var source:some View {
+        VStack(spacing:6) {
+            urlRow
+            TextField(oxText(fresh ? "SHA-512 (optional)" : "SHA-512 (required)"),text:$digest)
+                .textFieldStyle(.plain).font(.system(.caption,design:.monospaced))
+                .padding(.horizontal,9).padding(.vertical,6).tile(p)
+        }
+    }
+    private var urlRow:some View {
         HStack {
-            TextField("https://",text:$link)
-            TextField("SHA-512",text:$digest)
+            TextField("https://",text:$link).keyboardType(.URL)
             Button(oxText("Import")) {
                 run {
                     if fresh { try await create(remote:true) }
@@ -126,7 +151,7 @@ struct PackWorkshop:View {
             HStack {
                 TextField("Minecraft",text:$game).textFieldStyle(.plain).padding(8).tile(p).frame(width:125)
                 let loaders = ["Fabric","Quilt","Forge","NeoForge"]+(mode == .packs ? ["Vanilla"] : [])
-                ShelfTabs(labels:loaders,index:Binding(get:{ loaders.firstIndex(of:loader) ?? 0 },set:{ loader = loaders[$0] }),p:p).buttonStyle(.plain)
+                pills(loaders,selection:$loader) { $0 }
             }
         }
         if mode == .migrate {
@@ -153,8 +178,7 @@ struct PackWorkshop:View {
                     if let share { ShareLink(item:share) }
                 }
                 HStack {
-                    let weights = BuildWeight.allCases
-                    ShelfTabs(labels:weights.map{oxText($0.rawValue)},index:Binding(get:{ weights.firstIndex(of:weight) ?? 0 },set:{ weight = weights[$0] }),p:p).buttonStyle(.plain)
+                    pills(BuildWeight.allCases,selection:$weight) { oxText($0.rawValue) }
                     Toggle(oxText("All in one"),isOn:$all).fixedSize()
                 }
             }
@@ -163,7 +187,7 @@ struct PackWorkshop:View {
             source
             if loader != "Vanilla" {
                 HStack {
-                    TextField(oxText("Search Modrinth"),text:$query).textFieldStyle(.plain).padding(8).tile(p)
+                    TextField(oxText("Search mods & modpacks…"),text:$query).textFieldStyle(.plain).padding(8).tile(p)
                     Button(oxText("Search")) { run { results = try await provider.search(query);if results.isEmpty { message = oxText("No matches") } } }
                     if fresh {
                         Button(oxText("Build selection")) { run { try await build(results.prefix(weight.limit).map(\.id)) } }.disabled(results.isEmpty)
@@ -172,6 +196,7 @@ struct PackWorkshop:View {
                         Button(oxText("Optimize")) { run { try await build(["sodium","lithium","ferrite-core"]) } }.buttonStyle(.borderedProminent)
                     }
                 }
+                .padding(.top,5)
                 ForEach(results) { item in
                     Button { run { try await build([item.id]) } } label: {
                         HStack { Text(item.title);Spacer();Text(game+" · "+loader);Image(systemName:"plus.circle") }.padding(10).tile(p)
@@ -203,7 +228,9 @@ struct PackWorkshop:View {
     var body:some View {
         VStack {
             HStack {
-                Button(oxText("Back")) { dismiss() }
+                Button { dismiss() } label: {
+                    Label(oxText("Back"),systemImage:"chevron.left").frame(minHeight:28)
+                }
                 Spacer();Text(oxText(mode.rawValue)).font(.brandPixel(15,bold:true));Spacer()
                 if !fresh { Text(game+" · "+loader).font(.caption.monospacedDigit()).foregroundColor(p.secondary) }
                 if running { ProgressView() }
@@ -221,7 +248,9 @@ struct PackWorkshop:View {
                     } else if let plan { review(plan) } else { tools }
                 }.padding(8)
             }
-        }.padding().background(p.background.ignoresSafeArea()).tint(p.accent).foregroundColor(p.text)
+        }
+        .padding(.horizontal,18).padding(.vertical,8)
+        .background(p.background.ignoresSafeArea()).tint(p.accent).foregroundColor(p.text)
         .font(.system(size:13,weight:.medium)).buttonStyle(.bordered).controlSize(.small)
         .toggleStyle(CompactSwitch(p:p)).autocorrectionDisabled().textInputAutocapitalization(.never)
         .disabled(running).interactiveDismissDisabled(running)
