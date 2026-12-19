@@ -68,6 +68,10 @@ public func checkLauncherState() -> Int32 {
         guard let prior = backups.first(where:{$0.parts == ["saves"]}) else { return 21 }
         try InstanceFiles.restore(prior,root:destination)
         guard try Data(contentsOf:saved) == bytes else { return 22 }
+        guard let single = backups.first(where: { $0.singleWorld }) else { return 25 }
+        try changed.write(to:saved,options:.atomic)
+        try InstanceFiles.restore(single,root:destination)
+        guard try Data(contentsOf:saved) == bytes else { return 26 }
         var mapped = menu
         mapped.hardware = ["L":20,"RX":-2,"k87":32,"g1":-1]
         guard try StudioPad.decode(LayoutDocument([mapped]).data,count:20) == [mapped] else { return 23 }

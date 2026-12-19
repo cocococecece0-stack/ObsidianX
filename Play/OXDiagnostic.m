@@ -101,20 +101,25 @@ static NSString *OXReport(void) {
     }
     [out appendString:@"\n[measurements]\n"];
     [out appendString:OXSampleHeader()];
-    for (NSString *line in s[@"recent"]) [out appendString:line];
+    for (NSString *line in s[@"recent"]) {
+        if (![line isKindOfClass:NSString.class] || line.length>1024) continue;
+        if ([line rangeOfString:@"^[0-9.,+-]+\\n?$" options:NSRegularExpressionSearch].location==NSNotFound) continue;
+        [out appendString:line];
+    }
     if (OXInt(@"ox.streamer",0)) {
         // Keep the numeric CSV samples intact. They contain only typed metrics.
+        NSUInteger offset = [out rangeOfString:@"\n"].location;
         NSUInteger tail = out.length - [out rangeOfString:@"\n[measurements]\n"].location;
         NSString *dir = [home stringByAppendingPathComponent:@"accounts"];
         for (NSString *name in [NSFileManager.defaultManager contentsOfDirectoryAtPath:dir error:nil]) {
             if (![name.pathExtension.lowercaseString isEqual:@"json"]) continue;
             NSString *nick = name.stringByDeletingPathExtension;
             if (nick.length >= 3) {
-                [out replaceOccurrencesOfString:nick withString:@"***" options:NSCaseInsensitiveSearch range:NSMakeRange(0,out.length-tail)];
+                [out replaceOccurrencesOfString:nick withString:@"***" options:NSCaseInsensitiveSearch range:NSMakeRange(offset,out.length-tail-offset)];
             }
         }
         NSString *mask = @"(?i)(?:/(?:private/)?var/mobile/[^\\r\\n]*|(?:\\d{1,3}\\.){3}\\d{1,3}|(?:[a-f0-9]{0,4}:){2,7}[a-f0-9]{0,4}|(?:[\\p{L}0-9_-]+\\.)+[\\p{L}]{2,})";
-        [out replaceOccurrencesOfString:mask withString:@"***" options:NSRegularExpressionSearch range:NSMakeRange(0,out.length-tail)];
+        [out replaceOccurrencesOfString:mask withString:@"***" options:NSRegularExpressionSearch range:NSMakeRange(offset,out.length-tail-offset)];
     }
     return out;
 }

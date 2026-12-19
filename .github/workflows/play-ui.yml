@@ -56,6 +56,7 @@ jobs:
           small=next((p for p in phones if "SE (" in p["name"] or "mini" in p["name"] or "16e" in p["name"]),phones[0])
           large=next((p for p in phones if "Pro Max" in p["name"]),phones[-1])
           for phone in [small,large]:print(phone["udid"])' > phones
+          lang=ru
           while read -r phone; do
             python3 -c 'import subprocess,sys;subprocess.run(["xcrun","simctl","bootstatus",sys.argv[1],"-b"],check=True,timeout=360)' "$phone"
             xcrun simctl install "$phone" Test.app
@@ -63,7 +64,8 @@ jobs:
             xcrun simctl io "$phone" recordVideo --codec=h264 "screens/$phone/Walkthrough.mp4" </dev/null &
             recorder=$!
             sleep 2
-            xcrun simctl launch "$phone" dev.obsidianx.smoke
+            xcrun simctl launch "$phone" dev.obsidianx.smoke -AppleLanguages "($lang)" -OXExpectedLanguage "$lang"
+            lang=en
             dir="$(xcrun simctl get_app_container "$phone" dev.obsidianx.smoke data)/Documents"
             for _ in {1..75}; do
               if test -f "$dir/done" || test -f "$dir/failure.txt"; then break; fi

@@ -119,6 +119,7 @@ struct WorldShelf: View {
     @State private var rename = false
     @State private var internalName = false
     @State private var backups = false
+    @State private var revision = UUID()
     @State private var deleting = false
     @State private var info = ""
     func reload() {
@@ -156,7 +157,7 @@ struct WorldShelf: View {
                             ShelfButton(name:oxText("Delete"),icon:"trash",p:p) { target = name; deleting = true }.foregroundColor(p.pink)
                         }.padding(9).frame(height:68).shelf(p).disabled(hidden)
                     }
-                }.id(model.selectedID)
+                }.id(model.selectedID + revision.uuidString)
             }
             HStack(spacing:20) {
                 Toggle(oxText("Auto-Backup"),isOn:$automatic)
@@ -179,7 +180,7 @@ struct WorldShelf: View {
                 cloud = true
             } catch { model.error = error.localizedDescription }
         }
-        .sheet(isPresented:$backups,onDismiss:{ reload(); model.reloadMods() }) {
+        .sheet(isPresented:$backups,onDismiss:{ revision = UUID(); reload(); model.reloadMods() }) {
             if let root = model.directory(model.selectedID) { SnapshotBrowser(root:root) }
         }
         .sheet(isPresented:$rename) {

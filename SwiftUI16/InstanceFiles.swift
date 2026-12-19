@@ -108,6 +108,7 @@ struct FilesView: View {
     @ObservedObject var model: LauncherModel
     let root: URL
     @State private var mode = 0
+    @State private var restoring = false
     @State private var files = [URL]()
     @State private var original = Data()
     @State private var text = ""
@@ -125,6 +126,7 @@ struct FilesView: View {
                     Text(oxText("Screenshots")).tag(1)
                     Text(oxText("Backups")).tag(2)
                 }.pickerStyle(.segmented)
+                if mode == 2 { Button(oxText("Restore")) { restoring = true } }
                 if let current { ShareLink(item: current) }
                 if mode == 0, current != nil { Button(oxText("Save")) { save() } }
             }
@@ -149,6 +151,7 @@ struct FilesView: View {
                 }
             }
         }.padding().disabled(writing).interactiveDismissDisabled(writing)
+            .sheet(isPresented:$restoring,onDismiss:{ reload(); model.reloadMods() }) { SnapshotBrowser(root:root) }
             .onAppear { reload() }.onChange(of: mode) { _ in reload() }
     }
     func reload() {
@@ -248,10 +251,11 @@ extension InstanceFiles {
 
     struct Snapshot: Identifiable {
         let id:URL
+        var singleWorld:Bool { id.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent == "World-Backups" && parts.count == 1 && parts.first == id.lastPathComponent }
         let parts:[String]
         let details:String
         let date:Date
-        func source(_ part:String) -> URL { part == "saves" ? id : id.appendingPathComponent(part) }
+        func source(_ part:String) -> URL { singleWorld || part == "saves" ? id : id.appendingPathComponent(part) }
     }
     static func snapshots(_ root:URL) throws -> [Snapshot] {
         var items = [Snapshot]()
@@ -269,11 +273,35 @@ extension InstanceFiles {
                 items.append(Snapshot(id:entry,parts:parts,details:summary.joined(separator:"\n"),date:date))
             }
         }
+        let folder = try ShelfStorage.child(root,"World-Backups")
+        if fm.fileExists(atPath:folder.path) {
+            for group in try fm.contentsOfDirectory(at:folder,includingPropertiesForKeys:nil) where UUID(uuidString:group.lastPathComponent) != nil {
+                for world in try fm.contentsOfDirectory(at:checked(group),includingPropertiesForKeys:nil) {
+                    guard (try? ShelfStorage.validate(checked(world))) != nil else { continue }
+                    let size = try ShelfStorage.size(world)
+                    let date = try group.resourceValues(forKeys:[.creationDateKey]).creationDate ?? .distantPast
+                    let details = "saves/" + world.lastPathComponent + " · " + ByteCountFormatter.string(fromByteCount:size,countStyle:.file)
+                    items.append(Snapshot(id:world,parts:[world.lastPathComponent],details:details,date:date))
+                }
+            }
+        }
         return items.sorted { $0.date > $1.date }
     }
     static func restore(_ item:Snapshot, root:URL) throws {
         let category = item.parts == ["saves"] ? "World-Auto" : "ObsidianX-Backups"
-        guard try history(root.appendingPathComponent(category)).contains(where:{$0.path == item.id.path}) else { throw StorageFailure.changed }
+        var target = root
+        if item.singleWorld {
+            let group = item.id.deletingLastPathComponent()
+            guard group.deletingLastPathComponent().path == root.appendingPathComponent("World-Backups").path,
+                  UUID(uuidString:group.lastPathComponent) != nil else { throw StorageFailure.invalid }
+            try ShelfStorage.validate(checked(item.id))
+            target = try ShelfStorage.child(root,"saves")
+            try fm.createDirectory(at:target,withIntermediateDirectories:true)
+            _ = try ShelfStorage.child(target,item.id.lastPathComponent)
+        } else {
+            guard item.parts == ["saves"] || item.parts == ["config","mods"],
+                  try history(root.appendingPathComponent(category)).contains(where:{$0.path == item.id.path}) else { throw StorageFailure.changed }
+        }
         let stage = root.appendingPathComponent(".restore-"+UUID().uuidString)
         try fm.createDirectory(at:stage,withIntermediateDirectories:false)
         var clean = true
@@ -283,14 +311,19 @@ extension InstanceFiles {
             try ShelfStorage.copyTree(src,stage.appendingPathComponent(name))
         }
         // Stage before rotation, since the selected snapshot may be the oldest.
-        if category == "World-Auto" { try worlds(root) } else { try backup(root) }
+        if item.singleWorld {
+            let name = item.id.lastPathComponent
+            if fm.fileExists(atPath:target.appendingPathComponent(name).path) {
+                try ShelfStorage.worldCopy(root,name,remove:false)
+            }
+        } else if category == "World-Auto" { try worlds(root) } else { try backup(root) }
         var committed = [(URL,URL,Bool)]()
         func swap(_ a:URL,_ b:URL) throws {
             guard renamex_np(a.path,b.path,UInt32(RENAME_SWAP)) == 0 else { throw POSIXError(POSIXErrorCode(rawValue:errno) ?? .EIO) }
         }
         do {
             for part in item.parts {
-                let live = try ShelfStorage.child(root,part)
+                let live = try ShelfStorage.child(target,part)
                 let ready = stage.appendingPathComponent(part)
                 let exists = fm.fileExists(atPath:live.path)
                 if exists { try swap(ready,live) }

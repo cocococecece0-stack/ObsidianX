@@ -263,8 +263,13 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     NSString *identifier = PLProfiles.current.selectedProfile[@"lastVersionId"];
     NSString *game = [PLProfiles resolveKeyForCurrentProfile:@"gameDir"];
     if ([identifier hasPrefix:@"fabric-loader-"] && ([game isEqual:@"."] || OXSafe(game))) {
-        self.version = [identifier componentsSeparatedByString:@"-"].lastObject;
-        self.folder = [[OXGame() stringByAppendingPathComponent:game] stringByAppendingPathComponent:@"mods"];
+        // GAME_DIR is the launcher's own symlink. Resolve just that root before checking children.
+        NSString *root=OXGame().stringByResolvingSymlinksInPath;
+        NSString *path=[[[root stringByAppendingPathComponent:game] stringByAppendingPathComponent:@"mods"] stringByStandardizingPath];
+        if ([path.stringByResolvingSymlinksInPath isEqual:path]) {
+            self.version = [identifier componentsSeparatedByString:@"-"].lastObject;
+            self.folder = path;
+        }
     }
     self.query = [UISearchBar new]; self.query.delegate = self;
     self.query.searchBarStyle = UISearchBarStyleMinimal; self.query.placeholder = OXText(@"Modrinth · mod name");
@@ -364,14 +369,15 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
     if (!self.optimize || !self.version) return;
+    if (OXInt(@"ox.cacheOnly",0)) { [self status:OXText(@"Disable cache-only mode and check the source.")]; return; }
     self.optimize=NO;
     NSData *json=[@"[\"sodium\",\"lithium\",\"ferrite-core\"]" dataUsingEncoding:NSUTF8StringEncoding];
     [self resolveProjects:[NSJSONSerialization JSONObjectWithData:json options:0 error:nil]];
 }
 - (void)resolveProjects:(NSArray *)projects {
     if (self.installing || !self.version) return;
-    [self.task cancel];
     self.installing=YES;
+    [self.task cancel];
     self.filter.enabled=self.query.userInteractionEnabled=NO;
     self.title=OXText(@"Checking version…");
     [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@0];
@@ -488,6 +494,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     }
     if (failure) for (NSString *file in added) [fm removeItemAtPath:file error:nil];
     [self finish:failure ? [OXText(@"File conflict · ") stringByAppendingString:failure] : OXText(@"Installation complete")];
+    if (!failure) { self.filter.selectedSegmentIndex=1; self.query.text=@""; [self refresh]; }
 }
 @end
 

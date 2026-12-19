@@ -103,6 +103,11 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
         REQUIRE([UIFont fontWithName:@"Monocraft" size:12] != nil);
         REQUIRE([UIFont fontWithName:@"Monocraft-Bold" size:18] != nil);
+        NSString *lang=[NSUserDefaults.standardUserDefaults stringForKey:@"OXExpectedLanguage"];
+        if (lang) {
+            NSString *expected=[lang isEqual:@"ru"] ? @"Настройки" : @"Settings";
+            REQUIRE([OXText(@"Settings") isEqual:expected]);
+        }
         extern int32_t OXCheckState(void);
         int32_t stateCheck = OXCheckState();
         if (stateCheck) NSLog(@"State check %d failed", stateCheck);
@@ -283,7 +288,8 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 [diag.table scrollToRowAtIndexPath:row atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
                 [diag.table layoutIfNeeded];
                 REQUIRE([[diag.table cellForRowAtIndexPath:row].accessibilityIdentifier isEqual:@"ox.diagnostics"]);
-                NSString *raw = @"java.lang.NoClassDefFoundError: PrivateName --accessToken Secret";
+                [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"ox.streamer"];
+                NSString *raw = @"java.lang.NoClassDefFoundError: PrivateName --accessToken Secret Steve 192.0.2.2 [2001:db8::1] mc.example.org /var/mobile/Private";
                 REQUIRE([raw writeToFile:[output() stringByAppendingPathComponent:@"latestlog.old.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil]);
                 OXRecordLaunch(output(),@"1.20.5",@"java-21-openjdk",1024,1920,1080);
                 OXSample(@"1,60,120,1,0,40,150.0,0,10,2,3,1,4,100,0,0,17\n",YES);
@@ -295,6 +301,10 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                     REQUIRE([report isKindOfClass:UITextView.class]);
                     REQUIRE([report.text containsString:@"NoClassDefFoundError"] && [report.text containsString:@"150.0,0"]);
                     REQUIRE(![report.text containsString:@"Secret"] && ![report.text containsString:@"PrivateName"]);
+                    for (NSString *secret in @[@"Steve",@"192.0.2.2",@"2001:db8",@"mc.example.org",@"/var/mobile/"]) {
+                        REQUIRE(![report.text containsString:secret]);
+                    }
+                    REQUIRE([report.text containsString:OXBuildLabel()]);
                     [self capture:@"Diagnostics.png"];
                     [@"ok" writeToFile:[output() stringByAppendingPathComponent:@"done"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
                 });
