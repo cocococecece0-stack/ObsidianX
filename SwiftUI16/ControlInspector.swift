@@ -11,6 +11,7 @@ struct ControlInspector: View {
     @State private var caption = ""
     @State private var codes = ""
     @State private var sequence = false
+    @FocusState private var chatFocused:Bool
     @State private var isChat = false
     private func setMode(_ chatMode:Bool) {
         isChat = chatMode
@@ -121,22 +122,26 @@ struct ControlInspector: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(oxText("Button action")).font(.headline)
                     Picker(oxText("Mode"),selection:Binding(get:{isChat},set:setMode)) {
-                        Text(oxText("Keys")).tag(false)
+                        Text(oxText("Key mode")).tag(false)
                         Text(oxText("Chat command")).tag(true)
                     }.pickerStyle(.segmented)
                     if isChat {
-                    TextField("/rtp · /home · /spawn · /back · /tp Steve",text:$command)
+                        TextField("/rtp · /home · /spawn · /back · /tp Steve",text:$command)
+                            .focused($chatFocused)
                             .textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder).overlay(outline(badChat))
-                    validation(badChat,studio.current?.key == 19 ? "Menu cannot send commands" : "Use /rtp, /home, /spawn, /back, /help or /tp Name")
-                    Stepper(oxText("Command cooldown")+" · "+String(format:"%.1f s",cooldown),value:$cooldown,in:0.5...60,step:0.5)
+                        validation(badChat,studio.current?.key == 19 ? "Menu cannot send commands" : "Use /rtp, /home, /spawn, /back, /help or /tp Name")
+                        Stepper(oxText("Command cooldown")+" · "+String(format:"%.1f s",cooldown),value:$cooldown,in:0.5...60,step:0.5)
                     } else {
-                    TextField(oxText("Space-separated GLFW codes"), text: $codes).textFieldStyle(.roundedBorder).overlay(outline(keys == nil))
-                    validation(keys == nil,"Key codes must be 32–348, up to four")
-                    Text(oxText("Up to 4 keys. Use 87 32 for W and space. Leave empty to restore the primary action."))
-                    Picker(oxText("Mode"), selection: $sequence) {
-                        Text(oxText("Together")).tag(false)
-                        Text(oxText("In sequence")).tag(true)
-                    }.pickerStyle(.segmented)
+                        TextField(oxText("Space-separated GLFW codes"), text: $codes).textFieldStyle(.roundedBorder).overlay(outline(keys == nil))
+                        if let keys, !keys.isEmpty {
+                            Text(keys.map(StudioPad.keyTitle).joined(separator:sequence ? " → " : " + ")).font(.headline)
+                    }
+                        validation(keys == nil,"Key codes must be 32–348, up to four")
+                        Text(oxText("Up to 4 keys. Use 87 32 for W and space. Leave empty to restore the primary action."))
+                        Picker(oxText("Mode"), selection: $sequence) {
+                            Text(oxText("Together")).tag(false)
+                            Text(oxText("In sequence")).tag(true)
+                        }.pickerStyle(.segmented)
                     }
                     TextField(oxText("Label"), text: $caption).textFieldStyle(.roundedBorder).overlay(outline(caption.utf16.count > 32))
                     validation(caption.utf16.count > 32,"Label exceeds 32 characters")
@@ -174,10 +179,11 @@ struct ControlInspector: View {
         #if targetEnvironment(simulator)
         .onReceive(NotificationCenter.default.publisher(for:Notification.Name("OXInspect"))) { note in
             guard let mode = note.object as? String else { return }
+            if mode == "focus" { chatFocused = true; return }
             if mode == "close" { editing = false; return }
             if let pad = studio.pads.first(where:{ !$0.isMenu }) { studio.select(pad) }
             setMode(mode == "chat")
-            if isChat { command = "/rtp" } else { codes = "87 32" }
+            if isChat { command = "/rtp"; precondition(codes.isEmpty && !sequence) } else { codes = "87 32" }
             editing = true
         }
         #endif

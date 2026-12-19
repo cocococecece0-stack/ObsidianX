@@ -234,7 +234,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             REQUIRE(OXCreateLevelFixture([folder stringByAppendingPathComponent:@"level.dat"].fileSystemRepresentation, [world hasPrefix:@"Creative"] ? 1 : 0)==0);
             REQUIRE([NSFileManager.defaultManager copyItemAtPath:[NSBundle.mainBundle pathForResource:@"OXUIBlock1" ofType:@"png"] toPath:[folder stringByAppendingPathComponent:@"icon.png"] error:nil]);
         }
-        NSArray *pages=@[@"Instances & Versions",@"Mods & Packs",@"Controls & Layout",@"Saves & Worlds",@"Custom Theme",@"Settings",@"Play",@"Studio",@"Play",@"Workshop",@"Play",@"Studio",@"inspect:keys",@"inspect:chat",@"inspect:close",@"Play",@"skin:open",@"skin:close",@"profile",@"dismiss",@"Settings",@"uk",@"system",@"Play"];
+        NSArray *pages=@[@"Instances & Versions",@"Mods & Packs",@"Controls & Layout",@"Saves & Worlds",@"Custom Theme",@"Settings",@"Play",@"Studio",@"Play",@"Workshop",@"Play",@"Studio",@"inspect:keys",@"inspect:chat",@"inspect:focus",@"inspect:close",@"Play",@"skin:open",@"skin:close",@"profile",@"dismiss",@"Settings",@"uk",@"system",@"Play"];
         [self capturePages:pages home:home index:0 finished:^{
         [home performAction:@"advanced" data:@{}];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
