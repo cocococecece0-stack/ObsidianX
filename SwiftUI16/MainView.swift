@@ -8,17 +8,20 @@ struct MainView: View {
     @AppStorage("ox.splash") private var splash = true
     var body: some View {
         Group {
-            switch model.route {
-            case .controls: ControlsEditorView(model: model, p: p)
-            case .instances, .mods, .worlds: ModsView(model: model, p: p)
-            case .settings, .theme: SettingsView(model: model, theme: theme)
-            case .play: HomeView(model: model, theme: theme)
+            switch model.detail {
+            case .editor: ControlsEditorView(model: model, p: p)
+            case .library: ModsView(model: model, p: p)
+            case .preferences: SettingsView(model: model, theme: theme)
+            case nil: HomeView(model: model, theme: theme)
             }
         }
+        .disabled(model.working || model.preparing)
+        .overlay { if model.working { ProgressView().padding().tile(p) } }
         .foregroundColor(p.text)
         .tint(p.accent)
         .background(p.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .modifier(ReleaseCheck())
         .overlay {
             if model.preparing || (model.launching && splash) {
                 ZStack {

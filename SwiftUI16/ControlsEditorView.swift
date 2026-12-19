@@ -49,7 +49,7 @@ struct ControlsEditorView: View {
             }
         }
         .confirmationDialog("Выйти без сохранения?", isPresented: $discard) {
-            Button("Выйти", role: .destructive) { model.route = .play }
+            Button("Выйти", role: .destructive) { model.open(.controls) }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.json, .image]) { result in
             do {
@@ -104,14 +104,14 @@ struct ControlsEditorView: View {
             let doc = try LayoutDocument(studio.pads)
             _ = try StudioPad.decode(doc.data, count: studio.labels.count)
             if export { document = doc; exporting = true; return }
-            if model.send("save", ["pads": doc.data, "name": studio.owner]) { model.route = .play }
+            if model.send("save", ["pads": doc.data, "name": studio.owner]) { model.open(.controls) }
         } catch { model.error = "Оставьте кнопку Меню и проверьте параметры раскладки." }
     }
 
     private var toolbar: some View {
         HStack(spacing: 9) {
             Button {
-                if studio.history.isEmpty { model.route = .play } else { discard = true }
+                if studio.history.isEmpty { model.open(.controls) } else { discard = true }
             } label: { Image(systemName: "chevron.left").padding(8) }
             Text("Студия управления").bold().lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)

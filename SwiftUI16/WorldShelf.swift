@@ -1,0 +1,233 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+enum ShelfStorage {
+    static let fm = FileManager.default
+    static func child(_ dir: URL,_ name:String) throws -> URL {
+        guard !name.isEmpty, name.utf16.count <= 180, !name.hasPrefix("."),
+              !name.contains(".."), !name.contains("/"), !name.contains("\\"),
+              !name.contains(":") else { throw StorageFailure.invalid }
+        return try InstanceFiles.checked(dir.appendingPathComponent(name))
+    }
+
+    static func install(_ file:URL,_ root:URL,_ folder:String) throws {
+        let scoped = file.startAccessingSecurityScopedResource()
+        defer { if scoped { file.stopAccessingSecurityScopedResource() } }
+        let jar = folder == "mods"
+        guard ["mods","resourcepacks","shaderpacks"].contains(folder),
+              file.pathExtension.lowercased() == (jar ? "jar" : "zip"),
+              file.lastPathComponent.utf16.count <= 171,
+              try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey]).isRegularFile == true else { throw StorageFailure.invalid }
+        let dir = try child(root,folder)
+        let target = try child(dir,file.lastPathComponent)
+        guard !fm.fileExists(atPath:target.path), !fm.fileExists(atPath:target.path + ".disabled") else { throw StorageFailure.changed }
+        if jar { try InstanceFiles.backup(root) }
+        try fm.createDirectory(at:dir,withIntermediateDirectories:true)
+        let scratch = dir.appendingPathComponent("." + UUID().uuidString)
+        defer { try? fm.removeItem(at:scratch) }
+        try fm.copyItem(at:file,to:scratch)
+        _ = try InstanceFiles.checked(scratch)
+        let handle = try FileHandle(forReadingFrom:scratch)
+        defer { try? handle.close() }
+        guard try handle.read(upToCount:4) == Data([80,75,3,4]) else { throw StorageFailure.invalid }
+        try fm.moveItem(at:scratch,to:target)
+    }
+
+    static func size(_ dir:URL) throws -> Int64 {
+        var failure:Error?
+        let keys:Set<URLResourceKey> = [.isSymbolicLinkKey,.isRegularFileKey,.isDirectoryKey,.fileSizeKey]
+        guard let items = fm.enumerator(at:dir,includingPropertiesForKeys:Array(keys),errorHandler:{ _,err in failure = err; return false }) else { throw StorageFailure.invalid }
+        var total:Int64 = 0
+        for case let url as URL in items {
+            let v = try url.resourceValues(forKeys:keys)
+            guard v.isSymbolicLink != true, v.isDirectory == true || v.isRegularFile == true else { throw StorageFailure.invalid }
+            total += Int64(v.fileSize ?? 0)
+        }
+        if let failure { throw failure }
+        return total
+    }
+
+    static func validate(_ dir:URL) throws {
+        let v = try dir.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey])
+        guard v.isDirectory == true, v.isSymbolicLink != true,
+              try dir.appendingPathComponent("level.dat").resourceValues(forKeys:[.isRegularFileKey]).isRegularFile == true else { throw StorageFailure.invalid }
+    }
+
+    static func copyTree(_ source:URL,_ destination:URL) throws {
+        let from = source.resolvingSymlinksInPath().path + "/"
+        guard !destination.resolvingSymlinksInPath().path.hasPrefix(from),
+              !fm.fileExists(atPath:destination.path) else { throw StorageFailure.changed }
+        _ = try size(source)
+        let parent = destination.deletingLastPathComponent()
+        try fm.createDirectory(at:parent,withIntermediateDirectories:true)
+        let scratch = parent.appendingPathComponent(".pending-" + UUID().uuidString)
+        defer { try? fm.removeItem(at:scratch) }
+        try fm.copyItem(at:source,to:scratch)
+        _ = try size(scratch)
+        try fm.moveItem(at:scratch,to:destination)
+    }
+
+    static func importWorld(_ file:URL,_ root:URL) throws {
+        let scope = file.startAccessingSecurityScopedResource()
+        defer { if scope { file.stopAccessingSecurityScopedResource() } }
+        try validate(file)
+        try copyTree(file,child(child(root,"saves"),file.lastPathComponent))
+    }
+    static func worldCopy(_ root:URL,_ name:String,remove:Bool) throws {
+        let from = try child(child(root,"saves"),name)
+        try validate(from)
+        let base = try child(root,remove ? "ObsidianX-Trash" : "World-Backups")
+        let dir = base.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at:dir,withIntermediateDirectories:true)
+        let to = try child(dir,name)
+        if remove { try fm.moveItem(at:from,to:to) }
+        else { try copyTree(from,to) }
+    }
+
+    // One-way snapshots only. Never merge two live save trees.
+    static func beforeLaunch(_ root:URL) throws {
+        let prefs = UserDefaults.standard
+        let local = prefs.bool(forKey:"ox.world.auto")
+        let bookmark = prefs.data(forKey:"ox.world.export")
+        guard local || bookmark != nil else { return }
+        let from = try child(root,"saves")
+        guard fm.fileExists(atPath:from.path) else { return }
+        let stamp = "OX-" + String(Int(Date().timeIntervalSince1970)) + "-" + UUID().uuidString
+        if local {
+            let base = try child(root,"World-Auto")
+            try copyTree(from,base.appendingPathComponent(stamp))
+            let copies = try fm.contentsOfDirectory(at:base,includingPropertiesForKeys:nil)
+                .filter { $0.lastPathComponent.range(of:"^OX-[0-9]{10}-[A-F0-9-]{36}$",options:.regularExpression) != nil }
+                .sorted { $0.lastPathComponent > $1.lastPathComponent }
+            for old in copies.dropFirst(3) where (try? InstanceFiles.checked(old)) != nil { try? fm.removeItem(at:old) }
+        }
+        if let bookmark {
+            var stale = false
+            let folder = try URL(resolvingBookmarkData:bookmark,options:[],relativeTo:nil,bookmarkDataIsStale:&stale)
+            guard !stale, folder.startAccessingSecurityScopedResource() else { throw StorageFailure.invalid }
+            defer { folder.stopAccessingSecurityScopedResource() }
+            try copyTree(from,folder.appendingPathComponent(stamp))
+        }
+    }
+}
+
+struct WorldShelf: View {
+    @ObservedObject var model:LauncherModel
+    let p:OXPalette
+    @AppStorage("ox.world.auto") var automatic = false
+    @AppStorage("ox.streamer") var hidden = false
+    @State private var cloud = UserDefaults.standard.data(forKey:"ox.world.export") != nil
+    @State private var chooseCloud = false
+    @State private var picking = false
+    @State private var names = [String]()
+    @State private var target = ""
+    @State private var replacement = ""
+    @State private var rename = false
+    @State private var deleting = false
+    @State private var info = ""
+    func reload() {
+        let reply = model.call("list",["kind":"saves"])
+        names = (reply["files"] as? [String:Bool] ?? [:]).keys.sorted()
+        if let reason = reply["error"] as? String { model.error = reason }
+    }
+
+    func run(_ message:String,_ work:@escaping(URL)throws->Void) {
+        guard let root = model.directory(model.selectedID) else { model.error = "No instance"; return }
+        model.working = true
+        Task { @MainActor in
+            defer { model.working = false; reload() }
+            do { try await Task.detached(priority:.utility) { try work(root) }.value; info = message }
+            catch { model.error = error.localizedDescription }
+        }
+    }
+
+    var body: some View {
+        VStack(spacing:10) {
+            ShelfHeader(.worlds) {
+                CurrentMenu(model:model,p:p)
+                ShelfButton(name:"Import World",icon:"plus",p:p,primary:true) { chooseCloud = false; picking = true }.disabled(hidden)
+            }
+            ScrollView {
+                LazyVStack(spacing:8) {
+                    if names.isEmpty { Text("Select a world folder containing level.dat to import.").padding(.top,35).foregroundColor(p.secondary) }
+                    ForEach(names,id:\.self) { name in
+                        HStack(spacing:8) {
+                            WorldLabel(root:model.directory(model.selectedID),name:name,hidden:hidden,p:p)
+                            Spacer()
+                            ShelfButton(name:"Backup",icon:"archivebox",p:p) { run("Saved to World-Backups") { try ShelfStorage.worldCopy($0,name,remove:false) } }
+                            ShelfButton(name:"Rename",icon:"pencil",p:p) { target = name; replacement = name; rename = true }
+                            ShelfButton(name:"Delete",icon:"trash",p:p) { target = name; deleting = true }.foregroundColor(p.pink)
+                        }.padding(9).frame(height:68).shelf(p).disabled(hidden)
+                    }
+                }.id(model.selectedID)
+            }
+            HStack(spacing:20) {
+                Toggle("Auto-Backup",isOn:$automatic)
+                Toggle("Cloud Sync · export",isOn:Binding(get:{cloud},set:{ value in
+                    if value { chooseCloud = true; picking = true }
+                    else { UserDefaults.standard.removeObject(forKey:"ox.world.export"); cloud = false }
+                })).disabled(hidden)
+            }.padding(11).shelf(p)
+            Text(info.isEmpty ? "Before launch · 3 local copies · Cloud exports to a chosen folder without pruning" : info)
+                .foregroundColor(p.secondary).font(.system(size:10))
+        }.onAppear { reload() }.onChange(of:model.selectedID) { _ in info = ""; reload() }
+        .fileImporter(isPresented:$picking,allowedContentTypes:[.folder]) { result in
+            guard case .success(let url) = result else { return }
+            if !chooseCloud { run("World imported") { try ShelfStorage.importWorld(url,$0) }; return }
+            guard url.startAccessingSecurityScopedResource() else { model.error = "Folder access denied"; return }
+            defer { url.stopAccessingSecurityScopedResource() }
+            do {
+                let data = try url.bookmarkData(options:.minimalBookmark,includingResourceValuesForKeys:nil,relativeTo:nil)
+                UserDefaults.standard.set(data,forKey:"ox.world.export")
+                cloud = true
+            } catch { model.error = error.localizedDescription }
+        }
+        .alert("Rename save folder",isPresented:$rename) {
+            TextField("Folder",text:$replacement)
+            Button("Cancel",role:.cancel) {}
+            Button("Rename") {
+                let old = target, new = replacement
+                run("Save folder renamed") { root in
+                    let saves = try ShelfStorage.child(root,"saves")
+                    let source = try ShelfStorage.child(saves,old)
+                    try ShelfStorage.validate(source)
+                    try FileManager.default.moveItem(at:source,to:ShelfStorage.child(saves,new))
+                }
+            }
+        } message: { Text("The title inside level.dat stays unchanged.") }
+        .alert("Move \(target) to ObsidianX-Trash?",isPresented:$deleting) {
+            Button("Cancel",role:.cancel) {}
+            Button("Move to Trash",role:.destructive) {
+                let old = target
+                run("Moved to ObsidianX-Trash") { try ShelfStorage.worldCopy($0,old,remove:true) }
+            }
+        }
+    }
+}
+
+private struct WorldLabel: View {
+    let root:URL?
+    let name:String
+    let hidden:Bool
+    let p:OXPalette
+    @State private var bytes = "…"
+    @State private var image:UIImage?
+    var body:some View {
+        HStack {
+            if let image, !hidden {
+                Image(uiImage:image).resizable().scaledToFill().frame(width:72,height:48).clipShape(RoundedRectangle(cornerRadius:7))
+            } else { Image("OXUIBlock1").resizable().scaledToFit().frame(width:58,height:42) }
+            VStack(alignment:.leading,spacing:5) {
+                Text(hidden ? "World" : name).bold().truncationMode(.middle)
+                Text(bytes).monospacedDigit().foregroundColor(p.secondary)
+            }
+        }.task(id:root) {
+            guard let root, let folder = try? ShelfStorage.child(root.appendingPathComponent("saves"),name) else { return }
+            let result = await Task.detached(priority:.utility) {
+                (try? ShelfStorage.size(folder), try? InstanceFiles.contents(folder.appendingPathComponent("icon.png")))
+            }.value
+            if let n = result.0 { bytes = ByteCountFormatter.string(fromByteCount:n,countStyle:.file) }
+            if let data = result.1, let icon = UIImage(data:data), icon.size.width <= 512, icon.size.height <= 512 { image = icon }
+        }
+    }
+}

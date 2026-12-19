@@ -1,0 +1,140 @@
+import SwiftUI
+import ImageIO
+import UniformTypeIdentifiers
+
+enum Wallpaper {
+    static var file:URL { FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("OXWallpaper.jpg") }
+    static func thumbnail(_ url:URL,width:Int) throws -> UIImage {
+        let opts = [kCGImageSourceCreateThumbnailFromImageAlways:true,
+                    kCGImageSourceCreateThumbnailWithTransform:true,
+                    kCGImageSourceThumbnailMaxPixelSize:width] as CFDictionary
+        guard let src = CGImageSourceCreateWithURL(url as CFURL,nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(src,0,opts) else { throw StorageFailure.invalid }
+        return UIImage(cgImage:cg)
+    }
+    static func install(_ url:URL) throws {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        guard let bytes = try thumbnail(url,width:1600).jpegData(compressionQuality:0.90) else { throw StorageFailure.invalid }
+        try FileManager.default.createDirectory(at:file.deletingLastPathComponent(),withIntermediateDirectories:true)
+        try bytes.write(to:file,options:.atomic)
+    }
+}
+
+struct LauncherBackdrop:View {
+    let p:OXPalette
+    @AppStorage("ox.wallpaper") var enabled = false
+    @AppStorage("ox.artRevision") var revision = ""
+    @AppStorage("ox.blur") var blur = 75.0
+    @State private var image:UIImage?
+    var body:some View {
+        GeometryReader { g in
+            ZStack {
+                RadialGradient(colors:[Color(rgb:0x1A102E),p.background],center:.topTrailing,startRadius:0,endRadius:g.size.width*0.67)
+                if enabled,let image {
+                    Image(uiImage:image).resizable().interpolation(.high).scaledToFill()
+                        .frame(width:g.size.width,height:g.size.height).clipped().opacity(0.38)
+                }
+            }
+        }.task(id:revision + String(enabled) + String(Int(blur))) {
+            guard enabled else { image = nil; return }
+            try? await Task.sleep(nanoseconds:100_000_000)
+            guard !Task.isCancelled else { return }
+            let width = Int(1450 * pow(0.015,blur/100))
+            let thumb = await Task.detached(priority:.utility) { try? Wallpaper.thumbnail(Wallpaper.file,width:width) }.value
+            if !Task.isCancelled { image = thumb }
+        }
+    }
+}
+
+struct StyleShelf:View {
+    @ObservedObject var model:LauncherModel
+    @ObservedObject var theme:ThemeManager
+    @AppStorage("ox.radius") var radius = 16.0
+    @AppStorage("ox.glow") var glow = 60.0
+    @AppStorage("ox.wallpaper") var enabled = false
+    @AppStorage("ox.blur") var blur = 75.0
+    @AppStorage("ox.artRevision") var revision = ""
+    @State private var importing = false
+    @State private var hex = ""
+    @State private var editing = false
+    let presets:[ThemePreset] = [.purple,.amethyst,.crimson,.space]
+    let names = ["Obsidian Purple","Ender Amethyst","Nether Crimson","Deep Space"]
+    var p:OXPalette { theme.palette }
+    var body:some View {
+        VStack(alignment:.leading,spacing:9) {
+            ShelfHeader(.theme) {
+                ShelfButton(name:"Icon · JSON · QR",icon:"square.and.arrow.up",p:p) { model.detail = .preferences }
+            }
+            Text("Color Presets").font(.system(size:13,weight:.semibold))
+            HStack(spacing:10) {
+                ForEach(presets.indices,id:\.self) { i in
+                    Button { theme.preset = presets[i] } label: {
+                        let active = theme.custom == nil && theme.preset == presets[i]
+                        VStack {
+                            Image("OXUIPreset\(i)").resizable().scaledToFill().frame(width:118,height:70)
+                                .clipShape(RoundedRectangle(cornerRadius:9))
+                                .overlay(alignment:.topTrailing) {
+                                    if active { Image(systemName:"checkmark.circle.fill").font(.body).padding(5) }
+                                }
+                            Text(names[i]).font(.system(size:11))
+                        }.padding(6).frame(maxWidth:.infinity).shelf(p,active)
+                    }
+                }
+            }
+            VStack(spacing:9) {
+                HStack(spacing:22) {
+                    HStack {
+                        Text("Accent Color")
+                        Spacer()
+                        Button {
+                            hex = String(format:"#%06X",p.colors[3])
+                            editing = true
+                        } label: {
+                            HStack {
+                                RoundedRectangle(cornerRadius:4).fill(p.accent).frame(width:14,height:14)
+                                Text(String(format:"#%06X",p.colors[3])).monospaced()
+                            }.padding(6).tile(p)
+                        }
+                    }
+                    ShelfSlider(title:"Background Blur",value:$blur).disabled(!enabled)
+                }
+                HStack(spacing:22) {
+                    ShelfSlider(title:"Glow Intensity",value:$glow)
+                    ShelfSlider(title:"Corner Radius",value:$radius,range:0...24,suffix:"px")
+                }
+            }.padding(12).shelf(p)
+            HStack {
+                Toggle("Custom Wallpaper",isOn:Binding(get:{enabled},set:{ value in
+                    if value && !FileManager.default.fileExists(atPath:Wallpaper.file.path) { importing = true }
+                    else { enabled = value }
+                })).frame(width:168)
+                Spacer()
+                ShelfButton(name:"Upload Wallpaper",icon:"square.and.arrow.up",p:p,primary:true) { importing = true }
+            }.padding(10).shelf(p)
+        }
+        .fileImporter(isPresented:$importing,allowedContentTypes:[.image]) { result in
+            guard case .success(let url) = result else { return }
+            model.working = true
+            Task { @MainActor in
+                defer { model.working = false }
+                do {
+                    try await Task.detached { try Wallpaper.install(url) }.value
+                    revision = UUID().uuidString
+                    enabled = true
+                } catch { model.error = error.localizedDescription }
+            }
+        }
+        .alert("Accent Color",isPresented:$editing) {
+            TextField("#RRGGBB",text:$hex).autocorrectionDisabled()
+            Button("Cancel",role:.cancel) {}
+            Button("Apply") {
+                do {
+                    var json = try JSONDecoder().decode([String:String].self,from:Data(theme.source.utf8))
+                    json["accent"] = hex
+                    try theme.install(JSONEncoder().encode(json))
+                } catch { model.error = "Enter #RRGGBB" }
+            }
+        }
+    }
+}

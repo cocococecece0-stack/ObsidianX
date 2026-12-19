@@ -532,7 +532,7 @@ NSString *OXCommitProfile(NSDictionary *item) {
 
 NSDictionary *OXManageFiles(NSDictionary *request, BOOL toggle) {
     NSString *kind=request[@"kind"];
-    BOOL packs=[kind isEqual:@"resourcepacks"], worlds=[kind isEqual:@"saves"];
+    BOOL packs=[kind isEqual:@"resourcepacks"] || [kind isEqual:@"shaderpacks"], worlds=[kind isEqual:@"saves"];
     NSString *folder=[PLProfiles resolveKeyForCurrentProfile:@"gameDir"];
     if ((!packs && !worlds && ![kind isEqual:@"mods"]) || (!OXSafe(folder) && ![folder isEqual:@"."]) || !getenv("GAME_DIR"))
         return @{@"error":@"Invalid folder"};

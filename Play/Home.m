@@ -338,10 +338,22 @@ extern NSString *OXCommitProfile(NSDictionary *item);
         return [self status];
     }
     if ([nav oxIsBusy]) return @{@"error":@"Wait for the current download."};
+    if ([action isEqual:@"touch"]) {
+        if (d[@"hide"]) setPrefBool(@"control.hardware_hide",[d[@"hide"] boolValue]);
+        if (d[@"speed"]) setPrefFloat(@"control.mouse_speed",MAX(10,MIN(200,[d[@"speed"] floatValue])));
+        if (d[@"haptic"]) setPrefBool(@"control.disable_haptics",![d[@"haptic"] boolValue]);
+        return @{@"hide":@(getPrefBool(@"control.hardware_hide")),@"speed":@(getPrefFloat(@"control.mouse_speed")),@"haptic":@(!getPrefBool(@"control.disable_haptics"))};
+    }
+    if ([action isEqual:@"logout"]) {
+        setPrefObject(@"internal.selected_account", @"");
+        BaseAuthenticator.current=nil;
+        return [self snapshot];
+    }
     if ([action isEqual:@"player"]) OXChoose(self);
     else if ([action isEqual:@"versions"]) OXPush(self,[OXCatalog new]);
     else if ([action isEqual:@"instances"]) OXPush(self,[OXInstances new]);
     else if ([action isEqual:@"advanced"]) OXPush(self,[OXSettings new]);
+    else if ([action isEqual:@"inputSettings"]) OXPush(self,[[OXSettings alloc] initWithPage:2]);
     else if ([action isEqual:@"performance"]) OXPush(self,[[OXSettings alloc] initWithPage:1]);
     else if ([action isEqual:@"catalog"]) OXPush(self,[OXMods new]);
     else if ([action isEqual:@"diagnostics"]) OXShareDiagnostics(self,self.host.view);

@@ -34,7 +34,7 @@ struct ModsView: View {
         HStack(alignment: .top, spacing: 20) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Button { model.route = .play } label: { Label("Library", systemImage: "chevron.left").font(.headline) }
+                    Button { model.open(.instances) } label: { Label("Library", systemImage: "chevron.left").font(.headline) }
                     Spacer()
                     Button("Versions") { model.send("versions") }
                     Button { model.send("instances") } label: { Image(systemName: "plus.circle.fill").font(.title2) }.disabled(streamer)
@@ -124,7 +124,7 @@ struct ModsView: View {
                     }
                 }.scrollDismissesKeyboard(.interactively)
                 Button {
-                    model.route = .play
+                    model.open(.play)
                     model.send("launch")
                 } label: {
                     Text("Launch selected instance").bold().frame(maxWidth: .infinity)

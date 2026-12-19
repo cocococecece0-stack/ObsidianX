@@ -44,6 +44,15 @@ public func checkLauncherState() -> Int32 {
         let link = root.appendingPathComponent("link.jar")
         try fm.createSymbolicLink(at: link, withDestinationURL: file)
         if (try? InstanceFiles.copyMod(link, to: destination)) != nil { return 9 }
+        let world = root.appendingPathComponent("Sample")
+        try fm.createDirectory(at:world,withIntermediateDirectories:false)
+        try bytes.write(to:world.appendingPathComponent("level.dat"))
+        try ShelfStorage.importWorld(world,destination)
+        try ShelfStorage.worldCopy(destination,"Sample",remove:false)
+        if (try? ShelfStorage.importWorld(world,destination)) != nil { return 11 }
+        try ShelfStorage.worldCopy(destination,"Sample",remove:true)
+        guard !fm.fileExists(atPath:destination.appendingPathComponent("saves/Sample").path),
+              (try? ShelfStorage.child(root,"../unsafe")) == nil else { return 12 }
         return 0
     } catch {
         print("State checks failed", error)

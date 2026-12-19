@@ -24,7 +24,7 @@ enum IconChangeFailure: LocalizedError {
     }
 }
 
-private extension Color {
+extension Color {
     init(rgb: Int) {
         self.init(.sRGB, red: Double(rgb >> 16 & 255) / 255,
                   green: Double(rgb >> 8 & 255) / 255,
@@ -37,35 +37,40 @@ enum ThemePreset: String, CaseIterable, Identifiable {
     case purple = "Obsidian Purple"
     case amethyst = "Amethyst"
     case velvet = "Velvet Red"
+    case space = "Deep Space"
     var id: Self { self }
 
     var palette: OXPalette {
         switch self {
         case .crimson: return OXPalette(0x21142F, 0xD51B33, 0x8314BE, 0xC17AFF)
-        case .purple: return OXPalette(0x1F1938, 0x9438DE, 0x4923BC, 0xB692FF)
+        case .purple: return OXPalette(0x150F24, 0xE11D48, 0x7C3AED, 0x7C3AED)
         case .amethyst: return OXPalette(0x2D193E, 0xB242AF, 0x7436DB, 0xE5A3FF)
+        case .space: return OXPalette(0x0D162A,0x2753C9,0x672BC6,0x479DF9)
         case .velvet: return OXPalette(0x301524, 0xE32F49, 0x8C104D, 0xFF809C)
         }
     }
 }
 
 struct OXPalette {
-    let background = Color(rgb: 0x100B1D)
+    let background = Color(rgb: 0x0F0B18)
     let ink = Color(rgb: 0x090612)
-    let text = Color(rgb: 0xFAF8FF)
-    let secondary = Color(rgb: 0xC1B4D2)
+    let text = Color(rgb: 0xFFFFFF)
+    let secondary = Color(rgb: 0x9B92B3)
     let track = Color(rgb: 0x483B59)
     let avatarColors: [Color] = [.brown.opacity(0.65), .orange.opacity(0.72), .white, .indigo, .brown, .pink]
     let pink = Color(rgb: 0xF15491)
     let colors: [Int]
     let rail, start, end, accent: Color
-    var line: Color { text.opacity(0.12) }
-    var panel: Color { text.opacity(0.055) }
+    var line: Color { Color(rgb: 0x352754) }
+    var panel: Color { Color(rgb: 0x1B142B).opacity(0.85) }
     var action: LinearGradient {
         LinearGradient(colors: [start, end], startPoint: .leading, endPoint: .trailing)
     }
+    var highlight: LinearGradient {
+        LinearGradient(colors: [accent,Color(rgb: 0xC026D3)], startPoint:.leading, endPoint:.trailing)
+    }
     var brand: LinearGradient {
-        LinearGradient(colors: [accent, pink], startPoint: .leading, endPoint: .trailing)
+        LinearGradient(colors: [Color(rgb:0xA78BFA), accent], startPoint: .leading, endPoint: .trailing)
     }
 
     fileprivate init(_ rail: Int, _ start: Int, _ end: Int, _ accent: Int) {
@@ -148,7 +153,7 @@ final class ThemeManager: ObservableObject {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         streamerMode = defaults.bool(forKey: Self.privacyKey)
-        preset = ThemePreset(rawValue: defaults.string(forKey: Self.key) ?? "") ?? .crimson
+        preset = ThemePreset(rawValue: defaults.string(forKey: Self.key) ?? "") ?? .purple
         if let data = defaults.data(forKey: "ox.customTheme") { try? install(data) }
         // Existing @AppStorage switches and the Objective-C HUD use the same key.
         observer = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification, object: defaults)

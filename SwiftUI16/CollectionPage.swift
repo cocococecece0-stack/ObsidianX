@@ -1,0 +1,288 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct CollectionPage: View {
+    @ObservedObject var model: LauncherModel
+    @ObservedObject var theme: ThemeManager
+    var p: OXPalette { theme.palette }
+    var body: some View {
+        Group {
+            switch model.route {
+            case .instances: BuildShelf(model:model,p:p)
+            case .mods: PackShelf(model:model,p:p)
+            case .controls: TouchShelf(model:model,p:p)
+            case .worlds: WorldShelf(model:model,p:p)
+            case .theme: StyleShelf(model:model,theme:theme)
+            case .settings: PreferenceShelf(model:model,theme:theme)
+            case .play: EmptyView()
+            }
+        }
+        .toggleStyle(CompactSwitch(p:p))
+        .buttonStyle(.plain)
+        .font(.system(size:11.5,weight:.medium))
+        .tint(p.accent)
+        .disabled(model.busy)
+    }
+}
+
+struct ShelfHeader<Actions:View>: View {
+    let page: LauncherRoute
+    let actions: Actions
+    init(_ page: LauncherRoute,@ViewBuilder actions:()->Actions) {
+        self.page = page
+        self.actions = actions()
+    }
+    var body: some View {
+        HStack(spacing:8) {
+            Text(page.rawValue).font(.system(size:18,weight:.bold)).layoutPriority(1)
+            Spacer(minLength:2)
+            actions
+        }.frame(height:32)
+    }
+}
+
+struct ShelfTabs: View {
+    let labels: [String]
+    @Binding var index: Int
+    let p: OXPalette
+    var body: some View {
+        HStack(spacing:3) {
+            ForEach(labels.indices,id:\.self) { n in
+                Button { index = n } label: {
+                    Text(labels[n]).frame(maxWidth:.infinity).frame(height:25)
+                        .background(p.highlight.opacity(n == index ? 0.55 : 0),in:RoundedRectangle(cornerRadius:6))
+                        .contentShape(Rectangle())
+                }.accessibilityAddTraits(n == index ? .isSelected : [])
+            }
+        }.padding(3).tile(p)
+    }
+}
+
+struct ShelfButton: View {
+    let name: String
+    let icon: String
+    let p: OXPalette
+    var primary = false
+    let action: ()->Void
+    var body: some View {
+        Button(action:action) {
+            HStack(spacing:5) {
+                Image(systemName:icon)
+                if !name.isEmpty { Text(name) }
+            }.font(.system(size:11,weight:.semibold)).padding(.horizontal,9).frame(height:28)
+             .background(p.highlight.opacity(primary ? 1 : 0)).tile(p)
+        }.accessibilityLabel(name.isEmpty ? "More" : name)
+    }
+}
+
+struct ShelfCard: ViewModifier {
+    @AppStorage("ox.radius") var radius = 16.0
+    @AppStorage("ox.glow") var glow = 60.0
+    let p: OXPalette
+    var active: Bool
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius:CGFloat(radius),style:.continuous)
+        content.background(p.panel,in:shape)
+            .background(p.accent.opacity(active ? glow/500 : 0),in:shape)
+            .overlay(shape.strokeBorder(active ? p.accent : p.line,lineWidth:active ? 1.5 : 1))
+            .shadow(color:p.accent.opacity(active ? glow/350 : 0),radius:6)
+    }
+}
+extension View {
+    func shelf(_ p: OXPalette,_ active:Bool = false) -> some View {
+        modifier(ShelfCard(p:p,active:active))
+    }
+}
+
+struct CurrentMenu: View {
+    @ObservedObject var model:LauncherModel
+    @AppStorage("ox.streamer") var hidden = false
+    let p:OXPalette
+    var body: some View {
+        Menu {
+            ForEach(Array(model.instances.enumerated()),id:\.element.id) { i,game in
+                Button(hidden ? "Instance \(i+1)" : game.name) { model.select(game.id) }
+            }
+        } label: {
+            HStack {
+                Image(systemName:model.current.symbol)
+                Text(hidden ? model.current.loader : model.current.name).frame(maxWidth:140)
+                Image(systemName:"chevron.down")
+            }.padding(7).tile(p)
+        }
+    }
+}
+
+struct BuildShelf: View {
+    @ObservedObject var model: LauncherModel
+    let p: OXPalette
+    @State private var search = ""
+    @State private var filter = 0
+    @AppStorage("ox.streamer") var hidden = false
+    @State private var stats = [String:String]()
+    private var matches: [GameInstance] {
+        model.instances.filter { item in
+            let snapshot = item.version.contains("snapshot") || item.version.range(of:"[0-9]{2}w[0-9]{2}",options:.regularExpression) != nil
+            let label = (hidden ? "" : item.name) + " " + item.loader + " " + item.version
+            return (search.isEmpty || label.localizedCaseInsensitiveContains(search)) &&
+                [true,item.loader != "Vanilla",item.loader == "Vanilla" && !snapshot,snapshot][filter]
+        }
+    }
+    var body: some View {
+        VStack(spacing:9) {
+            ShelfHeader(.instances) {
+                HStack {
+                    Image(systemName:"magnifyingglass")
+                    TextField("Search instances...",text:$search).autocorrectionDisabled()
+                }.padding(7).frame(width:166).tile(p)
+                ShelfButton(name:"New Instance",icon:"plus",p:p,primary:true) { model.send("instances") }
+                    .disabled(hidden)
+            }
+            HStack(spacing:6) {
+                ForEach(Array(["All","Modded","Vanilla","Snapshots"].enumerated()),id:\.offset) { i,title in
+                    Button(title) { filter = i }.padding(.horizontal,12).frame(height:25)
+                        .background(p.highlight.opacity(filter == i ? 1 : 0)).background(p.panel).clipShape(Capsule())
+                }
+                Spacer()
+                Button("Versions") { model.send("versions") }.padding(6).tile(p)
+                Button("Diff & Files") { model.detail = .library }.padding(6).tile(p)
+            }
+            ScrollView {
+                LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:10) {
+                    ForEach(matches) { item in build(item) }
+                }.padding(2)
+                if matches.isEmpty { Text("No matching instances").foregroundColor(p.secondary).padding() }
+            }.scrollDismissesKeyboard(.interactively)
+        }
+    }
+
+    func build(_ item:GameInstance) -> some View {
+        let active = model.selectedID == item.id
+        let block = ["Fabric":0,"Vanilla":1,"Forge":3,"NeoForge":3][item.loader] ?? 2
+        return VStack(spacing:9) {
+            HStack {
+                Button { model.select(item.id) } label: {
+                    HStack(spacing:10) {
+                        Image("OXUIBlock\(block)").resizable().scaledToFit().frame(width:42,height:42)
+                        VStack(alignment:.leading,spacing:5) {
+                            Text(hidden ? item.loader : item.name).font(.system(size:14,weight:.bold))
+                            Text(item.loader + " · " + item.release).foregroundColor(p.secondary)
+                        }
+                        Spacer()
+                    }.contentShape(Rectangle())
+                }
+                Menu {
+                    Button("Select") { model.select(item.id) }
+                    Button("Mods & Packs") { if model.send("select",["name":item.id]) { model.open(.mods) } }
+                    Button("Saves & Worlds") { if model.send("select",["name":item.id]) { model.open(.worlds) } }
+                    Button("Versions") { if model.send("select",["name":item.id]) { model.send("versions") } }
+                } label: { Image(systemName:"ellipsis").padding(7) }
+            }
+            Rectangle().fill(p.line).frame(height:1)
+            HStack {
+                Image(systemName:"externaldrive")
+                Text(stats[item.id] ?? "…").monospacedDigit().foregroundColor(p.secondary)
+                Spacer()
+                ShelfButton(name:"Play",icon:"play.fill",p:p,primary:active) {
+                    guard active || model.send("select",["name":item.id]) else { return }
+                    model.open(.play)
+                    model.send("launch")
+                }.disabled(!model.ready)
+            }
+        }.padding(13).frame(height:117).shelf(p,active)
+        .task(id:item.id) {
+            guard let root = model.directory(item.id) else { stats[item.id] = "—"; return }
+            let label = await Task.detached(priority:.utility) {
+                let mods = (try? InstanceFiles.list(root,"mods",extensions:["jar"])) ?? []
+                let bytes = mods.reduce(Int64(0)) { $0 + Int64((try? $1.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? 0) }
+                return "\(mods.count) Mods · " + ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file)
+            }.value
+            if !Task.isCancelled { stats[item.id] = label }
+        }
+    }
+}
+
+struct PackShelf: View {
+    @ObservedObject var model:LauncherModel
+    let p:OXPalette
+    @State var tab = 0
+    @State var picking = false
+    @State var files = [String:Bool]()
+    @State var search = ""
+    @State var incoming:URL?
+    var category:String { ["mods","resourcepacks","shaderpacks","mods"][tab] }
+
+    func reload() {
+        let result = model.call("list",["kind":category])
+        files = result["files"] as? [String:Bool] ?? [:]
+        if let reason = result["error"] as? String { model.error = reason }
+    }
+    var body:some View {
+        VStack(spacing:9) {
+            ShelfHeader(.mods) { CurrentMenu(model:model,p:p) }
+            ShelfTabs(labels:["Mods","Resource Packs","Shaders","Browse"],index:$tab,p:p)
+            if tab == 3 {
+                Spacer()
+                Text("Modrinth · Fabric").font(.headline)
+                if model.current.loader == "Fabric" {
+                    ShelfButton(name:"Browse compatible mods",icon:"magnifyingglass",p:p,primary:true) { model.send("catalog") }
+                } else {
+                    Text("Select a Fabric instance to browse compatible mods.")
+                    Button("Instances & Versions") { model.open(.instances) }.padding(9).tile(p)
+                }
+                Spacer()
+            } else {
+                ScrollView {
+                    LazyVStack(spacing:6) {
+                        let names = files.keys.sorted().filter { search.isEmpty || $0.localizedCaseInsensitiveContains(search) }
+                        if names.isEmpty {
+                            Text("No matching files in \(category)/").foregroundColor(p.secondary).padding(.top,44)
+                        }
+                        ForEach(names,id:\.self) { file in pack(file) }
+                    }
+                }
+                if tab > 0 { Text("Make a ZIP available here, then activate it in the game.").foregroundColor(p.secondary) }
+                HStack {
+                    TextField("Search",text:$search).padding(8).tile(p)
+                    ShelfButton(name:"Diff & QR",icon:"square.on.square",p:p) { model.detail = .library }
+                    ShelfButton(name:tab == 0 ? "Import (.jar)" : "Import (.zip)",icon:"plus",p:p,primary:true) { picking = true }
+                }
+            }
+        }
+        .onAppear { reload() }
+        .onChange(of:model.selectedID) { _ in reload() }
+        .onChange(of:tab) { _ in search = ""; reload() }
+        .fileImporter(isPresented:$picking,allowedContentTypes:[.data]) { result in
+            if case .success(let file) = result { incoming = file }
+        }
+        .alert("Import into selected instance?",isPresented:Binding(get:{ incoming != nil },set:{ if !$0 { incoming = nil } }),presenting:incoming) { file in
+            Button("Cancel",role:.cancel) {}
+            Button("Import") { install(file) }
+        } message: { file in Text(file.lastPathComponent + "\nOnly install files from trusted authors.") }
+    }
+
+    func pack(_ file:String) -> some View {
+        let key = file.lowercased()
+        let icon = key.contains("sodium") ? "bolt.fill" : key.contains("iris") ? "camera.aperture" : key.contains("lithium") ? "leaf.fill" : tab == 2 ? "sun.max.fill" : "shippingbox.fill"
+        return HStack(spacing:10) {
+            Image(systemName:icon).frame(width:30,height:30).background(key.contains("sodium") ? Color.green : p.accent,in:RoundedRectangle(cornerRadius:8))
+            Text((file as NSString).deletingPathExtension).font(.system(size:13,weight:.semibold)).truncationMode(.middle)
+            Spacer()
+            Text(model.current.release).font(.system(size:10,design:.monospaced)).foregroundColor(p.secondary).frame(maxWidth:100)
+            Toggle(file,isOn:Binding(get:{files[file] == true},set:{ value in
+                if model.send("toggle",["kind":category,"file":file,"enabled":value,"name":model.selectedID]) { reload() }
+            })).labelsHidden().frame(width:36)
+        }.padding(.horizontal,13).frame(height:48).shelf(p)
+    }
+
+    func install(_ file:URL) {
+        guard let root = model.directory(model.selectedID) else { model.error = "Missing instance"; return }
+        let folder = category
+        model.working = true
+        Task { @MainActor in
+            defer { model.working = false; reload() }
+            do { try await Task.detached { try ShelfStorage.install(file,root,folder) }.value }
+            catch { model.error = error.localizedDescription }
+        }
+    }
+}

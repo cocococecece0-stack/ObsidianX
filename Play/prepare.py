@@ -24,7 +24,7 @@ def edit(file, before, after):
 info = Path("Natives/Info.plist")
 plist = plistlib.loads(info.read_bytes())
 plist.update(CFBundleDisplayName="ObsidianX", CFBundleIdentifier="dev.obsidianx.play",
-             CFBundleShortVersionString="1.1503", CFBundleVersion="1503", CFBundleName="ObsidianX", CFBundleExecutable="ObsidianX", UIRequiresFullScreen=True, MinimumOSVersion="16.0", NSSupportsLiveActivities=True)
+             CFBundleShortVersionString="1.1504", CFBundleVersion="1504", CFBundleName="ObsidianX", CFBundleExecutable="ObsidianX", UIRequiresFullScreen=True, MinimumOSVersion="16.0", NSSupportsLiveActivities=True)
 plist["CFBundleURLTypes"][0].update(CFBundleURLName="dev.obsidianx.play", CFBundleURLSchemes=["obsidianxplay"])
 for key in ["UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations~ipad"]:
     plist[key] = ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]
@@ -83,6 +83,8 @@ Path("Natives/resources/OXEclipse.png").write_bytes(cover.read_bytes())
 Path("Natives/resources/OXShard.png").write_bytes((root/"Play"/"Shard.png").read_bytes())
 Path("Natives/resources/OXSunset.png").write_bytes((root/"Play"/"Sunset.png").read_bytes())
 
+for ui in (root/"SwiftUI16/Resources").glob("OXUI*.png"):
+    (Path("Natives/resources")/ui.name).write_bytes(ui.read_bytes())
 Path("Natives/resources/OXFortress.png").write_bytes((root/"SwiftUI16/Resources/OXFortress.png").read_bytes())
 # CMake's Makefiles generator cannot compile Swift directly. Link the whole-module object.
 edit("Natives/CMakeLists.txt", "  LauncherNewsViewController.m", '''  LauncherNewsViewController.m

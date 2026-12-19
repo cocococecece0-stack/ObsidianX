@@ -35,7 +35,7 @@ jobs:
           xcodegen generate
           xcodebuild -quiet -project ObsidianX.xcodeproj -target ObsidianLive -configuration Release -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO ARCHS=arm64 IPHONEOS_DEPLOYMENT_TARGET=16.2 \
-            PRODUCT_BUNDLE_IDENTIFIER=dev.obsidianx.play.live MARKETING_VERSION=1.1503 CURRENT_PROJECT_VERSION=1503 \
+            PRODUCT_BUNDLE_IDENTIFIER=dev.obsidianx.play.live MARKETING_VERSION=1.1504 CURRENT_PROJECT_VERSION=1504 \
             CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/Widget"
       - name: Prepare Amethyst and verified Java runtimes
         working-directory: engine
@@ -88,16 +88,17 @@ jobs:
           app=Payload/ObsidianX.app
           jre="$app/java_runtimes/java-21-openjdk"
           plutil -lint "$app/Info.plist"
-          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 1503
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 1504
           test -s "$app/Frameworks/libObsidianXAccountJNI.dylib"
           cmp "$app/OXEclipse.png" ../../Play/Eclipse.png
+          for asset in ../../SwiftUI16/Resources/OXUI*.png; do cmp "$asset" "$app/$(basename "$asset")"; done
           cmp "$app/OXFortress.png" ../../SwiftUI16/Resources/OXFortress.png
           cmp "$app/OXMark.png" ../../Play/Mark.png
           cmp "$app/OXLandscape.png" ../../Play/Island.png
           cmp "$app/OXMountains.png" ../../Play/Landscape.png
           "$RUNNER_TEMP/ox-tests" "$PWD/$app"
           test -s "$app/Assets.car"
-          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 1.1503
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 1.1504
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = dev.obsidianx.play
           grep -Fx 'JAVA_VERSION="21.0.8"' "$jre/release"
           for f in "$app/ObsidianX" "$jre/lib/libjli.dylib" "$jre/lib/server/libjvm.dylib" "$app"/Frameworks/{liblwjgl,libopenal,libmobileglues}.dylib; do

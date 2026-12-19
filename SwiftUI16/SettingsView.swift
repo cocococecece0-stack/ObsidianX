@@ -14,14 +14,14 @@ struct SettingsView: View {
         GeometryReader { g in
             HStack(alignment: .top, spacing: 14) {
                 ScrollView { VStack(alignment: .leading, spacing: 6) {
-                    Button { model.route = .play } label: { Label("Settings", systemImage: "chevron.left").font(.headline) }
+                    Button { model.open(.settings) } label: { Label("Settings", systemImage: "chevron.left").font(.headline) }
                     ForEach(sections.indices, id: \.self) { i in
                         Button { page = i } label: {
                             Text(sections[i]).frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(9).tile(p, selected: page == i)
                         }
                     }
-                    Button("Диагностика") { diagnostics = true }.padding(5)
+                    Button("Диагностика") { diagnostics = true }.disabled(streamer).padding(5)
                     Button("Инструменты") { utilities = true }.padding(5)
                     Button("Advanced…") { model.send("advanced") }.disabled(streamer).padding(8)
                 }.frame(maxWidth: .infinity, alignment: .leading) }.frame(width: g.size.width * 0.22)
@@ -33,7 +33,7 @@ struct SettingsView: View {
                             Toggle("FPS Overlay", isOn: model.flag("hud", \.fpsOverlay))
                             Toggle("Console Logs", isOn: model.flag("logs", \.consoleLogs))
                             Button("Choose player") { model.send("player") }.disabled(streamer)
-                            Button("Share diagnostics") { model.send("diagnostics") }
+                            Button("Share diagnostics") { model.send("diagnostics") }.disabled(streamer)
                         } else if page == 1 {
                             Picker("Java", selection: $model.java) {
                                 ForEach(["0","8","17","21","25"], id: \.self) { Text($0 == "0" ? "Auto" : $0).tag($0) }
@@ -73,7 +73,7 @@ struct SettingsView: View {
                             Button("Apply to instance") {
                                 if model.send("settings", ["args": model.arguments, "java": model.java,
                                                            "renderer": model.renderer, "name": model.selectedID]) {
-                                    model.route = .play
+                                    model.open(.settings)
                                 }
                             }.buttonStyle(.borderedProminent)
                         }

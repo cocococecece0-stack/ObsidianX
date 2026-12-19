@@ -19,6 +19,7 @@ struct HomeView: View {
             let scale = min(max(0, geo.size.width - 16) / 746, max(0, geo.size.height - 8) / 342)
             HStack(spacing: 12) {
                 sidebar.frame(width: 166, height: 342)
+                if model.route == .play {
                 VStack(spacing: 10) {
                     banner
                     play
@@ -29,6 +30,10 @@ struct HomeView: View {
                     HomeShortcuts(model: model, palette: p, streamer: streamer)
                     system
                 }.frame(width: 182)
+                } else {
+                    CollectionPage(model: model, theme: theme)
+                        .frame(width: 556,height: 330)
+                }
             }
             .padding(.horizontal, 6)
             .frame(width: 746, height: 342)
@@ -40,15 +45,13 @@ struct HomeView: View {
             .scaleEffect(scale)
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .background(LinearGradient(colors: [p.rail, p.background, p.ink],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-            .ignoresSafeArea())
+        .background { LauncherBackdrop(p: p).ignoresSafeArea() }
         .preferredColorScheme(.dark)
     }
 
     private func route(_ item: LauncherRoute) {
         guard !model.busy else { return }
-        model.route = item
+        model.open(item)
     }
 
     // TODO: connect to Amethyst/Obj-C launcher core — publish download activity here.
@@ -56,9 +59,8 @@ struct HomeView: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
-            model.artwork("OXShard", small: true).resizable().scaledToFill()
-                .frame(width: 48, height: 42).clipped()
-                .mask(RoundedRectangle(cornerRadius: 12))
+            Image("OXUILogo").resizable().scaledToFit().frame(width: 44,height: 44)
+                .shadow(color:p.accent.opacity(0.55),radius:6)
             Text("ObsidianX").font(.system(size: 19, weight: .bold))
                 .foregroundStyle(p.brand).padding(.bottom, 9)
             Button {
@@ -76,15 +78,7 @@ struct HomeView: View {
             }
             .accessibilityIdentifier("ox.player")
             ForEach(LauncherRoute.allCases) { item in
-                if item == .theme {
-                    Menu {
-                        Picker("Theme", selection: $theme.preset) {
-                            ForEach(ThemePreset.allCases) { Text($0.rawValue).tag($0) }
-                        }
-                    } label: { row(item) }
-                } else {
-                    Button { route(item) } label: { row(item) }
-                }
+                Button { route(item) } label: { row(item) }
             }
         }
         .padding(.horizontal, 10)
@@ -96,12 +90,15 @@ struct HomeView: View {
     private func row(_ item: LauncherRoute) -> some View {
         HStack(spacing: 6) {
             Image(systemName: item.icon).frame(width: 15)
-                .foregroundColor(item == .play ? p.pink : p.secondary)
+                .foregroundColor(item == model.route ? p.pink : p.secondary)
             Text(item.rawValue).font(.system(size: 10.5, weight: .medium)).layoutPriority(1)
             Spacer(minLength: 0)
+            if item == .instances {
+                Text(String(model.instances.count)).font(.system(size:9,design:.monospaced)).padding(3).background(p.line,in:Capsule())
+            }
         }.padding(.horizontal, 7).frame(height: 29)
             .background {
-                RoundedRectangle(cornerRadius: 6).fill(p.action).opacity(item == .play ? 0.4 : 0)
+                RoundedRectangle(cornerRadius: 6).fill(p.action).opacity(item == model.route ? 0.57 : 0)
             }
             .contentShape(Rectangle())
     }
@@ -239,14 +236,14 @@ struct HomeView: View {
     }
 }
 
-private struct CompactSwitch: ToggleStyle {
+struct CompactSwitch: ToggleStyle {
     let p: OXPalette
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             HStack {
                 configuration.label
                 Spacer()
-                Capsule().fill(configuration.isOn ? p.pink : p.track)
+                Capsule().fill(p.track).overlay { if configuration.isOn { Capsule().fill(p.highlight) } }
                     .frame(width: 28, height: 15)
                     .overlay(alignment: configuration.isOn ? .trailing : .leading) {
                         Circle().fill(p.text).frame(width: 11, height: 11).padding(2)
@@ -256,7 +253,7 @@ private struct CompactSwitch: ToggleStyle {
     }
 }
 
-private struct Avatar: View {
+struct Avatar: View {
     let colors: [Color]
     var body: some View {
         Canvas { context, size in

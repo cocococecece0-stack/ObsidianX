@@ -194,7 +194,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             REQUIRE([NSFileManager.defaultManager fileExistsAtPath:[snapshot stringByAppendingPathComponent:@"config"]]);
             REQUIRE([NSFileManager.defaultManager fileExistsAtPath:[snapshot stringByAppendingPathComponent:@"mods"]]);
         }
-        NSArray *pages=@[@"Instances & Versions",@"Controls & Layout",@"Settings",@"Play"];
+        NSArray *pages=@[@"Instances & Versions",@"Mods & Packs",@"Controls & Layout",@"Saves & Worlds",@"Custom Theme",@"Settings",@"Play",@"Studio",@"Play"];
         for (NSUInteger i=0;i<pages.count;i++) {
             [home.shell show:pages[i]];
             [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.45]];

@@ -4,6 +4,10 @@ typealias CoreCall = (String, NSDictionary) -> NSDictionary
 
 final class LauncherViewModel: ObservableObject {
     @Published var route = LauncherRoute.play
+    @Published var detail: Detail?
+    @Published var working = false
+    enum Detail { case library, editor, preferences }
+    func open(_ page: LauncherRoute) { detail = nil; route = page }
     @Published var error: String?
     @Published var instances = [GameInstance]()
     @Published var selectedID = ""
@@ -26,7 +30,7 @@ final class LauncherViewModel: ObservableObject {
         Task { @MainActor in
             defer { preparing = false }
             do {
-                try await Task.detached(priority: .userInitiated) { try InstanceFiles.backup(root) }.value
+                try await Task.detached(priority: .userInitiated) { try InstanceFiles.backup(root); try ShelfStorage.beforeLaunch(root) }.value
                 guard instance == selectedID, ready, !busy else { return }
                 let response = call(command, data)
                 if let reason = response["error"] as? String { error = reason; return }
@@ -242,7 +246,8 @@ final class LauncherViewModel: ObservableObject {
     }
     @objc func update(_ data: NSDictionary) { model.update(data) }
     @objc func show(_ route: String) {
-        if let page = LauncherRoute(rawValue: route) { model.route = page }
+        if route == "Studio" { model.detail = .editor; return }
+        if let page = LauncherRoute(rawValue: route) { model.open(page) }
     }
 }
 

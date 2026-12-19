@@ -88,6 +88,15 @@ def integrate(edit):
         [options setKey:@"entityDistanceScaling" value:[NSString stringWithFormat:@"%.2f",OXInt(@"ox.entities",75)/100.0]];
         [options setKey:@"ao" value:OXInt(@"ox.ao",0) ? @"true" : @"false"];
     }
+    NSUserDefaults *prefs = NSUserDefaults.standardUserDefaults;
+    NSInteger fps = [prefs integerForKey:@"ox.video.fps"];
+    if (fps >= 10 && fps <= 260) [options setKey:@"maxFps" value:@(fps).stringValue];
+    NSNumber *master = [prefs objectForKey:@"ox.video.volume"];
+    if (master && master.doubleValue >= 0 && master.doubleValue <= 100)
+        [options setKey:@"soundCategory_master" value:@(master.doubleValue/100.0).stringValue];
+    NSString *language = [prefs stringForKey:@"ox.video.lang"];
+    if (language.length && [@[@"en_us",@"ru_ru",@"uk_ua",@"es_es",@"de_de"] containsObject:language])
+        [options setKey:@"lang" value:language];
     [options save];''')
     nav = "LauncherNavigationController.m"
     change(nav, '    NSString *versionId = PLProfiles.current.profiles[self.versionTextField.text][@"lastVersionId"];',
