@@ -256,9 +256,10 @@ final class LauncherViewModel: ObservableObject {
     }
     @objc func update(_ data: NSDictionary) { model.update(data) }
     @objc func show(_ route: String) {
+        if route == "Workshop" { model.workshop = .packs; return }
         if route == "Catalog" || route == "Optimize" { model.workshop = route == "Optimize" ? .optimize : .browse; return }
         if route == "Studio" { model.detail = .editor; return }
-        if let page = LauncherRoute(rawValue: route) { model.open(page) }
+        if let page = LauncherRoute(rawValue: route) { model.workshop = nil;model.open(page) }
     }
 }
 

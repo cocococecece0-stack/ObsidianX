@@ -569,3 +569,13 @@
 "Button color" = "Цвет кнопки";
 "Icon" = "Значок";
 "Send chat commands" = "Отправлять команды в чат";
+"Unverified" = "Не проверено";
+"Install only trusted archives and JAR files." = "Устанавливайте архивы и JAR только из доверенных источников.";
+"Select an archive" = "Выберите архив";
+"Pick a loader to search mods" = "Выберите загрузчик для поиска модов";
+"Resource pack" = "Ресурспак";
+"Shader" = "Шейдер";
+"Loader setup requires restarting the launcher." = "После установки загрузчика перезапустите лаунчер.";
+"Requires Iris or Oculus and Heavy weight for shaders." = "Для шейдеров нужны Iris или Oculus и тяжёлая сборка.";
+"Seconds" = "Секунды";
+"No compatible mods found" = "Совместимые моды не найдены";

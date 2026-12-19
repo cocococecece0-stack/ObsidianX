@@ -211,12 +211,39 @@ struct PackShelf: View {
     @State var picking = false
     @State var files = [String:Bool]()
     @State var search = ""
+    @State var metadata = [String:String]()
     @State var incoming:URL?
     var category:String { ["mods","resourcepacks","shaderpacks","mods"][tab] }
 
     func reload() {
         let result = model.call("list",["kind":category])
         files = result["files"] as? [String:Bool] ?? [:]
+        metadata = [:]
+        if let root = model.directory(model.selectedID) {
+            let snapshot = files,kind = category,game = model.current
+            Task {
+                let info = await Task.detached(priority:.utility) {
+                    var rows = [String:String]()
+                    for (name,on) in snapshot {
+                        let file = root.appendingPathComponent(kind+"/"+name+(on ? "" : ".disabled"))
+                        guard let size = try? InstanceFiles.checked(file).resourceValues(forKeys:[.fileSizeKey]).fileSize else { continue }
+                        var detail = ByteCountFormatter.string(fromByteCount:Int64(size),countStyle:.file)
+                        if kind == "mods" {
+                            let key = "ox.checked."+file.path
+                            let other = on ? key+".disabled" : String(key.dropLast(9))
+                            if let record = UserDefaults.standard.stringArray(forKey:key) ?? UserDefaults.standard.stringArray(forKey:other),
+                               record.count == 4,record[0] == game.release,record[1] == game.loader,size <= 67108864,
+                               let data = try? Data(contentsOf:file,options:.mappedIfSafe),PackHTTP.hash(data) == record[3] {
+                                detail += " · "+record[2]+" · "+oxText("Compatible")
+                            } else { detail += " · "+oxText("Unverified") }
+                        }
+                        rows[name] = detail
+                    }
+                    return rows
+                }.value
+                if model.current == game && kind == category && files == snapshot { metadata = info }
+            }
+        }
         if let reason = result["error"] as? String { model.error = reason }
     }
     var body:some View {
@@ -270,7 +297,10 @@ struct PackShelf: View {
         let icon = key.contains("sodium") ? "bolt.fill" : key.contains("iris") ? "camera.aperture" : key.contains("lithium") ? "leaf.fill" : tab == 2 ? "sun.max.fill" : "shippingbox.fill"
         return HStack(spacing:10) {
             Image(systemName:icon).frame(width:30,height:30).background(key.contains("sodium") ? Color.green : p.accent,in:RoundedRectangle(cornerRadius:8))
-            Text((file as NSString).deletingPathExtension).font(.uiText(11,bold:true)).truncationMode(.middle)
+            VStack(alignment:.leading,spacing:3) {
+                Text((file as NSString).deletingPathExtension).font(.uiText(11,bold:true)).truncationMode(.middle)
+                Text(metadata[file] ?? "").font(.system(size:10).monospacedDigit()).foregroundColor(p.secondary)
+            }
             Spacer()
             Text(model.current.release).font(.system(size:10,design:.monospaced)).foregroundColor(p.secondary).frame(maxWidth:100)
             Toggle(file,isOn:Binding(get:{files[file] == true},set:{ value in

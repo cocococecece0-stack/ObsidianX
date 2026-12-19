@@ -33,7 +33,7 @@ struct PackWorkshop:View {
     @MainActor private func run(_ operation:@escaping @MainActor () async throws -> Void) {
         running = true;message = ""
         Task {
-            defer { running = false }
+            defer { running = false;NotificationCenter.default.post(name:.init("OXModStage"),object:-1) }
             do { try await operation() }
             catch { message = error.localizedDescription }
         }
@@ -43,6 +43,7 @@ struct PackWorkshop:View {
         return root
     }
     private func build(_ seeds:[String]) async throws {
+        NotificationCenter.default.post(name:.init("OXModStage"),object:0)
         var next = PackPlan()
         for id in seeds {
             var trial = next
@@ -61,6 +62,7 @@ struct PackWorkshop:View {
         defer { try? fm.removeItem(at:stage) }
         try await plan.stage(stage)
         try await Task.detached { try InstanceFiles.mergeMods(stage,root) }.value
+        plan.record(root,game:model.current)
         model.reloadMods();self.plan = nil;message = oxText("Installed")
     }
     private func create(archive:URL? = nil,remote:Bool = false) async throws {
@@ -73,6 +75,8 @@ struct PackWorkshop:View {
         for dir in PackArchive.folders+["saves","logs","screenshots"] {
             try fm.createDirectory(at:root.appendingPathComponent(dir),withIntermediateDirectories:false)
         }
+        try InstanceFiles.beforeMods(root)
+        defer { if !committed { InstanceFiles.clearTrial(root) } }
         var build = prepared ?? target, pads:Data?
         if archive != nil || remote {
             let local = root.appendingPathComponent(".download")
@@ -89,6 +93,7 @@ struct PackWorkshop:View {
         let (id,jar) = try await build.prepare(base)
         guard model.send("instances",["adopt":uid,"version":id]) else { throw PackError("Cannot save instance") }
         committed = true
+        plan?.record(root,game:model.current)
         self.plan = nil;prepared = nil;installer = jar
         if let pads,!model.send("save",["name":model.selectedID,"pads":pads]) { throw PackError("Layout not applied") }
         message = oxText("Installed")+" · "+id
@@ -130,6 +135,7 @@ struct PackWorkshop:View {
                 run {
                     let files = try InstanceFiles.list(directory(),"mods",extensions:["jar","disabled"]).filter{$0.lastPathComponent.hasSuffix(".jar") || $0.lastPathComponent.hasSuffix(".jar.disabled")}
                     plan = try await PackPlan.migrate(files,provider:provider);prepared = target
+                    if plan?.entries.isEmpty == true { message = oxText("No compatible mods found") }
                 }
             }.buttonStyle(.borderedProminent)
         } else {
@@ -153,6 +159,8 @@ struct PackWorkshop:View {
                     Toggle(oxText("All in one"),isOn:$all).fixedSize()
                 }
             }
+            Text(oxText("Install only trusted archives and JAR files.")).foregroundColor(p.secondary)
+            if all { Text(oxText("Requires Iris or Oculus and Heavy weight for shaders.")).font(.caption) }
             source
             if loader != "Vanilla" {
                 HStack {
@@ -204,6 +212,7 @@ struct PackWorkshop:View {
                 VStack(alignment:.leading,spacing:12) {
                     if !message.isEmpty { Text(message).textSelection(.enabled) }
                     if let installer {
+                        Text(oxText("Loader setup requires restarting the launcher."))
                         Button(oxText("Finish loader installation")) {
                             dismiss()
                             DispatchQueue.main.asyncAfter(deadline:.now()+0.6) { model.send("instances",["installer":installer.path]) }

@@ -569,3 +569,13 @@
 "Button color" = "Button color";
 "Icon" = "Icon";
 "Send chat commands" = "Send chat commands";
+"Unverified" = "Unverified";
+"Install only trusted archives and JAR files." = "Install only trusted archives and JAR files.";
+"Select an archive" = "Select an archive";
+"Pick a loader to search mods" = "Pick a loader to search mods";
+"Resource pack" = "Resource pack";
+"Shader" = "Shader";
+"Loader setup requires restarting the launcher." = "Loader setup requires restarting the launcher.";
+"Requires Iris or Oculus and Heavy weight for shaders." = "Requires Iris or Oculus and Heavy weight for shaders.";
+"Seconds" = "Seconds";
+"No compatible mods found" = "No compatible mods found";

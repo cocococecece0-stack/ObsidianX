@@ -76,12 +76,12 @@ struct ModrinthProvider:ModCatalogProvider {
     let base = "https://api.modrinth.com/v2/"
     func search(_ text:String,kind:String = "mod") async throws -> [ProjectHit] {
         struct Page:Decodable { let hits:[ProjectHit] }
-        let tags = ["для оптимизации":"optimization","оптимизация":"optimization","пвп":"combat","пве":"adventure","фэнтези":"magic"]
+        let tags = ["для оптимизации":"optimization","оптимизация":"optimization","пвп":"equipment","pvp":"equipment","пве":"adventure","фэнтези":"magic"]
         let tag = tags[text.lowercased()]
         var facets = [["project_type:"+kind],["versions:"+target.release]]
-        if kind == "mod" { facets.append(["categories:"+target.loader.lowercased()]);if let tag { facets.append(["categories:"+tag]) } }
+        if kind == "mod" { facets.append(["categories:"+target.loader.lowercased()]);if let tag { facets.append(tag == "equipment" ? ["categories:equipment","categories:utility","categories:game-mechanics"] : ["categories:"+tag]) } }
         var url = URLComponents(string:base+"search")!
-        url.queryItems = [.init(name:"query",value:tag == nil ? text : ""),.init(name:"facets",value:String(decoding:try JSONEncoder().encode(facets),as:UTF8.self)),.init(name:"limit",value:"12")]
+        url.queryItems = [.init(name:"query",value:tag == "equipment" ? "pvp" : tag == nil ? text : ""),.init(name:"facets",value:String(decoding:try JSONEncoder().encode(facets),as:UTF8.self)),.init(name:"limit",value:"12")]
         let page:Page = try await PackHTTP.json(url.string!)
         return page.hits
     }
@@ -99,7 +99,8 @@ struct ModrinthProvider:ModCatalogProvider {
         } catch URLError.fileDoesNotExist { return nil }
     }
     func identify(_ file:URL) async throws -> String? {
-        let data = try Data(contentsOf:InstanceFiles.checked(file),options:.mappedIfSafe)
+        guard let size = try InstanceFiles.checked(file).resourceValues(forKeys:[.fileSizeKey]).fileSize,size <= 67108864 else { return nil }
+        let data = try Data(contentsOf:file,options:.mappedIfSafe)
         do {
             let match:PackVersion = try await PackHTTP.json(base+"version_file/"+PackHTTP.hash(data)+"?algorithm=sha512")
             return match.project_id
@@ -155,14 +156,23 @@ struct PackPlan {
                 catch is PackError { continue }
                 self = copy; break
             }
-            if count == entries.count { missing.append(kind) }
+            if count == entries.count { missing.append(oxText(kind == "shader" ? "Shader" : "Resource pack")) }
+        }
+    }
+    func record(_ root:URL,game:GameInstance) {
+        for (path,version) in entries where path.hasPrefix("mods/") {
+            guard let file = version.file,let hash = file.hashes["sha512"] else { continue }
+            UserDefaults.standard.set([game.release,game.loader,version.version_number,hash],forKey:"ox.checked."+root.appendingPathComponent(path).path)
         }
     }
     func stage(_ root:URL) async throws {
+        await MainActor.run { NotificationCenter.default.post(name:.init("OXModStage"),object:1) }
         for (path,v) in entries {
             guard let file = v.file else { throw StorageFailure.invalid }
             try await PackHTTP.save(file.bytes(),root.appendingPathComponent(path))
+
         }
+        await MainActor.run { NotificationCenter.default.post(name:.init("OXModStage"),object:2) }
         if let pack = entries.keys.first(where:{$0.hasPrefix("resourcepacks/")}) {
             let names = try JSONEncoder().encode(["vanilla","file/"+String(pack.dropFirst(14))])
             try PackHTTP.save(Data(("resourcePacks:"+String(decoding:names,as:UTF8.self)+"\n").utf8),root.appendingPathComponent("options.txt"))

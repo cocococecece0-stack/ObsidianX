@@ -17,7 +17,12 @@ public func checkLauncherState() -> Int32 {
         launcher.reloadMods()
         guard launcher.java == "21", launcher.mods.contains(where: { $0.filename == "Lithium.jar" && $0.enabled }) else { return 4 }
 
+        guard checkMigration() else { return 28 }
         let menu = StudioPad(key: 19)
+        var macro = StudioPad(key:0)
+        macro.command = "/tp Steve";macro.cooldown = 1;macro.icon = "⌂"
+        guard try StudioPad.decode(LayoutDocument([menu,macro]).data,count:20) == [menu,macro],
+              !StudioPad.validCommand("/home\n/spawn"), !StudioPad.validCommand("/tp @a") else { return 29 }
         let bytes = try LayoutDocument([menu]).data
         let encoded = try ExchangeCodec.convert(bytes, encode: true)
         let decoded = try ExchangeCodec.convert(encoded, encode: false)
@@ -94,6 +99,11 @@ public func checkLauncherState() -> Int32 {
         try ShelfStorage.worldCopy(destination,"Sample",remove:true)
         guard !fm.fileExists(atPath:destination.appendingPathComponent("saves/Sample").path),
               (try? ShelfStorage.child(root,"../unsafe")) == nil else { return 12 }
+        let report = destination.appendingPathComponent("crash-reports/fixture.txt")
+        UserDefaults.standard.set(Date().addingTimeInterval(-5),forKey:"trial.start."+destination.path)
+        try PackHTTP.save(bytes,report)
+        try InstanceFiles.rollbackTrial(destination)
+        guard !fm.fileExists(atPath:destination.appendingPathComponent("mods/test.jar").path) else { return 30 }
         return 0
     } catch {
         print("State checks failed", error)
@@ -114,4 +124,25 @@ public func createLevelFixture(_ path:UnsafePointer<CChar>,_ mode:UInt8) -> Int3
         try WorldNBT.gzip(data,encode:true).write(to:URL(fileURLWithPath:String(cString:path)),options:.atomic)
         return 0
     } catch { return 1 }
+}
+
+private struct MigrationFixture:ModCatalogProvider {
+    func identify(_ file:URL) async throws -> String? { file.lastPathComponent == "missing.jar" ? nil : "a" }
+    func search(_ text:String,kind:String) async throws -> [ProjectHit] { [] }
+    func version(_ project:String,pin:String?,folder:String) async throws -> PackVersion? {
+        let file = PackVersion.Asset(filename:project+".jar",url:"",primary:true,size:512,hashes:[:])
+        return PackVersion(id:project,project_id:project,version_number:"1",loaders:["fabric"],game_versions:["1.20.5"],files:[file],
+                           dependencies:project == "a" ? [.init(project_id:"b",version_id:nil,dependency_type:"required")] : [])
+    }
+}
+private func checkMigration() -> Bool {
+    final class ResultBox:@unchecked Sendable { var passed = false }
+    let box = ResultBox(), done = DispatchSemaphore(value:0)
+    Task.detached {
+        defer { done.signal() }
+        let sources = ["missing.jar","original.jar.disabled"].map{URL(fileURLWithPath:$0)}
+        guard let result = try? await PackPlan.migrate(sources,provider:MigrationFixture()) else { return }
+        box.passed = result.entries.keys.sorted() == ["mods/a.jar.disabled","mods/b.jar"] && result.missing == ["missing.jar"]
+    }
+    return done.wait(timeout:.now()+4) == .success && box.passed
 }

@@ -507,7 +507,8 @@ NSDictionary *OXResolveLibraries(NSArray *libraries,NSProgress *progress) {
             }
             if (!found) return @{@"error":OXText(@"Library download failed"),@"file":rel.lastPathComponent,@"path":path,@"hash":hash};
         }
-        lib[@"downloads"]=@{@"artifact":@{@"url":link,@"path":rel,@"sha1":hash}};
+        if ([lib isKindOfClass:NSMutableDictionary.class])
+            lib[@"downloads"]=@{@"artifact":@{@"url":link,@"path":rel,@"sha1":hash}};
     }
     return nil;
 }
