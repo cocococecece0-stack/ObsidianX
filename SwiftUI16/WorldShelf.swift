@@ -94,14 +94,7 @@ enum ShelfStorage {
         let from = try child(root,"saves")
         guard fm.fileExists(atPath:from.path) else { return }
         let stamp = "OX-" + String(Int(Date().timeIntervalSince1970)) + "-" + UUID().uuidString
-        if local {
-            let base = try child(root,"World-Auto")
-            try copyTree(from,base.appendingPathComponent(stamp))
-            let copies = try fm.contentsOfDirectory(at:base,includingPropertiesForKeys:nil)
-                .filter { $0.lastPathComponent.range(of:"^OX-[0-9]{10}-[A-F0-9-]{36}$",options:.regularExpression) != nil }
-                .sorted { $0.lastPathComponent > $1.lastPathComponent }
-            for old in copies.dropFirst(3) where (try? InstanceFiles.checked(old)) != nil { try? fm.removeItem(at:old) }
-        }
+        if local { try InstanceFiles.worlds(root) }
         if let bookmark {
             var stale = false
             let folder = try URL(resolvingBookmarkData:bookmark,options:[],relativeTo:nil,bookmarkDataIsStale:&stale)
@@ -124,6 +117,8 @@ struct WorldShelf: View {
     @State private var target = ""
     @State private var replacement = ""
     @State private var rename = false
+    @State private var internalName = false
+    @State private var backups = false
     @State private var deleting = false
     @State private var info = ""
     func reload() {
@@ -146,6 +141,7 @@ struct WorldShelf: View {
         VStack(spacing:10) {
             ShelfHeader(.worlds) {
                 CurrentMenu(model:model,p:p)
+                Button("Backups") { backups = true }.disabled(hidden)
                 ShelfButton(name:"Import World",icon:"plus",p:p,primary:true) { chooseCloud = false; picking = true }.disabled(hidden)
             }
             ScrollView {
@@ -156,7 +152,7 @@ struct WorldShelf: View {
                             WorldLabel(fallback:model.artwork("OXUIBlock1",small:true),root:model.directory(model.selectedID),name:name,hidden:hidden,p:p)
                             Spacer()
                             ShelfButton(name:"Backup",icon:"archivebox",p:p) { run("Saved to World-Backups") { try ShelfStorage.worldCopy($0,name,remove:false) } }
-                            ShelfButton(name:"Rename",icon:"pencil",p:p) { target = name; replacement = name; rename = true }
+                            ShelfButton(name:"Rename",icon:"pencil",p:p) { target = name; replacement = name; internalName = false; rename = true }
                             ShelfButton(name:"Delete",icon:"trash",p:p) { target = name; deleting = true }.foregroundColor(p.pink)
                         }.padding(9).frame(height:68).shelf(p).disabled(hidden)
                     }
@@ -183,19 +179,46 @@ struct WorldShelf: View {
                 cloud = true
             } catch { model.error = error.localizedDescription }
         }
-        .alert("Rename save folder",isPresented:$rename) {
-            TextField("Folder",text:$replacement)
-            Button("Cancel",role:.cancel) {}
-            Button("Rename") {
-                let old = target, new = replacement
-                run("Save folder renamed") { root in
-                    let saves = try ShelfStorage.child(root,"saves")
-                    let source = try ShelfStorage.child(saves,old)
-                    try ShelfStorage.validate(source)
-                    try FileManager.default.moveItem(at:source,to:ShelfStorage.child(saves,new))
-                }
+        .sheet(isPresented:$backups,onDismiss:{ reload(); model.reloadMods() }) {
+            if let root = model.directory(model.selectedID) { SnapshotBrowser(root:root) }
+        }
+        .sheet(isPresented:$rename) {
+            ScrollView {
+                VStack(spacing:14) {
+                    Text("Rename save folder").bold()
+                    TextField("Folder",text:$replacement).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                    Toggle("Update title in level.dat",isOn:$internalName)
+                    HStack {
+                        Button("Cancel") { rename = false }
+                        Spacer()
+                        Button("Rename") {
+                            let old = target, new = replacement, update = internalName
+                            rename = false
+                            run("Save folder renamed") { root in
+                                let saves = try ShelfStorage.child(root,"saves")
+                                let source = try ShelfStorage.child(saves,old)
+                                let dest = try ShelfStorage.child(saves,new)
+                                try ShelfStorage.validate(source)
+                                if old != new && FileManager.default.fileExists(atPath:dest.path) { throw StorageFailure.changed }
+                                let original = update ? try WorldNBT.read(source) : Data()
+                                let bytes = update ? try WorldNBT(original).renamed(new) : Data()
+                                if update { try ShelfStorage.worldCopy(root,old,remove:false) }
+                                if old != new { try FileManager.default.moveItem(at:source,to:dest) }
+                                do {
+                                    if update {
+                                        guard try WorldNBT.read(dest) == original else { throw StorageFailure.changed }
+                                        try bytes.write(to:ShelfStorage.child(dest,"level.dat"),options:.atomic)
+                                    }
+                                } catch {
+                                    if old != new { try FileManager.default.moveItem(at:dest,to:source) }
+                                    throw error
+                                }
+                            }
+                        }.disabled(replacement.isEmpty || (target == replacement && !internalName))
+                    }
+                }.padding()
             }
-        } message: { Text("The title inside level.dat stays unchanged.") }
+        }
         .alert("Move \(target) to ObsidianX-Trash?",isPresented:$deleting) {
             Button("Cancel",role:.cancel) {}
             Button("Move to Trash",role:.destructive) {
@@ -213,6 +236,7 @@ private struct WorldLabel: View {
     let hidden:Bool
     let p:OXPalette
     @State private var bytes = "…"
+    @State private var metadata = ""
     @State private var image:UIImage?
     var body:some View {
         HStack {
@@ -221,13 +245,18 @@ private struct WorldLabel: View {
             } else { fallback.resizable().scaledToFit().frame(width:58,height:42) }
             VStack(alignment:.leading,spacing:5) {
                 Text(hidden ? "World" : name).font(.voxel(11,bold:true)).truncationMode(.middle)
+                if !hidden { Text(metadata).font(.caption2) }
                 Text(bytes).monospacedDigit().foregroundColor(p.secondary)
             }
         }.task(id:name) {
             guard let root, let folder = try? ShelfStorage.child(root.appendingPathComponent("saves"),name) else { return }
             let result = await Task.detached(priority:.utility) {
-                (try? ShelfStorage.size(folder), try? InstanceFiles.contents(folder.appendingPathComponent("icon.png")))
+                let meta = try? WorldNBT(WorldNBT.read(folder))
+                let date = try? folder.appendingPathComponent("level.dat").resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate
+                return (try? ShelfStorage.size(folder),try? InstanceFiles.contents(folder.appendingPathComponent("icon.png")),meta?.mode,date)
             }.value
+            let modes = [0:"Survival",1:"Creative",2:"Adventure",3:"Spectator"]
+            metadata = (modes[result.2 ?? -1] ?? "—") + " · " + (result.3?.formatted(date:.numeric,time:.omitted) ?? "—")
             bytes = result.0.map { ByteCountFormatter.string(fromByteCount:$0,countStyle:.file) } ?? "—"
             if let data = result.1, let icon = UIImage(data:data), icon.size.width <= 512, icon.size.height <= 512 { image = icon }
         }

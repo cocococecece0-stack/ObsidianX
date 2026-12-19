@@ -24,6 +24,7 @@ enum StorageFailure: LocalizedError {
     static func backup(_ base: URL) throws {
         let root = try checked(base.appendingPathComponent("ObsidianX-Backups"))
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        let prior = try history(root).first
         let token = UUID().uuidString
         let scratch = root.appendingPathComponent(".pending-" + token)
         try fm.createDirectory(at: scratch, withIntermediateDirectories: false)
@@ -33,7 +34,7 @@ enum StorageFailure: LocalizedError {
             let destination = scratch.appendingPathComponent(folder)
             if fm.fileExists(atPath: source.path) {
                 guard try source.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true else { throw StorageFailure.invalid }
-                try fm.copyItem(at: source, to: destination)
+                try incremental(source,prior?.appendingPathComponent(folder),destination)
             } else { try fm.createDirectory(at: destination, withIntermediateDirectories: false) }
         }
         let name = "OX-" + String(Int(Date().timeIntervalSince1970 * 1000)) + "-" + token
@@ -199,5 +200,152 @@ struct FilesView: View {
                 original = bytes; message = "Сохранено с резервной копией"
             } catch { message = error.localizedDescription }
         }
+    }
+}
+
+extension InstanceFiles {
+    // Link only immutable snapshot files. Live files and restored trees are independent copies.
+    static func incremental(_ source:URL, _ previous:URL?, _ target:URL) throws {
+        let keys:Set<URLResourceKey> = [.isRegularFileKey,.isSymbolicLinkKey,.isDirectoryKey,.fileSizeKey,.contentModificationDateKey]
+        let v = try source.resourceValues(forKeys:keys)
+        guard v.isSymbolicLink != true else { throw StorageFailure.invalid }
+        if v.isDirectory == true {
+            try fm.createDirectory(at:target,withIntermediateDirectories:false)
+            for item in try fm.contentsOfDirectory(at:source,includingPropertiesForKeys:Array(keys)) {
+                let name = item.lastPathComponent
+                try incremental(item,previous?.appendingPathComponent(name),target.appendingPathComponent(name))
+            }
+        } else if v.isRegularFile == true {
+            if let previous, (try? checked(previous)) != nil,
+               let prior = try? previous.resourceValues(forKeys:keys), prior.isRegularFile == true,
+               prior.fileSize == v.fileSize, prior.contentModificationDate == v.contentModificationDate,
+               fm.contentsEqual(atPath:previous.path,andPath:source.path),
+               (try? fm.linkItem(at:previous,to:target)) != nil { return }
+            try fm.copyItem(at:source,to:target)
+        } else { throw StorageFailure.invalid }
+    }
+
+    static func history(_ root:URL) throws -> [URL] {
+        guard fm.fileExists(atPath:root.path) else { return [] }
+        return try fm.contentsOfDirectory(at:checked(root),includingPropertiesForKeys:nil)
+            .filter { $0.lastPathComponent.range(of:"^OX-[0-9]{10,13}-[A-F0-9-]{36}$",options:.regularExpression) != nil && (try? checked($0)) != nil }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
+    static func worlds(_ base:URL) throws {
+        let from = try ShelfStorage.child(base,"saves")
+        let root = try ShelfStorage.child(base,"World-Auto")
+        try fm.createDirectory(at:root,withIntermediateDirectories:true)
+        let prior = try history(root)
+        let stage = root.appendingPathComponent(".pending-"+UUID().uuidString)
+        defer { try? fm.removeItem(at:stage) }
+        if fm.fileExists(atPath:from.path) {
+            try incremental(from,prior.first,stage)
+        } else { try fm.createDirectory(at:stage,withIntermediateDirectories:false) }
+        let name = "OX-\(Int(Date().timeIntervalSince1970*1000))-"+UUID().uuidString
+        try fm.moveItem(at:stage,to:root.appendingPathComponent(name))
+        for stale in prior.dropFirst(2) { try? fm.removeItem(at:stale) }
+    }
+
+    struct Snapshot: Identifiable {
+        let id:URL
+        let parts:[String]
+        let details:String
+        let date:Date
+        func source(_ part:String) -> URL { part == "saves" ? id : id.appendingPathComponent(part) }
+    }
+    static func snapshots(_ root:URL) throws -> [Snapshot] {
+        var items = [Snapshot]()
+        for dir in ["World-Auto","ObsidianX-Backups"] {
+            for entry in try history(root.appendingPathComponent(dir)) {
+                let parts = dir == "World-Auto" ? ["saves"] : ["config","mods"]
+                let summary = try parts.map { part -> String in
+                    let url = part == "saves" ? entry : entry.appendingPathComponent(part)
+                    let children = try fm.contentsOfDirectory(at:checked(url),includingPropertiesForKeys:nil)
+                    let size = try ShelfStorage.size(url)
+                    return "\(part) · \(children.count) · " + ByteCountFormatter.string(fromByteCount:size,countStyle:.file)
+                        + "\n" + children.prefix(5).map(\.lastPathComponent).joined(separator:", ")
+                }
+                let date = try entry.resourceValues(forKeys:[.creationDateKey]).creationDate ?? .distantPast
+                items.append(Snapshot(id:entry,parts:parts,details:summary.joined(separator:"\n"),date:date))
+            }
+        }
+        return items.sorted { $0.date > $1.date }
+    }
+    static func restore(_ item:Snapshot, root:URL) throws {
+        let category = item.parts == ["saves"] ? "World-Auto" : "ObsidianX-Backups"
+        guard try history(root.appendingPathComponent(category)).contains(where:{$0.path == item.id.path}) else { throw StorageFailure.changed }
+        let stage = root.appendingPathComponent(".restore-"+UUID().uuidString)
+        try fm.createDirectory(at:stage,withIntermediateDirectories:false)
+        var clean = true
+        defer { if clean { try? fm.removeItem(at:stage) } }
+        for name in item.parts {
+            let src = try checked(item.source(name))
+            try ShelfStorage.copyTree(src,stage.appendingPathComponent(name))
+        }
+        // Stage before rotation, since the selected snapshot may be the oldest.
+        if category == "World-Auto" { try worlds(root) } else { try backup(root) }
+        var committed = [(URL,URL,Bool)]()
+        func swap(_ a:URL,_ b:URL) throws {
+            guard renamex_np(a.path,b.path,UInt32(RENAME_SWAP)) == 0 else { throw POSIXError(POSIXErrorCode(rawValue:errno) ?? .EIO) }
+        }
+        do {
+            for part in item.parts {
+                let live = try ShelfStorage.child(root,part)
+                let ready = stage.appendingPathComponent(part)
+                let exists = fm.fileExists(atPath:live.path)
+                if exists { try swap(ready,live) }
+                else { try fm.moveItem(at:ready,to:live) }
+                committed.append((live,ready,exists))
+            }
+        } catch {
+            for (live,ready,exists) in committed.reversed() {
+                do {
+                    if exists { try swap(live,ready) }
+                    else { try fm.moveItem(at:live,to:ready) }
+                } catch { clean = false; throw error }
+            }
+            throw error
+        }
+    }
+}
+
+struct SnapshotBrowser:View {
+    let root:URL
+    @Environment(\.dismiss) private var dismiss
+    @State private var items = [InstanceFiles.Snapshot]()
+    @State private var picked:InstanceFiles.Snapshot?
+    @State private var loading = true
+    @State private var message = ""
+    var body:some View {
+        NavigationStack {
+            List {
+                if loading { ProgressView() }
+                else if items.isEmpty { Text("No backups") }
+                if !message.isEmpty { Text(message) }
+                ForEach(items) { item in
+                    Button { picked = item } label: {
+                        VStack(alignment:.leading) {
+                            Text(item.date.formatted()).bold()
+                            Text(item.details).font(.caption.monospacedDigit())
+                        }
+                    }.disabled(loading)
+                }
+            }.navigationTitle("Backups").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Close") { dismiss() }.disabled(loading) }
+        }.interactiveDismissDisabled(loading)
+        .task {
+            do { items = try await Task.detached(priority:.utility) { try InstanceFiles.snapshots(root) }.value }
+            catch { message = error.localizedDescription }
+            loading = false
+        }.alert("Restore backup?", isPresented:Binding(get:{picked != nil},set:{if !$0 { picked = nil }}),presenting:picked) { item in
+            Button("Cancel",role:.cancel) {}
+            Button("Restore",role:.destructive) {
+                loading = true
+                Task {
+                    do { try await Task.detached(priority:.utility) { try InstanceFiles.restore(item,root:root) }.value; dismiss() }
+                    catch { items = []; message = error.localizedDescription; loading = false }
+                }
+            }
+        } message: { item in Text(item.details + "\n" + NSLocalizedString("Current files will be backed up first.",comment:"")) }
     }
 }

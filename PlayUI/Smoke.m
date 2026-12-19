@@ -27,6 +27,7 @@ NSArray *getRendererNames(BOOL def) { return @[@"Auto"]; }
 @interface OXSettings (SmokeAccess)
 @property(readonly) UITableView *table;
 @property(readonly) UIStackView *rail;
+@property(readonly) NSArray *pages;
 @end
 BOOL isJITEnabled(BOOL check) { return NO; }
 NSString *localize(NSString *key, NSString *comment) {
@@ -226,7 +227,11 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 [(UIButton *)settings.rail.arrangedSubviews[page.integerValue] sendActionsForControlEvents:UIControlEventTouchUpInside];
                 [settings.table layoutIfNeeded];
                 if (page.integerValue == 2) { [self capture:@"Controls.png"]; continue; }
-                NSIndexPath *idx = [NSIndexPath indexPathForRow:page.integerValue ? 3 : 1 inSection:0];
+                NSArray *rows=settings.pages[page.integerValue][2];
+                NSString *key=page.integerValue ? @"ox.compact" : @"ox.cacheOnly";
+                NSUInteger row=[rows indexOfObjectPassingTest:^BOOL(NSArray *entry,NSUInteger index,BOOL *stop){ return [entry.firstObject isEqual:key]; }];
+                REQUIRE(row != NSNotFound);
+                NSIndexPath *idx = [NSIndexPath indexPathForRow:row inSection:0];
                 [settings.table scrollToRowAtIndexPath:idx atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
                 [settings.table layoutIfNeeded];
                 UITableViewCell *cell = [settings.table cellForRowAtIndexPath:idx];

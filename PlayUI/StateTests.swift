@@ -50,6 +50,29 @@ public func checkLauncherState() -> Int32 {
         try ShelfStorage.importWorld(world,destination)
         try ShelfStorage.worldCopy(destination,"Sample",remove:false)
         if (try? ShelfStorage.importWorld(world,destination)) != nil { return 11 }
+        var nbt = Data([10,0,0,10,0,4])
+        nbt.append(contentsOf:"Data".utf8)
+        nbt.append(contentsOf:[3,0,8])
+        nbt.append(contentsOf:"GameType".utf8)
+        nbt.append(contentsOf:[0,0,0,1])
+        nbt.append(contentsOf:[8,0,9])
+        nbt.append(contentsOf:"LevelName".utf8)
+        nbt.append(contentsOf:[0,1,65,0,0])
+        let meta = try WorldNBT(WorldNBT.gzip(nbt,encode:true))
+        let changed = try meta.renamed("Тест")
+        guard try WorldNBT(changed).mode == 1, (try? WorldNBT(Data([1,2]))) == nil else { return 20 }
+        try InstanceFiles.worlds(destination)
+        let saved = destination.appendingPathComponent("saves/Sample/level.dat")
+        try changed.write(to:saved,options:.atomic)
+        let backups = try InstanceFiles.snapshots(destination)
+        guard let prior = backups.first(where:{$0.parts == ["saves"]}) else { return 21 }
+        try InstanceFiles.restore(prior,root:destination)
+        guard try Data(contentsOf:saved) == bytes else { return 22 }
+        var mapped = menu
+        mapped.hardware = ["L":20,"RX":-2,"k87":32,"g1":-1]
+        guard try StudioPad.decode(LayoutDocument([mapped]).data,count:20) == [mapped] else { return 23 }
+        mapped.hardware = ["L":80]
+        if (try? StudioPad.decode(LayoutDocument([mapped]).data,count:20)) != nil { return 24 }
         try ShelfStorage.worldCopy(destination,"Sample",remove:true)
         guard !fm.fileExists(atPath:destination.appendingPathComponent("saves/Sample").path),
               (try? ShelfStorage.child(root,"../unsafe")) == nil else { return 12 }
