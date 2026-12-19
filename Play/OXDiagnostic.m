@@ -62,7 +62,7 @@ void OXRecordLaunch(NSString *game, NSString *version, NSString *javaHome, int h
     } mutableCopy];
     dispatch_sync(OXReports(), ^{
         session = record;
-        NSString *key=game.lastPathComponent;
+        NSString *key=path.lastPathComponent;
         NSString *mods=[path stringByAppendingPathComponent:@"mods"];
         NSArray *files=[NSFileManager.defaultManager contentsOfDirectoryAtPath:mods error:nil];
         NSUInteger count=0;
@@ -105,6 +105,7 @@ void OXRecordExit(int code) {
     dispatch_sync(OXReports(), ^{
         session[@"exit"] = @(code);
         metric[@"exit"]=@(code);
+        if (metric[@"start"]) metric[@"duration"]=@(-[metric[@"start"] timeIntervalSinceNow]);
         OXCommitStats();
         metric=nil;
         OXPersist();

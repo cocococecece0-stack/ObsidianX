@@ -643,3 +643,8 @@
 "Only unfinished downloads and archived logs older than seven days are removed." = "Удаляются только незавершённые загрузки и архивные журналы старше недели.";
 "Clean up" = "Очистить";
 "Some files could not be checked or changed." = "Часть файлов не удалось проверить или изменить.";
+"Invalid Unicode escape" = "Недопустимая последовательность Unicode";
+"Invalid or unsupported TOML" = "Ошибка TOML или неподдерживаемая конструкция";
+"Reset this config" = "Сбросить этот конфиг";
+"History" = "История";
+"Archive and remove this file? The mod can regenerate it at launch." = "Сохранить копию и удалить файл? Мод сможет создать его заново при запуске.";

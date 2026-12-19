@@ -110,6 +110,8 @@ struct FilesView: View {
     @ObservedObject var model: LauncherModel
     let root: URL
     @State private var mode = 0
+    @State private var reset = false
+    @State private var revisions = [URL]()
     @State private var restoring = false
     @State private var files = [URL]()
     @State private var original = Data()
@@ -130,7 +132,18 @@ struct FilesView: View {
                 }.pickerStyle(.segmented)
                 if mode == 2 { Button(oxText("Restore")) { restoring = true } }
                 if let current { ShareLink(item: current) }
-                if mode == 0, current != nil { Button(oxText("Save")) { save() } }
+                if mode == 0, current != nil {
+                    Menu {
+                        ForEach(revisions,id:\.self) { version in
+                            Button(revisionTitle(version)) {
+                                do { text = String(decoding:try InstanceFiles.contents(version),as:UTF8.self) }
+                                catch { message = error.localizedDescription }
+                            }
+                        }
+                        Button(oxText("Reset this config"),role:.destructive) { reset = true }
+                    } label: { Image(systemName:"clock.arrow.circlepath") }.accessibilityLabel(oxText("History"))
+                    Button(oxText("Save")) { save() }
+                }
             }
             if !message.isEmpty { Text(message).font(.caption) }
             HStack {
@@ -143,8 +156,7 @@ struct FilesView: View {
                     }
                 }.frame(width: 215)
                 if mode == 0 {
-                    TextEditor(text: $text).font(.system(.caption, design: .monospaced))
-                        .autocorrectionDisabled().textInputAutocapitalization(.never)
+                    ConfigTextView(text:$text)
                         .disabled(current == nil)
                 } else if let preview {
                     Image(uiImage: preview).resizable().scaledToFit()
@@ -153,6 +165,9 @@ struct FilesView: View {
                 }
             }
         }.padding().disabled(writing).interactiveDismissDisabled(writing)
+            .confirmationDialog(oxText("Archive and remove this file? The mod can regenerate it at launch."),isPresented:$reset,titleVisibility:.visible) {
+                Button(oxText("Reset this config"),role:.destructive) { save(remove:true) }
+            }
             .sheet(isPresented:$restoring,onDismiss:{ reload(); model.reloadMods() }) { SnapshotBrowser(root:root) }
             .onAppear { reload() }.onChange(of: mode) { _ in reload() }
     }
@@ -177,6 +192,7 @@ struct FilesView: View {
         do {
             if mode == 0 {
                 original = try InstanceFiles.contents(file)
+                revisions = try ConfigDocument.revisions(file)
                 guard let string = String(data: original, encoding: .utf8) else { throw StorageFailure.invalid }
                 text = string
             } else if mode == 1 {
@@ -188,21 +204,23 @@ struct FilesView: View {
             current = file
         } catch { message = error.localizedDescription }
     }
-    func save() {
+    private func revisionTitle(_ url:URL) -> String {
+        let t = Double(url.lastPathComponent.prefix(while:{ $0.isNumber })) ?? 0
+        return Date(timeIntervalSince1970:t/1_000_000).formatted(date:.numeric,time:.standard)
+    }
+    func save(remove:Bool = false) {
         guard let current else { return }
         writing = true
-        let bytes = Data(text.utf8), before = original, base = root
+        let bytes = Data(text.utf8), before = original
         Task {
             defer { writing = false }
             do {
                 try await Task.detached(priority: .userInitiated) {
-                    guard bytes.count <= 524288 else { throw StorageFailure.invalid }
-                    if current.pathExtension.lowercased() == "json" { _ = try JSONSerialization.jsonObject(with: bytes, options: .fragmentsAllowed) }
-                    try InstanceFiles.backup(base)
-                    guard try InstanceFiles.contents(current) == before else { throw StorageFailure.changed }
-                    try bytes.write(to: current, options: .atomic)
+                    try ConfigDocument.store(current,before:before,after:remove ? nil : bytes)
                 }.value
-                original = bytes; message = oxText("Saved with backup")
+                if remove { reload() }
+                else { original = bytes;revisions = try ConfigDocument.revisions(current) }
+                message = oxText("Saved with backup")
             } catch { message = error.localizedDescription }
         }
     }
@@ -513,5 +531,193 @@ struct DiskReport {
             }
         }
         return result
+    }
+}
+
+enum ConfigDocument {
+    static func revisions(_ file:URL) throws -> [URL] {
+        let root = file.deletingLastPathComponent().deletingLastPathComponent()
+        return try InstanceFiles.list(root,"ObsidianX-History/"+PackHTTP.hash(Data(file.lastPathComponent.utf8)),extensions:["bak"]).reversed()
+    }
+
+    static func store(_ file:URL,before:Data,after:Data?) throws {
+        if let after { try validate(after,file.pathExtension.lowercased()) }
+        let base = file.deletingLastPathComponent().deletingLastPathComponent()
+        let history = try InstanceFiles.checked(base.appendingPathComponent("ObsidianX-History/"+PackHTTP.hash(Data(file.lastPathComponent.utf8))))
+        guard try InstanceFiles.contents(file) == before else { throw StorageFailure.changed }
+        try InstanceFiles.backup(base)
+        try InstanceFiles.fm.createDirectory(at:history,withIntermediateDirectories:true)
+        let version = String(Int64(Date().timeIntervalSince1970*1_000_000))+"-"+UUID().uuidString+".bak"
+        try before.write(to:history.appendingPathComponent(version),options:.atomic)
+        guard try InstanceFiles.contents(file) == before else { throw StorageFailure.changed }
+        if let after { try after.write(to:file,options:.atomic) }
+        else { try InstanceFiles.fm.removeItem(at:file) }
+        for old in try revisions(file).dropFirst(3) { try? InstanceFiles.fm.removeItem(at:old) }
+    }
+
+    static func validate(_ data:Data,_ kind:String) throws {
+        guard data.count <= 524288,let s = String(data:data,encoding:.utf8),!s.contains("\0") else { throw StorageFailure.invalid }
+        if kind == "json" { _ = try JSONSerialization.jsonObject(with:data,options:.fragmentsAllowed);return }
+        if kind == "properties" {
+            for line in s.components(separatedBy:.newlines) {
+                let clean = line.trimmingCharacters(in:.whitespaces)
+                if clean.hasPrefix("#") || clean.hasPrefix("!") { continue }
+                var chars = line.makeIterator()
+                while let c = chars.next() {
+                    if c == "\\",chars.next() == "u" {
+                        for _ in 0..<4 where chars.next()?.isHexDigit != true { throw PackError("Invalid Unicode escape") }
+                    }
+                }
+            }
+            return
+        }
+        guard kind == "toml" else { throw StorageFailure.invalid }
+        var parser = ConfigTOML(s)
+        try parser.check()
+    }
+}
+
+// Conservative TOML subset for game configs. Reject unsupported constructs before writing.
+private struct ConfigTOML {
+    let input:[Character]
+    var pos = 0
+    init(_ source:String) { input = Array(source.replacingOccurrences(of:"\r\n",with:"\n")) }
+    var c:Character? { pos < input.count ? input[pos] : nil }
+    var invalid:PackError { PackError("Invalid or unsupported TOML") }
+    mutating func accept(_ ch:Character) -> Bool {
+        guard c == ch else { return false }
+        pos += 1;return true
+    }
+    mutating func spaces() { while accept(" ") || accept("\t") {} }
+    mutating func skip() {
+        repeat {
+            spaces()
+            if accept("#") { while c != nil && c != "\n" { pos += 1 } }
+        } while accept("\n")
+    }
+    mutating func quoted() throws {
+        guard let q = c else { throw invalid }
+        pos += 1
+        while let ch = c {
+            pos += 1
+            if ch == q { return }
+            if ch == "\n" { throw invalid }
+            if q == "\"",ch == "\\" {
+                guard let e = c,"\"\\btnfruU".contains(e) else { throw invalid }
+                pos += 1
+                if e == "u" || e == "U" {
+                    let n = e == "u" ? 4 : 8
+                    guard pos+n <= input.count,let hex = UInt32(String(input[pos..<pos+n]),radix:16),UnicodeScalar(hex) != nil else { throw invalid }
+                    pos += n
+                }
+            }
+        }
+        throw invalid
+    }
+    mutating func key() throws -> String {
+        var parts = [String]()
+        repeat {
+            spaces()
+            let start = pos
+            if c == "\"" || c == "'" { try quoted() }
+            else {
+                while let ch = c,ch.isASCII && (ch.isLetter || ch.isNumber || ch == "_" || ch == "-") { pos += 1 }
+            }
+            guard start < pos else { throw invalid }
+            parts.append(String(input[start..<pos]))
+            spaces()
+        } while accept(".")
+        return parts.joined(separator:".")
+    }
+    mutating func value(_ depth:Int = 0) throws {
+        guard depth < 32 else { throw invalid }
+        spaces()
+        if c == "\"" || c == "'" { try quoted();return }
+        if accept("[") {
+            skip()
+            while !accept("]") {
+                try value(depth+1);skip()
+                if accept("]") { return }
+                guard accept(",") else { throw invalid }
+                skip()
+            }
+            return
+        }
+        if accept("{") {
+            var keys = Set<String>()
+            spaces()
+            if accept("}") { return }
+            repeat {
+                guard keys.insert(try key()).inserted,accept("=") else { throw invalid }
+                try value(depth+1);spaces()
+            } while accept(",")
+            guard accept("}") else { throw invalid }
+            return
+        }
+        let start = pos
+        while let ch = c,!ch.isWhitespace,!",]}#".contains(ch) { pos += 1 }
+        let raw = String(input[start..<pos])
+        guard raw.range(of:#"^(?:true|false|0x[\da-fA-F](?:_?[\da-fA-F])*|0o[0-7](?:_?[0-7])*|0b[01](?:_?[01])*|[+-]?(?:inf|nan|(?:0|[1-9](?:_?\d)*)(?:\.\d(?:_?\d)*)?(?:[Ee][+-]?\d(?:_?\d)*)?)|\d{4}-\d\d-\d\d(?:[Tt]\d\d:\d\d:\d\d(?:\.\d+)?(?:[Zz]|[+-]\d\d:\d\d)?)?)$"#,options:.regularExpression) != nil else { throw invalid }
+    }
+    mutating func check() throws {
+        var table = "", seen = Set<String>(), tables = Set<String>()
+        skip()
+        while c != nil {
+            if accept("[") {
+                let list = accept("[")
+                table = try key()
+                guard accept("]") else { throw invalid }
+                if list { guard accept("]") else { throw invalid }; table += "@\(pos)" }
+                guard tables.insert(table).inserted else { throw invalid }
+            } else {
+                let name = try key()
+                guard seen.insert(table+"="+name).inserted,accept("=") else { throw invalid }
+                try value()
+            }
+            spaces()
+            guard c == nil || c == "#" || c == "\n" else { throw invalid }
+            skip()
+        }
+    }
+}
+
+private struct ConfigTextView:UIViewRepresentable {
+    @Binding var text:String
+    func makeCoordinator() -> Coordinator { Coordinator($text) }
+    func makeUIView(context:Context) -> UITextView {
+        let view = UITextView()
+        view.autocorrectionType = .no;view.autocapitalizationType = .none
+        view.smartQuotesType = .no;view.smartDashesType = .no;view.smartInsertDeleteType = .no
+        view.font = .monospacedSystemFont(ofSize:13,weight:.regular)
+        view.delegate = context.coordinator
+        return view
+    }
+    func updateUIView(_ view:UITextView,context:Context) {
+        if view.text != text { view.text = text;context.coordinator.highlight(view) }
+    }
+    final class Coordinator:NSObject,UITextViewDelegate {
+        let binding:Binding<String>
+        init(_ binding:Binding<String>) { self.binding = binding }
+        private let tokens = try? NSRegularExpression(pattern:#"(?m)("(?:[^"\\\n]|\\.)*"|'[^'\n]*')|(#.*$|^!.*$)|(\b(?:true|false|null|\d+(?:\.\d+)?)\b)|(^\s*[\w.-]+(?=\s*[=:]))"#)
+        func textViewDidChange(_ view:UITextView) {
+            binding.wrappedValue = view.text
+            if view.markedTextRange == nil { highlight(view) }
+        }
+        func highlight(_ view:UITextView) {
+            let s = view.textStorage.string as NSString
+            // Limit highlighting to the edited paragraph in large files.
+            let range = s.length < 16000 ? NSRange(location:0,length:s.length) : s.paragraphRange(for:view.selectedRange)
+            let manager = view.textStorage
+            manager.beginEditing();defer { manager.endEditing() }
+            manager.addAttribute(.foregroundColor,value:UIColor.label,range:range)
+            guard range.length < 32000 else { return }
+            tokens?.enumerateMatches(in:s as String,range:range) { match,_,_ in
+                guard let match else { return }
+                let color:UIColor = match.range(at:1).location != NSNotFound ? .systemMint :
+                    match.range(at:2).location != NSNotFound ? .secondaryLabel :
+                    match.range(at:3).location != NSNotFound ? .systemOrange : .systemPurple
+                manager.addAttribute(.foregroundColor,value:color,range:match.range)
+            }
+        }
     }
 }

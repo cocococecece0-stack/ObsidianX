@@ -35,6 +35,7 @@ public func checkLauncherState() -> Int32 {
         let root = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
+        guard try checkPlayTools(root) else { return 31 }
         let file = root.appendingPathComponent("test.jar")
         let destination = root.appendingPathComponent("instance")
         try bytes.write(to: file)
@@ -145,4 +146,66 @@ private func checkMigration() -> Bool {
         box.passed = result.entries.keys.sorted() == ["mods/a.jar.disabled","mods/b.jar"] && result.missing == ["missing.jar"]
     }
     return done.wait(timeout:.now()+4) == .success && box.passed
+}
+
+private func checkPlayTools(_ base:URL) throws -> Bool {
+    let root = base.appendingPathComponent("Tools"), fm = FileManager.default
+    let world = root.appendingPathComponent("saves/Rescue")
+    try fm.createDirectory(at:world,withIntermediateDirectories:true)
+    var nbt = Data([10,0,0,10,0,4]);nbt.append(Data("Data".utf8))
+    nbt.append(contentsOf:[4,0,10]);nbt.append(Data("RandomSeed".utf8))
+    nbt.append(contentsOf:[0,0,0,0,0,0,0,7])
+    guard try WorldNBT(WorldNBT.gzip(nbt+Data([0,0]),encode:true)).seed == 7 else { return false }
+    nbt.append(contentsOf:[10,0,16]);nbt.append(Data("WorldGenSettings".utf8))
+    nbt.append(contentsOf:[4,0,4]);nbt.append(Data("seed".utf8))
+    nbt.append(contentsOf:[255,255,255,255,255,255,255,254,0,0,0])
+    let old = try WorldNBT.gzip(nbt,encode:true)
+    try Data([1]).write(to:world.appendingPathComponent("level.dat"))
+    guard (try? WorldFixer.repair(root,"Rescue")) == nil else { return false }
+    try old.write(to:world.appendingPathComponent("level.dat_old"))
+    try WorldFixer.repair(root,"Rescue")
+    let backups = try fm.contentsOfDirectory(at:root.appendingPathComponent("World-Backups"),includingPropertiesForKeys:nil)
+    guard try WorldNBT(WorldNBT.read(world)).seed == -2,backups.count == 1,
+          try WorldNBT.read(backups[0].appendingPathComponent("Rescue")) == Data([1]) else { return false }
+
+    let layout = root.appendingPathComponent("OX-"+UUID().uuidString+".json")
+    let json = try JSONSerialization.jsonObject(with:LayoutDocument([StudioPad(key:19)]).data)
+    try JSONSerialization.data(withJSONObject:["oxPads":json,"mControlDataList":[[String:Any]()]]).write(to:layout)
+    try LayoutBinding.verify(layout)
+    guard !LayoutBinding.valid("../"+layout.lastPathComponent),!LayoutBinding.valid("OX-no.json") else { return false }
+    try Data("{}".utf8).write(to:layout)
+    guard (try? LayoutBinding.verify(layout)) == nil else { return false }
+    let jar = root.appendingPathComponent("spark.jar")
+    // Two uncompressed entries: fabric.mod.json with java >=21 and assets/spark/lang/ru_ru.json.
+    try Data(base64Encoded:"UEsDBBQAAAAAAKawk127wsVVLAAAACwAAAAPAAAAZmFicmljLm1vZC5qc29ueyJpZCI6ICJzcGFyayIsICJkZXBlbmRzIjogeyJqYXZhIjogIj49MjEifX1QSwMEFAAAAAAAprCTXUO/pqMCAAAAAgAAABwAAABhc3NldHMvc3BhcmsvbGFuZy9ydV9ydS5qc29ue31QSwECFAAUAAAAAACmsJNdu8LFVSwAAAAsAAAADwAAAAAAAAAAAAAAgAEAAAAAZmFicmljLm1vZC5qc29uUEsBAhQAFAAAAAAAprCTXUO/pqMCAAAAAgAAABwAAAAAAAAAAAAAAIABWQAAAGFzc2V0cy9zcGFyay9sYW5nL3J1X3J1Lmpzb25QSwUGAAAAAAIAAgCHAAAAlQAAAAAA")!.write(to:jar)
+    let meta = try ModMetadata.inspect(jar)
+    let duplicate = ModMetadata(file:"old.jar",id:"spark",loaders:["Forge"])
+    guard meta.russian,meta.id == "spark",meta.java == 21,
+          ModMetadata.issues([meta,duplicate],loader:"Fabric",java:17).count == 3,
+          ModMetadata.issues([meta],loader:"Quilt",java:21).isEmpty else { return false }
+    func version(_ id:String,_ project:String = "spark") -> PackVersion {
+        let asset = PackVersion.Asset(filename:"spark.jar",url:"",primary:true,size:1,hashes:["sha512":PackHTTP.hash(Data(id.utf8))])
+        return PackVersion(id:id,project_id:project,version_number:id,loaders:["fabric"],game_versions:["1.20.5"],files:[asset],dependencies:[],date_published:"2025-01-0"+id+"T00:00:00Z")
+    }
+    guard ModUpdate.newer(version("1"),version("2")),!ModUpdate.newer(version("2"),version("1")),
+          !ModUpdate.newer(version("1"),version("2","other")),!ModUpdate.newer(version("1"),version("1")) else { return false }
+
+    let options = root.appendingPathComponent("options.txt"), source = Data("maxFps:93\nrenderDistance:7\n".utf8)
+    try source.write(to:options)
+    try GraphicsProfile.pvp.apply(root);try GraphicsProfile.quality.apply(root)
+    guard try String(contentsOf:options,encoding:.utf8).contains("maxFps:93") else { return false }
+    try GraphicsProfile.restore.apply(root)
+    var cursor = 0
+    guard try Data(contentsOf:options) == source,try StatusClient.number(StatusClient.varint(766),&cursor) == 766 else { return false }
+    let config = root.appendingPathComponent("config/test.toml")
+    try fm.createDirectory(at:config.deletingLastPathComponent(),withIntermediateDirectories:true)
+    try Data().write(to:config)
+    for n in 1...4 {
+        try ConfigDocument.store(config,before:InstanceFiles.contents(config),after:Data("[test]\nkey = [true, \(n)] # note".utf8))
+    }
+    guard try ConfigDocument.revisions(config).count == 3,
+          (try? ConfigDocument.validate(Data("a = [1".utf8),"toml")) == nil,
+          (try? ConfigDocument.validate(Data("a=\\uXY12".utf8),"properties")) == nil,
+          (try? ConfigDocument.validate(Data("{x".utf8),"json")) == nil else { return false }
+    return true
 }

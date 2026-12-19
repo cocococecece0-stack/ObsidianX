@@ -643,3 +643,8 @@
 "Only unfinished downloads and archived logs older than seven days are removed." = "Only unfinished downloads and archived logs older than seven days are removed.";
 "Clean up" = "Clean up";
 "Some files could not be checked or changed." = "Some files could not be checked or changed.";
+"Invalid Unicode escape" = "Invalid Unicode escape";
+"Invalid or unsupported TOML" = "Invalid or unsupported TOML";
+"Reset this config" = "Reset this config";
+"History" = "History";
+"Archive and remove this file? The mod can regenerate it at launch." = "Archive and remove this file? The mod can regenerate it at launch.";

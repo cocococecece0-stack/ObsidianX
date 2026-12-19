@@ -109,10 +109,16 @@ final class LauncherViewModel: ObservableObject {
                               fpsOverlay: fpsOverlay, consoleLogs: consoleLogs)
     }
 
+    private var recentObserver:NSObjectProtocol?
+    deinit { if let recentObserver { NotificationCenter.default.removeObserver(recentObserver) } }
+
     init(defaults: UserDefaults? = .standard, call: @escaping CoreCall) {
         self.call = call
         storage = defaults
         images.countLimit = 14
+        if defaults != nil {
+            recentObserver = NotificationCenter.default.addObserver(forName:Notification.Name("OXDidPlay"),object:nil,queue:.main) { [weak self] _ in self?.syncWidgets() }
+        }
         if let bytes = defaults?.data(forKey: Self.serverKey), bytes.count <= 65536,
            let saved = try? JSONDecoder().decode([DirectServer].self, from: bytes) {
             var ids = Set<UUID>()

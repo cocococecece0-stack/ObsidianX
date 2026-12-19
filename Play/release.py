@@ -44,6 +44,7 @@ def integrate(edit):
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         NSString *name = PLProfiles.current.selectedProfileName;
         [defaults setObject:name forKey:@"ox.recent"];
+        [NSNotificationCenter.defaultCenter postNotificationName:@"OXDidPlay" object:nil];
         NSMutableArray *items = [[defaults stringArrayForKey:@"ox.history"] mutableCopy] ?: [NSMutableArray array];
         [items removeObject:name];
         [items insertObject:name atIndex:0];
