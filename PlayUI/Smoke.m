@@ -133,7 +133,9 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
         OXAttachMeter(home.view);
         OXMeter *meter=(OXMeter *)home.view.subviews.lastObject;
         [meter layoutIfNeeded];
-        REQUIRE(meter.badge.bounds.size.height==22);
+        REQUIRE(meter.badge.bounds.size.height==17);
+        REQUIRE(!meter.badge.userInteractionEnabled);
+        REQUIRE([meter hitTest:meter.badge.center withEvent:nil]==nil);
         if (NSProcessInfo.processInfo.thermalState<2) REQUIRE(meter.badge.bounds.size.width<=72);
         REQUIRE([meter hitTest:CGPointMake(2,2) withEvent:nil]==nil);
         meter.note=[UILabel new];
