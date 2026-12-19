@@ -557,6 +557,7 @@
 "All in one" = "Всё в одном";
 "Search mods & modpacks…" = "Поиск модов и сборок…";
 "SHA-512 (optional)" = "SHA-512 (необязательно)";
+"Check SHA-512" = "Проверить SHA-512";
 "SHA-512 (required)" = "SHA-512 (обязательно)";
 "Build selection" = "Собрать подборку";
 "Build weight" = "Вес сборки";

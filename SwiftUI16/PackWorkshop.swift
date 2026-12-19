@@ -15,6 +15,7 @@ struct PackWorkshop:View {
     @State private var query = ""
     @State private var link = ""
     @State private var digest = ""
+    @State private var showDigest = false
     @State private var includeLayout = false
     @State private var all = false
     @State private var picking = false
@@ -119,14 +120,22 @@ struct PackWorkshop:View {
     private var source:some View {
         VStack(spacing:6) {
             urlRow
-            TextField(oxText(fresh ? "SHA-512 (optional)" : "SHA-512 (required)"),text:$digest)
-                .textFieldStyle(.plain).font(.system(.caption,design:.monospaced))
-                .padding(.horizontal,9).padding(.vertical,6).tile(p)
+            if !fresh || showDigest {
+                TextField(oxText(fresh ? "SHA-512 (optional)" : "SHA-512 (required)"),text:$digest)
+                    .textFieldStyle(.plain).font(.system(.caption,design:.monospaced))
+                    .padding(.horizontal,9).padding(.vertical,6).tile(p)
+            }
         }
     }
     private var urlRow:some View {
         HStack {
             TextField("https://",text:$link).keyboardType(.URL)
+            if fresh {
+                Button { showDigest.toggle() } label: {
+                    Label(oxText("Check SHA-512"),systemImage:showDigest ? "chevron.up" : "chevron.down")
+                        .fixedSize().foregroundColor(digest.isEmpty ? p.secondary : p.text)
+                }
+            }
             Button(oxText("Import")) {
                 run {
                     if fresh { try await create(remote:true) }
@@ -196,7 +205,7 @@ struct PackWorkshop:View {
                         Button(oxText("Optimize")) { run { try await build(["sodium","lithium","ferrite-core"]) } }.buttonStyle(.borderedProminent)
                     }
                 }
-                .padding(.top,5)
+                .padding(.top,7)
                 ForEach(results) { item in
                     Button { run { try await build([item.id]) } } label: {
                         HStack { Text(item.title);Spacer();Text(game+" · "+loader);Image(systemName:"plus.circle") }.padding(10).tile(p)
@@ -237,7 +246,7 @@ struct PackWorkshop:View {
             }
             Rectangle().fill(p.line).frame(height:0.5)
             ScrollView {
-                VStack(alignment:.leading,spacing:12) {
+                VStack(alignment:.leading,spacing:10) {
                     if !message.isEmpty { Text(message).textSelection(.enabled) }
                     if let installer {
                         Text(oxText("Loader setup requires restarting the launcher."))
