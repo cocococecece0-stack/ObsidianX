@@ -8,6 +8,7 @@ import AppIntents
 struct ObsidianWidgets: WidgetBundle {
     var body: some Widget {
         LaunchWidget()
+        FavoriteWidget()
         ObsidianLive()
     }
 }
@@ -23,7 +24,11 @@ struct ToggleWidgetDetails: AppIntent {
     }
 }
 
+private func localized(_ key:String) -> String {
+    Bundle.main.localizedString(forKey:key,value:key,table:"OXPlay")
+}
 struct LaunchEntry: TimelineEntry {
+    var build = LauncherGroup.shared?.string(forKey:"build") ?? ""
     var date = Date()
     var minimal = UserDefaults.standard.bool(forKey: "minimal")
 }
@@ -42,15 +47,49 @@ struct LaunchWidget: Widget {
             let face = VStack(alignment: .leading, spacing: 9) {
                 Image(systemName: "cube.fill").font(.title).foregroundStyle(.purple)
                 Text("ObsidianX").bold()
-                if !entry.minimal { Text("Java Edition").font(.caption) }
+                if !entry.minimal { Text(entry.build.isEmpty ? localized("Last instance") : entry.build).privacySensitive().font(.caption) }
                 if #available(iOS 17.0, *) {
                     Button(intent: ToggleWidgetDetails()) { Image(systemName: "ellipsis") }
                 }
-            }.widgetURL(URL(string: "obsidianxplay://home"))
+            }.widgetURL(URL(string: "obsidianxplay://last"))
             if #available(iOS 17.0, *) {
                 face.containerBackground(.background, for: .widget)
             } else { face.padding() }
-        }.configurationDisplayName("ObsidianX").description("Открыть лаунчер").supportedFamilies([.systemSmall])
+        }.configurationDisplayName(Text(localized("Last instance"))).description(Text(localized("Launch last instance"))).supportedFamilies([.systemSmall])
+    }
+}
+
+struct FavoriteEntry:TimelineEntry {
+    var date = Date()
+    var detail = "—"
+}
+struct FavoriteProvider:TimelineProvider {
+    func placeholder(in context:Context) -> FavoriteEntry { FavoriteEntry() }
+    func getSnapshot(in context:Context,completion:@escaping (FavoriteEntry)->Void) { completion(FavoriteEntry()) }
+    func getTimeline(in context:Context,completion:@escaping(Timeline<FavoriteEntry>)->Void) {
+        func submit(_ value:String) {
+            completion(Timeline(entries:[FavoriteEntry(detail:value)],policy:.after(Date().addingTimeInterval(900))))
+        }
+        guard let group = LauncherGroup.shared else { submit(localized("App Group required"));return }
+        guard let address = group.string(forKey:"server"),!address.isEmpty,
+              let parts = URLComponents(string:"tcp://"+address),let host = parts.host,
+              let port = UInt16(exactly:parts.port ?? 25565) else { submit(localized("Add favorite"));return }
+        StatusClient().start(host:host.trimmingCharacters(in:CharacterSet(charactersIn:"[]")),port:port,game:"1.20.5") { status,ms in
+            submit(status.map{$0.count+" · "+String(ms)+" ms"} ?? localized("Offline"))
+        }
+    }
+}
+struct FavoriteWidget:Widget {
+    var body:some WidgetConfiguration {
+        StaticConfiguration(kind:"OXFavorite",provider:FavoriteProvider()) { item in
+            let face = VStack(alignment:.leading,spacing:8) {
+                Image(systemName:"server.rack").foregroundStyle(.purple)
+                Text(localized("Favorite server")).bold()
+                Text(item.detail).monospacedDigit().privacySensitive()
+                Text(item.date,style:.time).font(.caption2)
+            }.widgetURL(URL(string:"obsidianxplay://favorite"))
+            if #available(iOS 17,*) { face.containerBackground(.background,for:.widget) } else { face.padding() }
+        }.configurationDisplayName(Text(localized("Favorite server"))).supportedFamilies([.systemSmall])
     }
 }
 

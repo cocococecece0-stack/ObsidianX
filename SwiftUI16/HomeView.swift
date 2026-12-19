@@ -4,6 +4,7 @@ import SwiftUI
 struct HomeView: View {
     @ObservedObject var model: LauncherModel
     @ObservedObject var theme: ThemeManager
+    @State private var skins = false
     private var streamer: Bool { theme.streamerMode }
     private var p: OXPalette { theme.palette }
 
@@ -53,6 +54,9 @@ struct HomeView: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .background { LauncherBackdrop(p: p,visible:model.route == .play && !model.busy && !model.launching).ignoresSafeArea(.all) }
+        .sheet(isPresented:$skins) {
+            if let root = model.directory(model.selectedID) { SkinStudioView(root:root) }
+        }
         .preferredColorScheme(.dark)
     }
 
@@ -70,6 +74,7 @@ struct HomeView: View {
                 .shadow(color:p.accent.opacity(0.55),radius:6)
             Text("ObsidianX").font(.brandPixel(18,bold:true))
                 .foregroundStyle(p.brand).padding(.bottom, 9)
+            HStack(spacing:4) {
             Button {
                 if streamer { model.error = oxText("Turn off Streamer Mode to show player names.") }
                 else { model.send("player") }
@@ -84,6 +89,10 @@ struct HomeView: View {
                 }.padding(6).tile(p).padding(.bottom, 8)
             }
             .accessibilityIdentifier("ox.player")
+            Button { skins = true } label: {
+                Image(systemName:"tshirt.fill").padding(6).tile(p).padding(.bottom,8)
+            }.accessibilityLabel(oxText("Skin studio")).disabled(streamer || model.busy || model.selectedID.isEmpty)
+            }
             ForEach(LauncherRoute.allCases) { item in
                 Button { route(item) } label: { row(item) }
             }

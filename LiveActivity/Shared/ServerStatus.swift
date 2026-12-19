@@ -116,3 +116,11 @@ final class StatusClient {
         }
     }
 }
+
+enum LauncherGroup {
+    static let name = "group.dev.obsidianx.play"
+    static var shared:UserDefaults? {
+        guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier:name) != nil else { return nil }
+        return UserDefaults(suiteName:name)
+    }
+}

@@ -80,6 +80,10 @@ jobs:
           done
           mkdir -p "$app/PlugIns"
           ditto "$RUNNER_TEMP/Widget/ObsidianLive.appex" "$app/PlugIns/ObsidianLive.appex"
+          for lang in en ru; do
+            mkdir -p "$app/PlugIns/ObsidianLive.appex/$lang.lproj"
+            cp "$app/$lang.lproj/OXPlay.strings" "$app/PlugIns/ObsidianLive.appex/$lang.lproj/OXPlay.strings"
+          done
           xcrun lipo "$app/PlugIns/ObsidianLive.appex/ObsidianLive" -verify_arch arm64
           test "$(plutil -extract CFBundleIdentifier raw "$app/PlugIns/ObsidianLive.appex/Info.plist")" = dev.obsidianx.play.live
           for pair in Dark:Shard Development:Sunset; do

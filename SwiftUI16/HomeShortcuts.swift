@@ -33,6 +33,10 @@ struct HomeShortcuts: View {
                         .disabled(model.busy || !model.ready)
                         .contextMenu {
                             Text(server.address)
+                            Button(oxText("Favorite server")) {
+                                UserDefaults.standard.set(server.id.uuidString,forKey:"ox.widget.favorite")
+                                model.syncWidgets()
+                            }
                             Button(oxText("Delete"), role: .destructive) { model.removeServer(server.id) }
                         }
                     }

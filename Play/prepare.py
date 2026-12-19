@@ -32,6 +32,16 @@ for key in ["UISupportedInterfaceOrientations", "UISupportedInterfaceOrientation
 plist["NSLocalNetworkUsageDescription"]="ObsidianX использует локальную сеть для поиска серверов игры."
 plist["NSMicrophoneUsageDescription"]="Микрофон используется модами голосового чата."
 info.write_bytes(plistlib.dumps(plist, sort_keys=False))
+# Only allow fixed widget actions. External links cannot select servers, files or command lines.
+edit("Natives/SceneDelegate.m", "@implementation SceneDelegate", """@implementation SceneDelegate
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)contexts {
+    NSString *url=contexts.anyObject.URL.absoluteString;
+    if ([url isEqual:@"obsidianxplay://last"] || [url isEqual:@"obsidianxplay://favorite"]) {
+        [NSUserDefaults.standardUserDefaults setObject:@{@"last":@([url hasSuffix:@"//last"]),@"time":NSDate.date} forKey:@"ox.widget.request"];
+    }
+}""")
+edit("Natives/SceneDelegate.m", "    launchInitialViewController(self.window);", """    [self scene:scene openURLContexts:connectionOptions.URLContexts];
+    launchInitialViewController(self.window);""")
 from customize import customize
 customize(edit)
 edit("Natives/PLProfiles.m", '@"lastVersionId": @"latest-release"', '@"lastVersionId": @"1.20.5"')

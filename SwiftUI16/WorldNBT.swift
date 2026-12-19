@@ -131,7 +131,7 @@ enum WorldFixer {
         let file = try ShelfStorage.child(folder,"level.dat")
         let lock = try ShelfStorage.child(folder,"session.lock")
         let fm = FileManager.default
-        guard !usable(folder,"level.dat") || fm.fileExists(atPath:lock.path) else { throw StorageFailure.changed }
+        guard usable(folder,"level.dat") ? fm.fileExists(atPath:lock.path) : usable(folder,"level.dat_old") else { throw StorageFailure.changed }
         let save = try ShelfStorage.child(root,"World-Backups").appendingPathComponent(UUID().uuidString).appendingPathComponent(name)
         try ShelfStorage.copyTree(folder,save)
         // A normal session.lock persists across launches. Only rotate an unlocked file on explicit repair.

@@ -1,10 +1,26 @@
 import ActivityKit
 import Foundation
+import WidgetKit
+
+enum PlayWidgets {
+    static func sync(_ servers:[DirectServer],hidden:Bool) {
+        guard let prefs = LauncherGroup.shared else { return }
+        let defaults = UserDefaults.standard
+        let id = defaults.string(forKey:"ox.widget.favorite")
+        let chosen = servers.first(where:{$0.id.uuidString == id}) ?? servers.first
+        let server = hidden ? "" : chosen?.address ?? ""
+        let build = hidden ? "" : defaults.string(forKey:"ox.recent") ?? ""
+        guard prefs.string(forKey:"build") != build || prefs.string(forKey:"server") != server else { return }
+        prefs.set(build,forKey:"build");prefs.set(server,forKey:"server")
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
 
 @available(iOS 16.2, *)
 final class DownloadDisplay {
     static let shared = DownloadDisplay()
     private var last = -1
+    private var lastTitle = ""
     private var installing = false
     private var observer: NSObjectProtocol?
     private init() {
@@ -15,7 +31,7 @@ final class DownloadDisplay {
             let title = phases.indices.contains(stage) ? phases[stage] : ""
             if let done = event.userInfo?["done"] as? Int,let total = event.userInfo?["total"] as? Int,total>0,
                let rate = event.userInfo?["rate"] as? Double {
-                self.refresh(["busy":true,"mod":"\(done) / \(total) · "+oxText("Mods")+String(format:" · %.1f MiB/s",rate),"progress":Double(done)/Double(total)])
+                self.refresh(["busy":true,"mod":"\(done) / \(total) · "+oxText(event.userInfo?["files"] as? Bool == true ? "Files" : "Mods")+String(format:" · %.1f MiB/s",rate),"progress":Double(done)/Double(total)])
             } else { self.refresh(["busy": self.installing, "mod": title, "progress": Double(stage)/3]) }
         }
     }
@@ -37,7 +53,9 @@ final class DownloadDisplay {
         guard value.isFinite else { return }
         let fraction = min(1,max(0,value))
         let percent = Int(fraction * 100)
-        guard percent != last else { return }
+        let title = data["mod"] as? String ?? ""
+        guard percent != last || title != lastTitle else { return }
+        lastTitle = title
         last = percent
         let state = LauncherActivity.ContentState(detail: data["mod"] as? String ?? oxText("Downloading files"), progress: fraction,
                                                   jit: data["jit"] as? String ?? "—")

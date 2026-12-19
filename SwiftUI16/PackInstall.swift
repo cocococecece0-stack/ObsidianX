@@ -94,7 +94,10 @@ extension PackArchive {
         if mr {
             let index = try PackIndex.parse(read("modrinth.index.json"))
             target = try PackTarget(index.dependencies)
-            for item in index.files where item.env?["client"] != "unsupported" {
+            let required = index.files.filter { $0.env?["client"] != "unsupported" }
+            let start = ProcessInfo.processInfo.systemUptime
+            var count = 0
+            for (i,item) in required.enumerated() {
                 var bytes:Data?
                 for link in item.downloads.prefix(4) {
                     guard let host = URL(string:link)?.host,["cdn.modrinth.com","github.com","raw.githubusercontent.com","gitlab.com","cdn-raw.modrinth.com"].contains(host) else { continue }
@@ -102,6 +105,9 @@ extension PackArchive {
                 }
                 guard let bytes else { throw PackError("Pack download failed") }
                 try PackHTTP.save(bytes,root.appendingPathComponent(item.path))
+                count += bytes.count
+                let rate = Double(count)/1048576/max(0.01,ProcessInfo.processInfo.systemUptime-start)
+                await MainActor.run { NotificationCenter.default.post(name:.init("OXModStage"),object:1,userInfo:["done":i+1,"total":required.count,"rate":rate,"files":true]) }
             }
         } else if paths.contains("obsidianx.json") {
             let meta = try JSONDecoder().decode([String:String].self,from:read("obsidianx.json"))

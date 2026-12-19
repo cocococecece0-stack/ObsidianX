@@ -28,6 +28,7 @@ struct MainView: View {
         .background(p.background.ignoresSafeArea(.all))
         .preferredColorScheme(.dark)
         .modifier(ReleaseCheck())
+        .onChange(of:theme.streamerMode) { _ in model.syncWidgets() }
         .sheet(isPresented:$model.trialReport) { DiagnosticsView(model:model).preferredColorScheme(.dark) }
         .sheet(item:$model.workshop) { mode in PackWorkshop(model:model,p:p,mode:mode).preferredColorScheme(.dark) }
     }

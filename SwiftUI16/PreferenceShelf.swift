@@ -13,6 +13,7 @@ struct PreferenceShelf:View {
     @State private var tools = false
     @State private var diagnostics = false
     @State private var confirmation = false
+    @State private var disk = false
     @State private var cleared = false
     let languages = ["":oxText("Game default"),"en_us":"English","ru_ru":"Русский","uk_ua":"Українська","es_es":"Español","de_de":"Deutsch"]
     var p:OXPalette { theme.palette }
@@ -130,6 +131,7 @@ struct PreferenceShelf:View {
                 }
             }.scrollDismissesKeyboard(.interactively)
             HStack(spacing:10) {
+                Button(oxText("Storage Doctor")) { disk = true }.frame(maxWidth:.infinity).padding(7).tile(p)
                 Button(cleared ? oxText("Web Cache Cleared") : oxText("Clear Web Cache")) {
                     URLCache.shared.removeAllCachedResponses()
                     cleared = true
@@ -137,6 +139,7 @@ struct PreferenceShelf:View {
                 Button(oxText("Reset Defaults")) { confirmation = true }.frame(maxWidth:.infinity).padding(7).tile(p)
             }
         }.sheet(isPresented:$diagnostics) { DiagnosticsView(model:model) }
+        .sheet(isPresented:$disk) { StorageDoctor(model:model) }
         .sheet(isPresented:$tools) { ToolsView(model:model) }
         .alert(oxText("Reset launcher preferences?"),isPresented:$confirmation) {
             Button(oxText("Cancel"),role:.cancel) {}

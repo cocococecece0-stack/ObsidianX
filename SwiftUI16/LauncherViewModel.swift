@@ -134,7 +134,25 @@ final class LauncherViewModel: ObservableObject {
         persistServers()
     }
 
+    func syncWidgets() {
+        if let storage { PlayWidgets.sync(servers,hidden:storage.bool(forKey:"ox.streamer")) }
+    }
+    private func handleWidget() {
+        guard let storage,let request = storage.dictionary(forKey:"ox.widget.request"),let date = request["time"] as? Date else { return }
+        if abs(date.timeIntervalSinceNow)>90 { storage.removeObject(forKey:"ox.widget.request");return }
+        guard ready,!busy,!preparing,!instances.isEmpty,UIApplication.shared.applicationState == .active else { return }
+        storage.removeObject(forKey:"ox.widget.request")
+        guard !storage.bool(forKey:"ox.streamer") else { return }
+        if request["last"] as? Bool == true {
+            guard let id = storage.string(forKey:"ox.recent"),instances.contains(where:{$0.id == id}) else { open(.instances);return }
+            if send("select",["name":id]) { send("launch") }
+        } else {
+            let id = storage.string(forKey:"ox.widget.favorite")
+            if let server = servers.first(where:{$0.id.uuidString == id}) ?? servers.first { connect(server.id) }
+        }
+    }
     private func persistServers() {
+        syncWidgets()
         if let data = try? JSONEncoder().encode(servers) { storage?.set(data, forKey: Self.serverKey) }
     }
 
@@ -199,6 +217,7 @@ final class LauncherViewModel: ObservableObject {
         if let text = d["status"] as? String, status != text { status = text }
         if let flag = d["busy"] as? Bool, busy != flag { busy = flag }
         if let flag = d["ready"] as? Bool, ready != flag { ready = flag }
+        defer { handleWidget() }
         guard let names = d["names"] as? [String], let versions = d["versions"] as? [String:String] else { return }
         cover = d["cover"] as? String ?? "OXFortress"
         compact = d["compact"] as? Bool ?? false
@@ -210,6 +229,7 @@ final class LauncherViewModel: ObservableObject {
             if storage != nil,let root = directory(selection) { trialReport = InstanceFiles.trialFailed(root) }
         }
         selectedID = selection
+        syncWidgets()
         username = d["user"] as? String ?? ""
         input = InputPreset(rawValue: d["input"] as? String ?? "")
         fpsOverlay = d["hud"] as? Bool ?? false

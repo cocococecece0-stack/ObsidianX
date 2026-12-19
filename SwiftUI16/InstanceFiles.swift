@@ -434,3 +434,84 @@ extension InstanceFiles {
         for key in ["trial.base.","trial.start."] { UserDefaults.standard.removeObject(forKey:key+root.path) }
     }
 }
+
+struct DiskReport {
+    static let labels = ["Asset cache","Unused bundled Java","Old world backups","Duplicate JARs","Logs"]
+    var totals = [Int64](repeating:0,count:labels.count)
+    var junk = [URL:Date]()
+    var reclaimable:Int64 = 0
+    var partial = false
+
+    func clean() -> Bool {
+        var success = true
+        for (file,stamp) in junk {
+            do {
+                let fresh = try InstanceFiles.checked(URL(fileURLWithPath:file.path))
+                let v = try fresh.resourceValues(forKeys:[.isRegularFileKey,.contentModificationDateKey])
+                guard v.isRegularFile == true,v.contentModificationDate == stamp else { throw StorageFailure.changed }
+                try FileManager.default.removeItem(at:fresh)
+            } catch { success = false }
+        }
+        return success
+    }
+
+    static func scan(_ game:URL?,_ roots:Set<URL>,_ used:Set<Int>) -> Self {
+        var result = Self()
+        let fm = FileManager.default, cutoff = Date().addingTimeInterval(-7*86400)
+        let keys:Set<URLResourceKey> = [.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]
+        func walk(_ dir:URL,_ index:Int) {
+            guard fm.fileExists(atPath:dir.path) else { return }
+            var failed = false
+            guard let safe = try? InstanceFiles.checked(dir),
+                  let it = fm.enumerator(at:safe,includingPropertiesForKeys:Array(keys),errorHandler:{_,_ in failed = true; return true})
+            else { result.partial = true; return }
+            for case let file as URL in it {
+                guard let v = try? file.resourceValues(forKeys:keys) else { failed = true;continue }
+                if v.isSymbolicLink == true { it.skipDescendants();continue }
+                guard v.isRegularFile == true else { continue }
+                let n = Int64(v.fileSize ?? 0)
+                result.totals[index] += n
+                let archived = index == 4 && file.lastPathComponent.range(of:#"^\d{4}-\d{2}-\d{2}-\d+\.log(?:\.gz)?$"#,options:.regularExpression) != nil
+                let partial = index == 0 && ["tmp","part"].contains(file.pathExtension)
+                if (archived || partial),let stamp = v.contentModificationDate,stamp < cutoff {
+                    result.junk[file] = stamp
+                    result.reclaimable += n
+                }
+            }
+            if failed { result.partial = true }
+        }
+        if let game { walk(game.appendingPathComponent("assets"),0) }
+        for major in [8,17,21] where !used.contains(major) {
+            walk(Bundle.main.bundleURL.appendingPathComponent("java_runtimes/java-\(major)-openjdk"),1)
+        }
+        var candidates = [Int:[URL]]()
+        for dir in roots {
+            walk(dir.appendingPathComponent("logs"),4)
+            for category in ["World-Auto","World-Backups"] {
+                do {
+                    let parent = try ShelfStorage.child(dir,category)
+                    guard fm.fileExists(atPath:parent.path) else { continue }
+                    for item in try fm.contentsOfDirectory(at:parent,includingPropertiesForKeys:[.contentModificationDateKey]) {
+                        if let stamp = try item.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate,stamp < cutoff { walk(item,2) }
+                    }
+                } catch { result.partial = true }
+            }
+            do {
+                for jar in try InstanceFiles.list(dir,"mods",extensions:["jar","disabled"])
+                    where jar.lastPathComponent.hasSuffix(".jar.disabled") || jar.pathExtension == "jar" {
+                    let n = try jar.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+                    if n > 0 { candidates[n,default:[]].append(jar) }
+                }
+            } catch { result.partial = true }
+        }
+        for (n,files) in candidates where files.count > 1 {
+            var seen = Set<String>()
+            for file in files {
+                guard let hash = try? autoreleasepool(invoking:{ try PackHTTP.hash(Data(contentsOf:file,options:.alwaysMapped)) })
+                else { result.partial = true;continue }
+                if !seen.insert(hash).inserted { result.totals[3] += Int64(n) }
+            }
+        }
+        return result
+    }
+}
