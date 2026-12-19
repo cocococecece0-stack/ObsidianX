@@ -4,6 +4,7 @@ struct ModsView: View {
     @ObservedObject var model: LauncherModel
     let p: OXPalette
     @AppStorage("ox.streamer") private var streamer = false
+    @State private var maintenance = false
     @State private var sharing = false
     @State private var candidates = [URL]()
     @State private var copying = false
@@ -40,6 +41,7 @@ struct ModsView: View {
                     Button { model.send("instances") } label: { Image(systemName: "plus.circle.fill").font(.title2) }.disabled(streamer)
                 }
                 HStack {
+                    Button { maintenance = true } label: { Image(systemName:"arrow.triangle.2.circlepath").padding(6).tile(p) }.accessibilityLabel(oxText("Updates and translations"))
                     Button(oxText("Files and backups")) { tools = true }
                     Spacer()
                     if tab == 0 {
@@ -134,6 +136,9 @@ struct ModsView: View {
                 }.disabled(!model.ready || model.busy)
             }.frame(maxWidth: .infinity)
         }.padding(15).font(.system(size: 13)).buttonStyle(.plain)
+        .sheet(isPresented:$maintenance,onDismiss:{reload();model.reloadMods()}) {
+            if let root = model.directory(model.selectedID) { ModMaintenance(root:root,target:model.current) }
+        }
         .sheet(isPresented: $sharing) {
             ExchangeView(kind: "mods", content: (try? JSONEncoder().encode(files)) ?? Data()) { data in
                 let incoming = try JSONDecoder().decode([String:Bool].self, from: data)
@@ -169,5 +174,118 @@ struct ModsView: View {
         .onChange(of: tab) { _ in query = ""; reload() }
         .onChange(of: model.selectedID) { _ in reload() }
         .onChange(of: model.instances.map(\.version)) { _ in reload() }
+    }
+}
+
+struct ModMaintenance:View {
+    let root:URL,target:GameInstance
+    @Environment(\.dismiss) var dismiss
+    @State private var updates = [ModUpdate]()
+    @State private var checked = Set<String>()
+    @State private var untranslated = [String]()
+    @State private var results = [ProjectHit]()
+    @State private var query = ""
+    @State private var working = false
+    @State private var message = ""
+    @State private var russian = false
+    private var provider:ModrinthProvider { ModrinthProvider(target:target) }
+    private func run(_ work:@escaping @MainActor () async throws -> Void) {
+        working = true;message = ""
+        Task { @MainActor in
+            defer { working = false;NotificationCenter.default.post(name:.init("OXModStage"),object:-1) }
+            do { try await work() } catch { message = error.localizedDescription }
+        }
+    }
+    private func translations() {
+        run {
+            results = []
+            untranslated = try await Task.detached {
+                try InstanceFiles.list(root,"mods",extensions:["jar"]).compactMap { url -> String? in
+                    let meta = try ModMetadata.inspect(url)
+                    return meta.russian ? nil : meta.id ?? url.deletingPathExtension().lastPathComponent
+                }
+            }.value
+            if untranslated.isEmpty { message = oxText("No matches") }
+        }
+    }
+    private func search(_ text:String) {
+        query = text
+        run {
+            results = try await provider.search(text,kind:"resourcepack")
+            if results.isEmpty { message = oxText("No matches") }
+        }
+    }
+    private func install(_ hit:ProjectHit) {
+        run {
+            guard let v = try await provider.version(hit.id,folder:"resourcepacks"),let file = v.file,
+                  file.filename.hasSuffix(".zip"),PackArchive.safe(file.filename),!file.filename.contains("/") else { throw StorageFailure.invalid }
+            let temp = root.appendingPathComponent(".lang-"+UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at:temp) }
+            let bytes = try await file.bytes()
+            try PackHTTP.save(bytes,temp)
+            let archive = try PackArchive(temp)
+            guard archive.paths.contains("pack.mcmeta"),archive.paths.contains(where:{$0.hasSuffix("/lang/ru_ru.json")}) else { throw PackError("No Russian translation in pack") }
+            try PackHTTP.save(bytes,ShelfStorage.child(root.appendingPathComponent("resourcepacks"),file.filename))
+            message = oxText("Enable ZIP availability here, then select packs in Minecraft.")
+        }
+    }
+    var body:some View {
+        VStack {
+            HStack {
+                Button(oxText("Back")) { dismiss() }
+                Picker("",selection:$russian) {
+                    Text(oxText("Updates")).tag(false)
+                    Text(oxText("Russian translations")).tag(true)
+                }.pickerStyle(.segmented)
+                if working { ProgressView() }
+            }
+            if !message.isEmpty { Text(message).font(.caption).lineLimit(3) }
+            ScrollView {
+                if russian {
+                    HStack {
+                        TextField(oxText("Search"),text:$query).textFieldStyle(.roundedBorder)
+                        Button(oxText("Search")) { search(query) }
+                    }
+                    ForEach(results) { hit in
+                        HStack { Text(hit.title);Spacer();Button(oxText("Install")) { install(hit) } }
+                    }
+                    Text(oxText("Missing ru_ru.json")).bold()
+                    ForEach(untranslated,id:\.self) { name in
+                        Button { search(name+" Russian") } label: { Label(name,systemImage:"magnifyingglass") }
+                    }
+                } else {
+                    Text(target.loader+" · "+target.release)
+                    Button(oxText("Update all mods")) {
+                        run {
+                            updates = [];checked = []
+                            let (rows,unknown) = try await ModUpdate.find(root,target)
+                            updates = rows;checked = Set(rows.map(\.id))
+                            if rows.isEmpty { message = oxText("No updates found") }
+                            if !unknown.isEmpty { message += " "+oxText("Unverified")+" · "+unknown.joined(separator:", ") }
+                        }
+                    }
+                    ForEach(updates) { row in
+                        VStack(alignment:.leading) {
+                            Toggle(isOn:Binding(get:{checked.contains(row.id)},set:{ flag in
+                                if flag { checked.insert(row.id) } else { checked.remove(row.id) }
+                            })) {
+                                Text(row.id+" · "+row.installed.version_number+" → "+row.new.version_number)
+                            }
+                            Text(oxText("Compatible")+" · "+target.loader+" "+target.release).foregroundColor(.green)
+                            Text(String((row.new.changelog ?? "—").prefix(500))).font(.caption)
+                        }.padding(8)
+                    }
+                }
+            }
+            if !russian && !updates.isEmpty {
+                Button(oxText("Apply selected updates")) {
+                    run {
+                        try await ModUpdate.apply(updates.filter{checked.contains($0.id)},root:root,target:target)
+                        updates = [];checked = [];message = oxText("Installed")
+                    }
+                }.buttonStyle(.borderedProminent).disabled(checked.isEmpty)
+            }
+        }.onChange(of:russian){ value in message = "";if value { translations() } }
+        .padding().buttonStyle(.bordered).disabled(working).interactiveDismissDisabled(working)
     }
 }

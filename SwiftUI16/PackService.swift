@@ -60,6 +60,8 @@ struct PackVersion:Decodable,Identifiable {
     let loaders,game_versions:[String]
     let files:[Asset]
     let dependencies:[Dependency]
+    var changelog:String?
+    var date_published:String?
     var file:Asset? { files.first(where:{$0.primary}) ?? files.first }
     func supports(_ target:GameInstance,_ folder:String) -> Bool {
         game_versions.contains(target.release) && (folder == "mods" ? loaders.contains(target.loader.lowercased()) :
@@ -98,12 +100,13 @@ struct ModrinthProvider:ModCatalogProvider {
             return versions.first { $0.supports(target,folder) && $0.file != nil }
         } catch URLError.fileDoesNotExist { return nil }
     }
-    func identify(_ file:URL) async throws -> String? {
+    func identify(_ file:URL) async throws -> String? { try await installed(file)?.project_id }
+    func installed(_ file:URL) async throws -> PackVersion? {
         guard let size = try InstanceFiles.checked(file).resourceValues(forKeys:[.fileSizeKey]).fileSize,size <= 67108864 else { return nil }
         let data = try Data(contentsOf:file,options:.mappedIfSafe)
         do {
             let match:PackVersion = try await PackHTTP.json(base+"version_file/"+PackHTTP.hash(data)+"?algorithm=sha512")
-            return match.project_id
+            return match
         } catch URLError.fileDoesNotExist { return nil }
     }
 }
@@ -111,8 +114,8 @@ struct PackPlan {
     var entries = [String:PackVersion]()
     var missing = [String]()
     var bytes:Int { entries.values.reduce(0){$0+($1.file?.size ?? 0)} }
-    mutating func resolve(_ seeds:[String],provider:ModCatalogProvider,weight:BuildWeight?,disabled:Bool = false,folder:String = "mods") async throws {
-        var queue = seeds.map{($0,nil as String?,disabled)}
+    mutating func resolve(_ seeds:[String],provider:ModCatalogProvider,weight:BuildWeight?,disabled:Bool = false,folder:String = "mods",pins:[String:String] = [:]) async throws {
+        var queue = seeds.map{($0,pins[$0],disabled)}
         while !queue.isEmpty {
             let (id,pin,off) = queue.removeFirst()
             guard entries.count < 512,let v = try await provider.version(id,pin:pin,folder:folder),let f = v.file,
@@ -187,5 +190,147 @@ struct PackPlan {
             let key = entries.values.contains(where:{$0.project_id == "YL57xq9U"}) ? "iris" : "oculus"
             try PackHTTP.save(Data(("enableShaders=true\nshaderPack="+String(pack.dropFirst(12))+"\n").utf8),root.appendingPathComponent("config/"+key+".properties"))
         }
+    }
+}
+
+struct ModMetadata {
+    var file:String
+    var id:String?
+    var loaders = Set<String>()
+    var java = 0
+    var russian = false
+    static func inspect(_ file:URL) throws -> Self {
+        let jar = try PackArchive(file)
+        var result = Self(file:file.lastPathComponent)
+        let paths = jar.paths
+        result.russian = paths.contains { $0.lowercased().hasSuffix("/lang/ru_ru.json") }
+        for (descriptor,loader) in [("fabric.mod.json","Fabric"),("quilt.mod.json","Quilt")] where paths.contains(descriptor) {
+            let data = try jar.small(descriptor)
+            guard let json = try JSONSerialization.jsonObject(with:data) as? [String:Any] else { throw StorageFailure.invalid }
+            let meta = json["quilt_loader"] as? [String:Any] ?? json
+            result.id = meta["id"] as? String
+            result.loaders.insert(loader)
+            if let depends = meta["depends"] as? [String:Any],let rule = depends["java"] as? String,
+               let range = rule.range(of:"^(?:>=\\s*|~|\\^)?[0-9]+",options:.regularExpression) {
+                result.java = Int(rule[range].filter(\.isNumber)) ?? 0
+            }
+        }
+        for (descriptor,loader) in [("META-INF/mods.toml","Forge"),("META-INF/neoforge.mods.toml","NeoForge")] where paths.contains(descriptor) {
+            let text = String(decoding:try jar.small(descriptor),as:UTF8.self)
+            result.loaders.insert(loader)
+            if loader=="Forge" && text.contains("neoforge") { result.loaders.insert("NeoForge") }
+            if let range = text.range(of:#"(?m)^\s*modId\s*=\s*["'][a-zA-Z0-9_-]+"#,options:.regularExpression) {
+                result.id = String(text[range].split(whereSeparator:{$0 == "\"" || $0 == "'"}).last ?? "")
+            }
+        }
+        if let path = paths.first(where:{$0.hasSuffix(".class") && !$0.hasPrefix("META-INF/") && $0 != "module-info.class"}),
+           let data = try? jar.small(path),data.count>=8,data.prefix(4).elementsEqual([202,254,186,190]) {
+            result.java = max(result.java,Int(data[6])*256+Int(data[7])-44)
+        }
+        return result
+    }
+    static func issues(_ rows:[Self],loader:String,java:Int) -> [String] {
+        var seen = [String:String](), warnings = [String]()
+        for row in rows {
+            if let id = row.id,let previous = seen.updateValue(row.file,forKey:id) {
+                warnings.append(oxText("Duplicate mod")+" · "+previous+" / "+row.file)
+            }
+            if !row.loaders.isEmpty && !row.loaders.contains(loader) && !(loader == "Quilt" && row.loaders.contains("Fabric")) {
+                warnings.append(row.file+" · "+row.loaders.sorted().joined(separator:"/")+" ≠ "+loader)
+            }
+            if java>0 && row.java>java { warnings.append(row.file+" · Java \(row.java) > \(java)") }
+        }
+        return warnings
+    }
+    static func scan(_ root:URL,loader:String,java:Int) throws -> [String] {
+        var rows = [Self](), problems = [String]()
+        for url in try InstanceFiles.list(root,"mods",extensions:["jar"]) {
+            do { rows.append(try autoreleasepool { try inspect(url) }) }
+            catch { problems.append(oxText("Unverified")+" · "+url.lastPathComponent) }
+        }
+        return problems+issues(rows,loader:loader,java:java)
+    }
+}
+struct ModUpdate:Identifiable {
+    let old:URL,installed:PackVersion,new:PackVersion
+    var id:String { old.lastPathComponent }
+    static func newer(_ a:PackVersion,_ b:PackVersion) -> Bool {
+        guard a.project_id == b.project_id,a.id != b.id,let next = b.file,let digest = next.hashes["sha512"],
+              !a.files.contains(where:{$0.hashes["sha512"] == digest}),
+              let start = a.date_published,let end = b.date_published else { return false }
+        let iso = ISO8601DateFormatter()
+        let precise = ISO8601DateFormatter()
+        precise.formatOptions = [.withInternetDateTime,.withFractionalSeconds]
+        guard let from = precise.date(from:start) ?? iso.date(from:start),let to = precise.date(from:end) ?? iso.date(from:end) else { return false }
+        return to > from
+    }
+    static func find(_ root:URL,_ target:GameInstance) async throws -> ([Self],[String]) {
+        let provider = ModrinthProvider(target:target)
+        var rows = [Self](), unknown = [String]()
+        for url in try InstanceFiles.list(root,"mods",extensions:["jar"]) {
+            try Task.checkCancellation()
+            guard let installed = try await provider.installed(url),let candidate = try await provider.version(installed.project_id) else {
+                unknown.append(url.lastPathComponent);continue
+            }
+            if newer(installed,candidate) { rows.append(Self(old:url,installed:installed,new:candidate)) }
+        }
+        return (rows,unknown)
+    }
+    static func apply(_ selected:[Self],root:URL,target:GameInstance) async throws {
+        let provider = ModrinthProvider(target:target)
+        var plan = PackPlan(), pins = [String:String]()
+        for row in selected {
+            guard pins[row.new.project_id] == nil else { throw PackError("Duplicate mod") }
+            pins[row.new.project_id] = row.new.id
+        }
+        guard !pins.isEmpty else { return }
+        try await plan.resolve(Array(pins.keys),provider:provider,weight:nil,pins:pins)
+        let fm = FileManager.default
+        let stage = root.appendingPathComponent(".update-"+UUID().uuidString)
+        defer { try? fm.removeItem(at:stage) }
+        try await plan.stage(stage)
+        let mods = try ShelfStorage.child(root,"mods")
+        let staged = try ShelfStorage.child(stage,"mods")
+        let previous = stage.appendingPathComponent("old")
+        try fm.createDirectory(at:previous,withIntermediateDirectories:false)
+        for row in selected {
+            let bytes = try Data(contentsOf:InstanceFiles.checked(row.old),options:.mappedIfSafe)
+            let hash = PackHTTP.hash(bytes)
+            guard row.installed.files.contains(where:{$0.hashes["sha512"] == hash}) else { throw StorageFailure.changed }
+        }
+        for local in try InstanceFiles.list(root,"mods",extensions:["jar"]) where !selected.contains(where:{$0.old.path == local.path}) {
+            let dest = try ShelfStorage.child(staged,local.lastPathComponent)
+            if fm.fileExists(atPath:dest.path) {
+                guard fm.contentsEqual(atPath:local.path,andPath:dest.path) else { throw StorageFailure.changed }
+            } else { try fm.copyItem(at:local,to:dest) }
+        }
+        let scanned = try InstanceFiles.list(stage,"mods",extensions:["jar"]).map{try ModMetadata.inspect($0)}
+        guard Set(scanned.compactMap(\.id)).count == scanned.compactMap(\.id).count else { throw PackError("Dependency conflict") }
+        for off in try InstanceFiles.list(root,"mods",extensions:["disabled"]) {
+            guard !fm.fileExists(atPath:staged.appendingPathComponent(off.deletingPathExtension().lastPathComponent).path) else { throw StorageFailure.changed }
+        }
+        // Keep all non-JAR files in place, only exchange the selected and missing JARs.
+        try InstanceFiles.beforeMods(root)
+        var moved = [(URL,URL)](), added = [URL]()
+        do {
+            for row in selected {
+                let dest = previous.appendingPathComponent(row.id)
+                try fm.moveItem(at:row.old,to:dest);moved.append((dest,row.old))
+            }
+            for key in plan.entries.keys {
+                let src = try InstanceFiles.checked(stage.appendingPathComponent(key))
+                let dest = try ShelfStorage.child(mods,src.lastPathComponent)
+                if fm.fileExists(atPath:dest.path) {
+                    guard fm.contentsEqual(atPath:src.path,andPath:dest.path) else { throw StorageFailure.changed }
+                    continue
+                }
+                try fm.moveItem(at:src,to:dest);added.append(dest)
+            }
+        } catch {
+            for url in added { try? fm.removeItem(at:url) }
+            for (src,dst) in moved { try? fm.moveItem(at:src,to:dst) }
+            throw error
+        }
+        plan.record(root,game:target)
     }
 }

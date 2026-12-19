@@ -23,7 +23,14 @@ final class LauncherViewModel: ObservableObject {
     @Published private(set) var launching = false
     private var splashTask: Task<Void,Never>?
 
-    private func start(_ command: String, _ data: NSDictionary) {
+    @Published var warnings = [String]()
+    private var pendingLaunch:(String,NSDictionary,String)?
+    func continueLaunch(_ allow:Bool) {
+        let pending = pendingLaunch
+        pendingLaunch = nil;warnings = []
+        if allow,let pending,pending.2 == selectedID { start(pending.0,pending.1,reviewed:true) }
+    }
+    private func start(_ command: String, _ data: NSDictionary,reviewed:Bool = false) {
         guard !preparing, ready, !busy else { return }
         if username.isEmpty { send("player"); return }
         let instance = selectedID
@@ -32,10 +39,18 @@ final class LauncherViewModel: ObservableObject {
         if trial && UserDefaults.standard.string(forKey:"trial.base."+root.path) == nil {
             error = oxText("Add mods before a trial");return
         }
+        let loader = current.loader
+        let runtime = java == "0" ? call("folder",["name":instance])["major"] as? Int ?? 0 : Int(java) ?? 0
         preparing = true
         Task { @MainActor in
             defer { preparing = false }
             do {
+                if !reviewed {
+                    let issues = try await Task.detached { try ModMetadata.scan(root,loader:loader,java:runtime) }.value
+                    if !issues.isEmpty {
+                        pendingLaunch = (command,data,instance);warnings = issues;return
+                    }
+                }
                 try await Task.detached(priority: .userInitiated) { try InstanceFiles.backup(root); try ShelfStorage.beforeLaunch(root) }.value
                 guard instance == selectedID, ready, !busy else { return }
                 let started = Date()

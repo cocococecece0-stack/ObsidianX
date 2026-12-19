@@ -86,6 +86,10 @@ struct PackArchive {
         }
         guard at==end else { throw StorageFailure.invalid }
     }
+    func small(_ name:String) throws -> Data {
+        guard let entry = entries[name],entry.count <= 1<<20 else { throw StorageFailure.invalid }
+        return try read(name)
+    }
     private static func checksum(_ data:Data) -> Int {
         data.withUnsafeBytes { Int(crc32(0,$0.bindMemory(to:Bytef.self).baseAddress,uInt($0.count))) }
     }

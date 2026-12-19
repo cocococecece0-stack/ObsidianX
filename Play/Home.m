@@ -288,7 +288,7 @@ extern NSString *OXCommitProfile(NSDictionary *item);
         NSString *base=[@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
         NSString *dir=[[base stringByAppendingPathComponent:game] stringByStandardizingPath];
         if (![dir isEqual:dir.stringByResolvingSymlinksInPath]) return @{};
-        if ([action isEqual:@"folder"]) return @{@"path":dir};
+        if ([action isEqual:@"folder"]) return @{@"path":dir,@"major":@(OXJavaForVersion(item[@"lastVersionId"] ?: @""))};
         NSString *launcher=@(getenv("AME_HOME"));
         NSString *gameLog=OXLogPart(dir,[dir stringByAppendingPathComponent:@"logs/latest.log"],NO);
         NSString *nativeLog=OXLogPart(launcher,[launcher stringByAppendingPathComponent:@"latestlog.old.txt"],NO);

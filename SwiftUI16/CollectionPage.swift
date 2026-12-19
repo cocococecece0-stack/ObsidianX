@@ -233,6 +233,7 @@ struct PackShelf: View {
     @State var picking = false
     @State var files = [String:Bool]()
     @State var search = ""
+    @State private var maintenance = false
     @State var metadata = [String:String]()
     @State var incoming:URL?
     var category:String { ["mods","resourcepacks","shaderpacks","mods"][tab] }
@@ -270,7 +271,7 @@ struct PackShelf: View {
     }
     var body:some View {
         VStack(spacing:9) {
-            ShelfHeader(.mods) { CurrentMenu(model:model,p:p) }
+            ShelfHeader(.mods) { ShelfButton(name:oxText("Updates and translations"),icon:"arrow.triangle.2.circlepath",p:p) { maintenance = true }; CurrentMenu(model:model,p:p) }
             ShelfTabs(labels:[oxText("Mods"),oxText("Resource Packs"),oxText("Shaders"),oxText("Browse")],index:$tab,p:p)
             if tab == 3 {
                 Spacer()
@@ -301,6 +302,9 @@ struct PackShelf: View {
                     ShelfButton(name:tab == 0 ? oxText("Import (.jar)") : oxText("Import (.zip)"),icon:"plus",p:p,primary:true) { picking = true }
                 }
             }
+        }
+        .sheet(isPresented:$maintenance,onDismiss:{reload();model.reloadMods()}) {
+            if let root = model.directory(model.selectedID) { ModMaintenance(root:root,target:model.current) }
         }
         .onChange(of:model.workshop) { _ in reload() }.onAppear { reload() }
         .onChange(of:model.selectedID) { _ in reload() }

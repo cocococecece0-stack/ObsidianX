@@ -72,6 +72,10 @@ struct MainView: View {
                 }
             }
         }
+        .alert(oxText("Review mods before launch"),isPresented:Binding(get:{ !model.warnings.isEmpty },set:{ _ in })) {
+            Button(oxText("Cancel"),role:.cancel) { model.continueLaunch(false) }
+            Button(oxText("Launch anyway")) { model.continueLaunch(true) }
+        } message: { Text(theme.streamerMode ? oxText("Details hidden in streamer mode") : model.warnings.prefix(8).joined(separator:"\n")) }
         .alert("ObsidianX", isPresented: Binding(get: { model.error != nil },
             set: { if !$0 { model.error = nil } })) {
             Button("OK") { model.error = nil }
