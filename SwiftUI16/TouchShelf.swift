@@ -14,8 +14,25 @@ struct ShelfSlider: View {
                 Spacer()
                 Text(String(Int(value.rounded()))+suffix).monospacedDigit().font(.caption2)
             }
-            Slider(value:$value,in:range,step:1,onEditingChanged:{ editing in if !editing { finish() } })
-                .accessibilityLabel(title).frame(height:20)
+            GeometryReader { g in
+                let track = max(1,g.size.width - 12)
+                let distance = range.upperBound - range.lowerBound
+                let x = CGFloat(min(1,max(0,(value-range.lowerBound)/distance))) * track
+                ZStack(alignment:.leading) {
+                    Capsule().fill(.white.opacity(0.12)).frame(height:4)
+                    Capsule().fill(.tint).frame(width:x+6,height:4)
+                    Circle().fill(.white).frame(width:12,height:12).offset(x:x)
+                }.frame(height:20).contentShape(Rectangle())
+                 .gesture(DragGesture(minimumDistance:0).onChanged { event in
+                     let fraction = Double(min(1,max(0,(event.location.x-6)/track)))
+                     value = (range.lowerBound+distance*fraction).rounded()
+                 }.onEnded { _ in finish() })
+            }.frame(height:20).accessibilityElement().accessibilityLabel(title)
+                .accessibilityValue(String(Int(value))+suffix)
+                .accessibilityAdjustableAction { adjustment in
+                    value = min(range.upperBound,max(range.lowerBound,value + (adjustment == .increment ? 1.0 : -1.0)))
+                    finish()
+                }
         }
     }
 }
@@ -40,7 +57,7 @@ struct TouchShelf: View {
                 ZStack {
                     Group {
                         if let screenshot, !hidden { Image(uiImage:screenshot).resizable() }
-                        else { Image("OXUIWorld").resizable() }
+                        else { model.artwork("OXUIWorld").resizable() }
                     }.scaledToFill().frame(width:area.size.width,height:area.size.height).clipped()
                     if tab == 0 {
                         ForEach(pads) { pad in padView(pad,area.size) }
@@ -80,7 +97,9 @@ struct TouchShelf: View {
         let width = min(size.width,CGFloat(pad.size)*0.52)
         let height = min(size.height,CGFloat(pad.h)*0.52)
         let shape = StudioShape(kind:pad.kind)
-        return Text(pad.name(labels)).font(.system(size:10,weight:.bold)).padding(2)
+        let glyphs = [0:"↑",1:"⚔",2:"◇",3:"↓",4:"⇧",5:"▣",6:"T",11:"Esc",13:"⌨",14:"↖",19:"☰"]
+        let symbol = pad.caption ?? glyphs[pad.key] ?? pad.name(labels)
+        return Text(symbol).font(.system(size:symbol.count == 1 ? 14 : 9,weight:.bold)).minimumScaleFactor(0.45).padding(2)
             .frame(width:width,height:height)
             .background(p.rail.opacity(pad.alpha),in:shape)
             .overlay(shape.stroke(p.accent,lineWidth:1))

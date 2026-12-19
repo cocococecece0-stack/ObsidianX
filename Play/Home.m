@@ -318,7 +318,7 @@ extern NSString *OXCommitProfile(NSDictionary *item);
     }
     if ([action isEqual:@"art"]) {
         NSString *asset=d[@"asset"];
-        if (![(@[@"OXShard",@"OXSunset",@"OXLandscape",@"OXMountains",@"OXEclipse",@"OXFortress"]) containsObject:asset]) return @{};
+        if (![(@[@"OXShard",@"OXSunset",@"OXLandscape",@"OXMountains",@"OXEclipse",@"OXFortress",@"OXUILogo",@"OXUIBlock0",@"OXUIBlock1",@"OXUIBlock2",@"OXUIBlock3",@"OXUIPreset0",@"OXUIPreset1",@"OXUIPreset2",@"OXUIPreset3",@"OXUIWorld"]) containsObject:asset]) return @{};
         UIImage *image=OXLoadArt(asset,[d[@"small"] boolValue] ? 320 : 1080);
         return image ? @{@"image":image} : @{};
     }

@@ -163,7 +163,7 @@ struct BuildShelf: View {
             HStack {
                 Button { model.select(item.id) } label: {
                     HStack(spacing:10) {
-                        Image("OXUIBlock\(block)").resizable().scaledToFit().frame(width:42,height:42)
+                        model.artwork("OXUIBlock\(block)",small:true).resizable().scaledToFit().frame(width:42,height:42)
                         VStack(alignment:.leading,spacing:5) {
                             Text(hidden ? item.loader : item.name).font(.system(size:14,weight:.bold))
                             Text(item.loader + " · " + item.release).foregroundColor(p.secondary)

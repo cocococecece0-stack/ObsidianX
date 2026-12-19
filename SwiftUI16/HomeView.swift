@@ -59,7 +59,7 @@ struct HomeView: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
-            Image("OXUILogo").resizable().scaledToFit().frame(width: 44,height: 44)
+            model.artwork("OXUILogo",small:true).resizable().scaledToFit().frame(width: 44,height: 44)
                 .shadow(color:p.accent.opacity(0.55),radius:6)
             Text("ObsidianX").font(.system(size: 19, weight: .bold))
                 .foregroundStyle(p.brand).padding(.bottom, 9)
@@ -91,10 +91,10 @@ struct HomeView: View {
         HStack(spacing: 6) {
             Image(systemName: item.icon).frame(width: 15)
                 .foregroundColor(item == model.route ? p.pink : p.secondary)
-            Text(item.rawValue).font(.system(size: 10.5, weight: .medium)).layoutPriority(1)
+            Text(item.rawValue).font(.system(size: 10.5, weight: .medium))
             Spacer(minLength: 0)
             if item == .instances {
-                Text(String(model.instances.count)).font(.system(size:9,design:.monospaced)).padding(3).background(p.line,in:Capsule())
+                Text(String(model.instances.count)).font(.system(size:9,design:.monospaced)).fixedSize().padding(3).background(p.line,in:Capsule())
             }
         }.padding(.horizontal, 7).frame(height: 29)
             .background {

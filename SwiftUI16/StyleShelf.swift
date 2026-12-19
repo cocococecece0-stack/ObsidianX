@@ -72,7 +72,7 @@ struct StyleShelf:View {
                     Button { theme.preset = presets[i] } label: {
                         let active = theme.custom == nil && theme.preset == presets[i]
                         VStack {
-                            Image("OXUIPreset\(i)").resizable().scaledToFill().frame(width:118,height:70)
+                            model.artwork("OXUIPreset\(i)",small:true).resizable().scaledToFill().frame(width:118,height:70)
                                 .clipShape(RoundedRectangle(cornerRadius:9))
                                 .overlay(alignment:.topTrailing) {
                                     if active { Image(systemName:"checkmark.circle.fill").font(.body).padding(5) }

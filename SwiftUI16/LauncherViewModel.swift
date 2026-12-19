@@ -88,7 +88,7 @@ final class LauncherViewModel: ObservableObject {
     init(defaults: UserDefaults? = .standard, call: @escaping CoreCall) {
         self.call = call
         storage = defaults
-        images.countLimit = 8
+        images.countLimit = 14
         if let bytes = defaults?.data(forKey: Self.serverKey), bytes.count <= 65536,
            let saved = try? JSONDecoder().decode([DirectServer].self, from: bytes) {
             var ids = Set<UUID>()

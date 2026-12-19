@@ -20,6 +20,7 @@ enum ShelfStorage {
               try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey]).isRegularFile == true else { throw StorageFailure.invalid }
         let dir = try child(root,folder)
         let target = try child(dir,file.lastPathComponent)
+        guard try file.resourceValues(forKeys:[.isSymbolicLinkKey]).isSymbolicLink != true else { throw StorageFailure.invalid }
         guard !fm.fileExists(atPath:target.path), !fm.fileExists(atPath:target.path + ".disabled") else { throw StorageFailure.changed }
         if jar { try InstanceFiles.backup(root) }
         try fm.createDirectory(at:dir,withIntermediateDirectories:true)
@@ -152,7 +153,7 @@ struct WorldShelf: View {
                     if names.isEmpty { Text("Select a world folder containing level.dat to import.").padding(.top,35).foregroundColor(p.secondary) }
                     ForEach(names,id:\.self) { name in
                         HStack(spacing:8) {
-                            WorldLabel(root:model.directory(model.selectedID),name:name,hidden:hidden,p:p)
+                            WorldLabel(fallback:model.artwork("OXUIBlock1",small:true),root:model.directory(model.selectedID),name:name,hidden:hidden,p:p)
                             Spacer()
                             ShelfButton(name:"Backup",icon:"archivebox",p:p) { run("Saved to World-Backups") { try ShelfStorage.worldCopy($0,name,remove:false) } }
                             ShelfButton(name:"Rename",icon:"pencil",p:p) { target = name; replacement = name; rename = true }
@@ -206,6 +207,7 @@ struct WorldShelf: View {
 }
 
 private struct WorldLabel: View {
+    let fallback:Image
     let root:URL?
     let name:String
     let hidden:Bool
@@ -216,7 +218,7 @@ private struct WorldLabel: View {
         HStack {
             if let image, !hidden {
                 Image(uiImage:image).resizable().scaledToFill().frame(width:72,height:48).clipShape(RoundedRectangle(cornerRadius:7))
-            } else { Image("OXUIBlock1").resizable().scaledToFit().frame(width:58,height:42) }
+            } else { fallback.resizable().scaledToFit().frame(width:58,height:42) }
             VStack(alignment:.leading,spacing:5) {
                 Text(hidden ? "World" : name).bold().truncationMode(.middle)
                 Text(bytes).monospacedDigit().foregroundColor(p.secondary)

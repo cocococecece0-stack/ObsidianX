@@ -64,6 +64,14 @@ static BOOL OXAligned(CGRect a, CGRect b) {
 @end
 static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"]; }
 @implementation Smoke
+- (void)capturePages:(NSArray *)pages home:(LauncherNewsViewController *)home index:(NSUInteger)i finished:(dispatch_block_t)done {
+    if (i == pages.count) { done(); return; }
+    [home.shell show:pages[i]];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,600*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+        [self capture:[NSString stringWithFormat:@"Swift%lu.png",(unsigned long)i]];
+        [self capturePages:pages home:home index:i+1 finished:done];
+    });
+}
 - (void)capture:(NSString *)file {
     [self.window layoutIfNeeded];
     UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithBounds:self.window.bounds];
@@ -194,12 +202,18 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             REQUIRE([NSFileManager.defaultManager fileExistsAtPath:[snapshot stringByAppendingPathComponent:@"config"]]);
             REQUIRE([NSFileManager.defaultManager fileExistsAtPath:[snapshot stringByAppendingPathComponent:@"mods"]]);
         }
-        NSArray *pages=@[@"Instances & Versions",@"Mods & Packs",@"Controls & Layout",@"Saves & Worlds",@"Custom Theme",@"Settings",@"Play",@"Studio",@"Play"];
-        for (NSUInteger i=0;i<pages.count;i++) {
-            [home.shell show:pages[i]];
-            [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.45]];
-            [self capture:[NSString stringWithFormat:@"Swift%lu.png",(unsigned long)i]];
+        for (NSString *name in @[@"OXUILogo",@"OXUIBlock0",@"OXUIBlock1",@"OXUIBlock2",@"OXUIBlock3",@"OXUIPreset0",@"OXUIPreset1",@"OXUIPreset2",@"OXUIPreset3",@"OXUIWorld"]) {
+            NSDictionary *art=[home performAction:@"art" data:@{@"asset":name,@"small":@YES}];
+            REQUIRE([art[@"image"] isKindOfClass:UIImage.class]);
         }
+        for (NSString *world in @[@"Survival World #1",@"Creative Test",@"Hardcore Run"]) {
+            NSString *folder=[[output() stringByAppendingPathComponent:@"saves"] stringByAppendingPathComponent:world];
+            REQUIRE([NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:nil]);
+            REQUIRE([@"fixture" writeToFile:[folder stringByAppendingPathComponent:@"level.dat"] atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+            REQUIRE([NSFileManager.defaultManager copyItemAtPath:[NSBundle.mainBundle pathForResource:@"OXUIBlock1" ofType:@"png"] toPath:[folder stringByAppendingPathComponent:@"icon.png"] error:nil]);
+        }
+        NSArray *pages=@[@"Instances & Versions",@"Mods & Packs",@"Controls & Layout",@"Saves & Worlds",@"Custom Theme",@"Settings",@"Play",@"Studio",@"Play"];
+        [self capturePages:pages home:home index:0 finished:^{
         [home performAction:@"advanced" data:@{}];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
             REQUIRE([nav.topViewController isKindOfClass:OXSettings.class]);
@@ -286,6 +300,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
                 });
             });
         });
+        }];
     });
     return YES;
 }
