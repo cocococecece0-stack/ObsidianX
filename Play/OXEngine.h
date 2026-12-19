@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <math.h>
 
+static inline bool OXApplyLight(bool requested, bool customGraphics) { return requested && !customGraphics; }
+
 typedef struct { int cpus, chunkWorkers, coverPixels, reserveMiB, maxHeapMiB; } OXResources;
 static inline OXResources OXPlan(uint64_t ramMiB, int logical, int heat) {
     OXResources r;

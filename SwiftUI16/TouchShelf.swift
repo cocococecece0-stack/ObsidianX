@@ -53,7 +53,9 @@ struct TouchShelf: View {
     @AppStorage("ox.streamer") var hidden = false
     var body: some View {
         VStack(spacing:9) {
-            ShelfHeader(.controls) { CurrentMenu(model:model,p:p) }
+            ShelfHeader(.controls) {
+                LayoutPicker(model:model,instance:model.selectedID,changed:load)
+                CurrentMenu(model:model,p:p) }
             ShelfTabs(labels:[oxText("Onscreen Touch"),oxText("Gamepad"),oxText("Keyboard & Mouse")],index:$tab,p:p)
             GeometryReader { area in
                 ZStack {
@@ -184,6 +186,49 @@ struct HardwareMap: View {
                     }
                 }
             }.padding(10)
+        }
+    }
+}
+
+enum LayoutBinding {
+    static func valid(_ name:String) -> Bool {
+        name.count == 44 && name.hasPrefix("OX-") && name.hasSuffix(".json") && UUID(uuidString:String(name.dropFirst(3).dropLast(5))) != nil
+    }
+    static func verify(_ url:URL) throws {
+        guard valid(url.lastPathComponent),
+              let obj = try JSONSerialization.jsonObject(with:InstanceFiles.contents(url)) as? [String:Any],
+              let pads = obj["oxPads"] as? [[String:Any]],let buttons = obj["mControlDataList"] as? [Any],
+              buttons.count == pads.count else { throw StorageFailure.invalid }
+        _ = try StudioPad.decode(JSONSerialization.data(withJSONObject:pads),count:20)
+    }
+}
+struct LayoutPicker:View {
+    @ObservedObject var model:LauncherModel
+    let instance:String
+    var changed:()->Void = {}
+    @State private var files = [URL]()
+    @State private var current = ""
+    var body:some View {
+        Menu(oxText("Link layout")) {
+            if files.isEmpty { Text(oxText("Save a layout first")) }
+            ForEach(files,id:\.self) { url in
+                Button {
+                    do {
+                        try LayoutBinding.verify(url)
+                        guard model.selectedID == instance || model.send("select",["name":instance]) else { return }
+                        if model.send("save",["binding":url.lastPathComponent,"name":instance]) {
+                            current = url.lastPathComponent;changed()
+                        }
+                    } catch { model.error = error.localizedDescription }
+                } label: {
+                    Label(String(url.lastPathComponent.prefix(12)),systemImage:instance == model.selectedID && current == url.lastPathComponent ? "checkmark" : "gamecontroller")
+                }
+            }
+        }.task(id:model.selectedID) {
+            let info = model.call("layout",["choices":true])
+            guard let path = info["path"] as? String,let dir = try? InstanceFiles.checked(URL(fileURLWithPath:path)) else { return }
+            current = info["active"] as? String ?? ""
+            files = ((try? FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:nil)) ?? []).filter { LayoutBinding.valid($0.lastPathComponent) }.sorted { $0.path < $1.path }
         }
     }
 }

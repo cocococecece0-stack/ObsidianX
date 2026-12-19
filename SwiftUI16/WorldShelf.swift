@@ -118,6 +118,7 @@ struct WorldShelf: View {
     @State private var replacement = ""
     @State private var rename = false
     @State private var internalName = false
+    @State private var details = false
     @State private var backups = false
     @State private var revision = UUID()
     @State private var deleting = false
@@ -152,6 +153,9 @@ struct WorldShelf: View {
                         HStack(spacing:8) {
                             WorldLabel(fallback:model.artwork("OXUIBlock1",small:true),root:model.directory(model.selectedID),name:name,hidden:hidden,p:p)
                             Spacer()
+                            Button { target = name;details = true } label: {
+                                Image(systemName:"note.text").padding(8).tile(p)
+                            }.accessibilityLabel(oxText("World details"))
                             ShelfButton(name:oxText("Backup"),icon:"archivebox",p:p) { run(oxText("Saved to World-Backups")) { try ShelfStorage.worldCopy($0,name,remove:false) } }
                             ShelfButton(name:oxText("Rename"),icon:"pencil",p:p) { target = name; replacement = name; internalName = false; rename = true }
                             ShelfButton(name:oxText("Delete"),icon:"trash",p:p) { target = name; deleting = true }.foregroundColor(p.pink)
@@ -182,6 +186,9 @@ struct WorldShelf: View {
         }
         .sheet(isPresented:$backups,onDismiss:{ revision = UUID(); reload(); model.reloadMods() }) {
             if let root = model.directory(model.selectedID) { SnapshotBrowser(root:root) }
+        }
+        .sheet(isPresented:$details,onDismiss:{ revision = UUID();reload() }) {
+            if let root = model.directory(model.selectedID) { WorldDetails(root:root,name:target) }
         }
         .sheet(isPresented:$rename) {
             ScrollView {
@@ -257,9 +264,76 @@ private struct WorldLabel: View {
                 return (try? ShelfStorage.size(folder),try? InstanceFiles.contents(folder.appendingPathComponent("icon.png")),meta?.mode,date)
             }.value
             let modes = [0:oxText("Survival"),1:oxText("Creative"),2:oxText("Adventure"),3:oxText("Spectator")]
-            metadata = (modes[result.2 ?? -1] ?? "—") + " · " + (result.3?.formatted(date:.numeric,time:.omitted) ?? "—")
+            metadata = result.2 == nil ? oxText("Check level.dat") : (modes[result.2 ?? -1] ?? "—") + " · " + (result.3?.formatted(date:.numeric,time:.omitted) ?? "—")
             bytes = result.0.map { ByteCountFormatter.string(fromByteCount:$0,countStyle:.file) } ?? "—"
             if let data = result.1, let icon = UIImage(data:data), icon.size.width <= 512, icon.size.height <= 512 { image = icon }
+        }
+    }
+}
+
+private struct WorldDetails:View {
+    let root:URL, name:String
+    @Environment(\.dismiss) private var dismiss
+    @State private var notes = ""
+    @State private var status = ""
+    @State private var canFix = false
+    @State private var loaded = false
+    @State private var working = false
+    var body:some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:12) {
+                HStack { Text(name).bold();Spacer();Button(oxText("Back")) { dismiss() } }
+                Text(status).monospacedDigit().textSelection(.enabled)
+                if canFix {
+                    Button(oxText("Back up and repair world")) {
+                        working = true
+                        Task {
+                            defer { working = false }
+                            do {
+                                try await Task.detached { try WorldFixer.repair(root,name) }.value
+                                status = oxText("Saved to World-Backups");canFix = false
+                            } catch { status = error.localizedDescription }
+                        }
+                    }.buttonStyle(.borderedProminent)
+                }
+                Text(oxText("Local notes")).bold()
+                TextEditor(text:$notes).frame(height:80).disabled(!loaded)
+                Button(oxText("Save")) {
+                    do {
+                        let url = try ShelfStorage.child(root.appendingPathComponent("saves"),name)
+                        guard notes.utf8.count <= 65536 else { throw StorageFailure.invalid }
+                        try Data(notes.utf8).write(to:InstanceFiles.checked(url.appendingPathComponent(".ox-notes.txt")),options:.atomic)
+                        dismiss()
+                    } catch { status = error.localizedDescription }
+                }.disabled(!loaded)
+            }.padding()
+        }.disabled(working).interactiveDismissDisabled(working).task {
+            do {
+                let dir = try ShelfStorage.child(root.appendingPathComponent("saves"),name)
+                let result = try await Task.detached {
+                    let nbt = try? WorldNBT(WorldNBT.read(dir))
+                    let valid = WorldFixer.usable(dir,"level.dat")
+                    let old = WorldFixer.usable(dir,"level.dat_old")
+                    let lock = FileManager.default.fileExists(atPath:try ShelfStorage.child(dir,"session.lock").path)
+                    let file = try InstanceFiles.checked(dir.appendingPathComponent(".ox-notes.txt"))
+                    let note = FileManager.default.fileExists(atPath:file.path) ? String(decoding:try InstanceFiles.contents(file),as:UTF8.self) : ""
+                    var ticks = 0.0
+                    for item in (try? InstanceFiles.list(dir,"stats",extensions:["json"])) ?? [] {
+                        if let bytes = try? InstanceFiles.contents(item),
+                           let obj = try? JSONSerialization.jsonObject(with:bytes) as? [String:Any],
+                           let stats = obj["stats"] as? [String:Any],let custom = stats["minecraft:custom"] as? [String:NSNumber] {
+                            ticks += (custom["minecraft:play_time"] ?? custom["minecraft:play_one_minute"])?.doubleValue ?? 0
+                        }
+                    }
+                    let label = oxText("Seed")+" · "+(nbt?.seed.map{String($0)} ?? "—")
+                    let last = nbt?.lastPlayed?.formatted(date:.abbreviated,time:.shortened) ?? "—"
+                    let play = ticks > 0 ? SessionBook.duration(ticks/20) : "—"
+                    let state = "level.dat \(valid ? "✓" : "×")   level.dat_old \(old ? "✓" : "×")   session.lock \(lock ? "✓" : "—")"
+                    return (note,label+"\n"+oxText("Last played")+" · "+last+"   "+oxText("All players")+" · "+play+"\n"+state,valid ? lock : old)
+                }.value
+                (notes,status,canFix) = result
+                loaded = true
+            } catch { status = error.localizedDescription }
         }
     }
 }

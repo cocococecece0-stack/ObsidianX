@@ -408,7 +408,7 @@ NSDictionary *OXManageFiles(NSDictionary *request, BOOL toggle) {
             NSString *full=[path stringByAppendingPathComponent:entry];
             NSString *type=[fm attributesOfItemAtPath:full error:nil].fileType;
             if (worlds) {
-                if ([type isEqual:NSFileTypeDirectory] && [fm fileExistsAtPath:[full stringByAppendingPathComponent:@"level.dat"]]) items[entry]=@YES;
+                if ([type isEqual:NSFileTypeDirectory] && ([fm fileExistsAtPath:[full stringByAppendingPathComponent:@"level.dat"]] || [fm fileExistsAtPath:[full stringByAppendingPathComponent:@"level.dat_old"]])) items[entry]=@YES;
                 continue;
             }
             if (![type isEqual:NSFileTypeRegular]) continue;

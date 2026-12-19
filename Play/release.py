@@ -73,8 +73,9 @@ def integrate(edit):
 ''')
     change(surface, '        launchJVM(', '''        if (minVersion <= 0) minVersion = (int)OXJavaForVersion(self.metadata[@"inheritsFrom"] ?: self.metadata[@"id"]);
         launchJVM(''')
-    change("MinecraftOptionUtils.m", '#import "MinecraftOptionUtils.h"', '#import "MinecraftOptionUtils.h"\n#import "OXPolicy.h"')
-    change("MinecraftOptionUtils.m", '    [options save];', '''    if (OXInt(@"ox.light",0)) {
+    change("MinecraftOptionUtils.m", '#import "MinecraftOptionUtils.h"', '#import "MinecraftOptionUtils.h"\n#import "OXPolicy.h"\n#import "OXEngine.h"')
+    change("MinecraftOptionUtils.m", '    [options save];', '''    NSString *custom=[options.optionsPath stringByAppendingString:@".ox-graphics"];
+    if (OXApplyLight(OXInt(@"ox.light",0),[NSFileManager.defaultManager fileExistsAtPath:custom])) {
         NSString *backup = [options.optionsPath stringByAppendingString:@".pre-obsidian"];
         NSFileManager *fm = NSFileManager.defaultManager;
         if ([fm fileExistsAtPath:options.optionsPath] && ![fm fileExistsAtPath:backup]) {

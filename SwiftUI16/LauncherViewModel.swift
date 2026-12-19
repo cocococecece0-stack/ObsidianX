@@ -335,3 +335,16 @@ private final class PreviewCore {
         return snapshot
     }
 }
+
+enum SessionBook {
+    static var history:[[String:Any]] { UserDefaults.standard.array(forKey:"ox.sessions") as? [[String:Any]] ?? [] }
+    static func rows(_ root:URL) -> [[String:Any]] { history.filter { $0["key"] as? String == root.lastPathComponent } }
+    static func total(_ root:URL) -> Double { UserDefaults.standard.double(forKey:"ox.time."+root.lastPathComponent) }
+    static func duration(_ time:Double) -> String {
+        let minutes = Int(max(0,time)/60)
+        return String(format:"%d:%02d",minutes/60,minutes%60)
+    }
+    static var crashes:Int {
+        history.filter { ($0["exit"] as? Int ?? 0) != 0 && ($0["start"] as? Date ?? .distantPast) > Date().addingTimeInterval(-604800) }.count
+    }
+}

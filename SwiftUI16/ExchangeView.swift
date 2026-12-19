@@ -104,3 +104,54 @@ struct ExchangeView: View {
         }
     }
 }
+
+struct InstanceCard:View {
+    let model:LauncherModel
+    let item:GameInstance
+    let root:URL
+    let p:OXPalette
+    @State private var png:URL?
+    @State private var image:UIImage?
+    @State private var issue = ""
+    @Environment(\.dismiss) var dismiss
+    var body:some View {
+        VStack {
+            HStack { Button(oxText("Back")) { dismiss() };Spacer();if let png { ShareLink(item:png) } }
+            if let image { Image(uiImage:image).resizable().scaledToFit() }
+            else if !issue.isEmpty { Text(issue) } else { ProgressView() }
+        }.padding().task {
+            do {
+                let list = try await Task.detached {
+                    let files = try InstanceFiles.list(root,"mods",extensions:["jar","disabled"])
+                    var map = [String:Bool]()
+                    for url in files where url.lastPathComponent.hasSuffix(".jar") || url.lastPathComponent.hasSuffix(".jar.disabled") {
+                        let off = url.pathExtension == "disabled"
+                        map[(off ? url.deletingPathExtension() : url).lastPathComponent] = !off
+                    }
+                    return map
+                }.value
+                let bytes = try ExchangeCodec.convert(JSONEncoder().encode(list),encode:true)
+                let filter = CIFilter.qrCodeGenerator()
+                filter.message = Data(("OX1:mods:"+bytes.base64EncodedString()).utf8)
+                filter.correctionLevel = "M"
+                guard let output = filter.outputImage,let code = CIContext().createCGImage(output,from:output.extent) else { throw PackError("Too much data for QR. Use JSON.") }
+                let fps = (SessionBook.rows(root).first?["fps"] as? Double).map { String(format:"%.1f FPS",$0) } ?? "— FPS"
+                let content = HStack(spacing:20) {
+                    VStack(alignment:.leading,spacing:12) {
+                        HStack { model.artwork("OXUILogo",small:true).resizable().frame(width:42,height:42);Text("ObsidianX").font(.brandPixel(22,bold:true)) }
+                        Text(item.displayName).font(.title.bold()).lineLimit(1)
+                        Text(item.version+" · "+fps).monospacedDigit()
+                        Text(list.keys.sorted().filter{list[$0] == true}.prefix(4).joined(separator:"\n")).font(.caption).lineLimit(4)
+                    }.frame(maxWidth:.infinity,alignment:.leading)
+                    Image(uiImage:UIImage(cgImage:code)).interpolation(.none).resizable().frame(width:210,height:210).padding(16).background(Color.white)
+                }.foregroundColor(p.text).padding(28).frame(width:640,height:310).background(LinearGradient(colors:[p.rail,p.background,p.end.opacity(0.45)],startPoint:.topLeading,endPoint:.bottomTrailing).background(p.ink))
+                let renderer = ImageRenderer(content:content)
+                renderer.scale = 3
+                guard let rendered = renderer.uiImage,let data = rendered.pngData() else { throw StorageFailure.invalid }
+                let file = FileManager.default.temporaryDirectory.appendingPathComponent("ObsidianX-"+UUID().uuidString+".png")
+                try data.write(to:file,options:.atomic)
+                image = rendered;png = file
+            } catch { issue = error.localizedDescription }
+        }
+    }
+}

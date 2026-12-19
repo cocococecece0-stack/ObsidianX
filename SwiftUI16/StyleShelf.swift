@@ -26,6 +26,12 @@ struct LauncherBackdrop:View {
     @AppStorage("ox.wallpaper") var enabled = false
     @AppStorage("ox.artRevision") var revision = ""
 
+    var visible = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+    @AppStorage("ox.ambient") private var ambient = false
+    @AppStorage("ox.power") private var power = 0
+    @State private var saving = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var image:UIImage?
     var body:some View {
         GeometryReader { g in
@@ -35,7 +41,12 @@ struct LauncherBackdrop:View {
                     Image(uiImage:image).resizable().interpolation(.high).scaledToFill()
                         .frame(width:g.size.width,height:g.size.height).clipped().opacity(0.38)
                 }
-            }
+                if ambient && visible && phase == .active && !reduceMotion && !saving && power != 1 {
+                    AmbientLight(p:p).allowsHitTesting(false)
+                }
+            }.clipped()
+        }.onReceive(NotificationCenter.default.publisher(for:.NSProcessInfoPowerStateDidChange)) { _ in
+            saving = ProcessInfo.processInfo.isLowPowerModeEnabled
         }.task(id:revision + String(enabled)) {
             guard enabled else { image = nil; return }
             try? await Task.sleep(nanoseconds:100_000_000)
@@ -47,7 +58,18 @@ struct LauncherBackdrop:View {
     }
 }
 
+private struct AmbientLight:View {
+    let p:OXPalette
+    @State private var high = false
+    var body:some View {
+        RadialGradient(colors:[p.accent,.clear],center:.topTrailing,startRadius:0,endRadius:380)
+            .opacity(high ? 0.14 : 0.04).offset(x:high ? -12 : 0)
+            .onAppear { withAnimation(.easeInOut(duration:12).repeatForever(autoreverses:true)) { high = true } }
+    }
+}
+
 struct StyleShelf:View {
+    @AppStorage("ox.ambient") private var ambient = false
     @ObservedObject var model:LauncherModel
     @ObservedObject var theme:ThemeManager
     @AppStorage("ox.radius") var radius = 16.0
@@ -114,6 +136,7 @@ struct StyleShelf:View {
                     if value && !FileManager.default.fileExists(atPath:Wallpaper.file.path) { importing = true }
                     else { enabled = value }
                 })).frame(width:168)
+                Toggle(oxText("Ambient"),isOn:$ambient).frame(width:122)
                 Spacer()
                 ShelfButton(name:oxText("Upload Wallpaper"),icon:"square.and.arrow.up",p:p,primary:true) { importing = true }
             }.padding(10).shelf(p)

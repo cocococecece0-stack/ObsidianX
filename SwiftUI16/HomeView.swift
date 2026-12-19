@@ -52,7 +52,7 @@ struct HomeView: View {
             .scaleEffect(scale)
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .background { LauncherBackdrop(p: p).ignoresSafeArea(.all) }
+        .background { LauncherBackdrop(p: p,visible:model.route == .play && !model.busy && !model.launching).ignoresSafeArea(.all) }
         .preferredColorScheme(.dark)
     }
 

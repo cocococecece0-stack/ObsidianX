@@ -13,7 +13,10 @@ final class DownloadDisplay {
             self.installing = stage >= 0
             let phases = [oxText("Finding version"), oxText("Downloading JAR"), oxText("Backup and installation")]
             let title = phases.indices.contains(stage) ? phases[stage] : ""
-            self.refresh(["busy": self.installing, "mod": title, "progress": Double(stage)/3])
+            if let done = event.userInfo?["done"] as? Int,let total = event.userInfo?["total"] as? Int,total>0,
+               let rate = event.userInfo?["rate"] as? Double {
+                self.refresh(["busy":true,"mod":"\(done) / \(total) · "+oxText("Mods")+String(format:" · %.1f MiB/s",rate),"progress":Double(done)/Double(total)])
+            } else { self.refresh(["busy": self.installing, "mod": title, "progress": Double(stage)/3]) }
         }
     }
     private var active: Activity<LauncherActivity>?

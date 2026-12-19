@@ -167,9 +167,15 @@ struct PackPlan {
     }
     func stage(_ root:URL) async throws {
         await MainActor.run { NotificationCenter.default.post(name:.init("OXModStage"),object:1) }
-        for (path,v) in entries {
+        let start = ProcessInfo.processInfo.systemUptime
+        var downloaded = 0
+        for (i,entry) in entries.enumerated() {
+            let (path,v) = entry
             guard let file = v.file else { throw StorageFailure.invalid }
             try await PackHTTP.save(file.bytes(),root.appendingPathComponent(path))
+            downloaded += file.size
+            let rate = Double(downloaded)/1048576/max(0.01,ProcessInfo.processInfo.systemUptime-start)
+            await MainActor.run { NotificationCenter.default.post(name:.init("OXModStage"),object:1,userInfo:["done":i+1,"total":entries.count,"rate":rate]) }
 
         }
         await MainActor.run { NotificationCenter.default.post(name:.init("OXModStage"),object:2) }

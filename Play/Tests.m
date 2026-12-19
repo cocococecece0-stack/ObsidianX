@@ -6,6 +6,8 @@
 int main(int argc, char **argv) {
     @autoreleasepool {
         CHECK(argc == 2);
+        CHECK(OXApplyLight(true,false) && !OXApplyLight(true,true));
+        CHECK([OXSampleHeader() componentsSeparatedByString:@","].count==17);
         CHECK(OXRepositories([NSURL URLWithString:@"https://maven.fabricmc.net/net/fabricmc/a.jar"]).count==3);
         CHECK(!OXRepositories([NSURL URLWithString:@"https://maven.fabricmc.net.evil.invalid/a.jar"]).count);
         CHECK(!OXRepositories([NSURL URLWithString:@"https://maven.fabricmc.net/a/../b.jar"]).count);

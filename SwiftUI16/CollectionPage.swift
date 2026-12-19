@@ -119,6 +119,8 @@ struct BuildShelf: View {
     @State private var search = ""
     @State private var filter = 0
     @AppStorage("ox.streamer") var hidden = false
+    @State private var card:GameInstance?
+    @State private var favorite = ""
     @State private var stats = [String:String]()
     private var matches: [GameInstance] {
         model.instances.filter { item in
@@ -154,6 +156,14 @@ struct BuildShelf: View {
                 }.padding(2)
                 if matches.isEmpty { Text(oxText("No matching instances")).foregroundColor(p.secondary).padding() }
             }.scrollDismissesKeyboard(.interactively)
+        }.sheet(item:$card) { item in
+            if let root = model.directory(item.id) { InstanceCard(model:model,item:item,root:root,p:p) }
+        }.task(id:model.instances) {
+            let played = model.instances.compactMap { item -> (String,Double)? in
+                guard let root = model.directory(item.id) else { return nil }
+                return (item.id,SessionBook.total(root))
+            }
+            if let best = played.max(by:{$0.1 < $1.1}),best.1>0 { favorite = best.0 }
         }
     }
 
@@ -166,13 +176,24 @@ struct BuildShelf: View {
                     HStack(spacing:10) {
                         model.artwork("OXUIBlock\(block)",small:true).resizable().scaledToFit().frame(width:42,height:42)
                         VStack(alignment:.leading,spacing:5) {
-                            Text(hidden ? item.loader : item.displayName).font(.uiText(12,bold:true))
+                            Text(hidden ? item.loader : (favorite == item.id ? "★ " : "")+item.displayName).font(.uiText(12,bold:true))
                             Text(item.loader + " · " + item.release).foregroundColor(p.secondary)
+                            if !hidden, let root = model.directory(item.id),let date = SessionBook.rows(root).first?["start"] as? Date {
+                                Text(date.formatted(date:.numeric,time:.shortened)).font(.caption2)
+                            }
                         }
                         Spacer()
                     }.contentShape(Rectangle())
                 }
                 Menu {
+                    ForEach(GraphicsProfile.allCases,id:\.self) { preset in
+                        Button(oxText(preset.rawValue)) {
+                            guard let root = model.directory(item.id) else { return }
+                            do { try preset.apply(root) } catch { model.error = error.localizedDescription }
+                        }
+                    }
+                    LayoutPicker(model:model,instance:item.id)
+                    Button(oxText("Share build card")) { card = item }.disabled(hidden)
                     Button(oxText("Select")) { model.select(item.id) }
                     Button(oxText("Mods & Packs")) { if model.send("select",["name":item.id]) { model.open(.mods) } }
                     Button(oxText("Saves & Worlds")) { if model.send("select",["name":item.id]) { model.open(.worlds) } }
@@ -199,7 +220,8 @@ struct BuildShelf: View {
                 let count = String(mods.count) + (mods.count == 1 ? " Mod" : " Mods")
                 return count + " · " + (bytes == 0 ? "0 KB" : ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file))
             }.value
-            if !Task.isCancelled { stats[item.id] = label }
+            let time = SessionBook.duration(SessionBook.total(root))
+            if !Task.isCancelled { stats[item.id] = label+" · "+time }
         }
     }
 }
@@ -318,5 +340,33 @@ struct PackShelf: View {
             do { try await Task.detached { try ShelfStorage.install(file,root,folder) }.value }
             catch { model.error = error.localizedDescription }
         }
+    }
+}
+
+enum GraphicsProfile:String,CaseIterable {
+    case pvp = "PvP / Max FPS", balanced = "Balanced", quality = "Quality / Shaders", restore = "Restore options"
+    func apply(_ root:URL) throws {
+        let file = try ShelfStorage.child(root,"options.txt")
+        let backup = try ShelfStorage.child(root,"options.txt.pre-obsidian")
+        let marker = try ShelfStorage.child(root,"options.txt.ox-graphics")
+        let fm = FileManager.default
+        if self == .restore {
+            let bytes = try InstanceFiles.contents(backup)
+            try bytes.write(to:file,options:.atomic)
+            if fm.fileExists(atPath:marker.path) { try fm.removeItem(at:marker) }
+            return
+        }
+        let original = fm.fileExists(atPath:file.path) ? try InstanceFiles.contents(file) : Data()
+        guard let source = String(data:original,encoding:.utf8) else { throw StorageFailure.invalid }
+        if !fm.fileExists(atPath:backup.path) { try original.write(to:backup,options:.atomic) }
+        let i = self == .pvp ? 0 : self == .balanced ? 1 : 2
+        let values = ["graphicsMode":["0","1","1"],"fancyGraphics":["false","true","true"],
+                      "particles":["2","1","0"],"renderDistance":["4","8","12"],"simulationDistance":["5","5","8"],
+                      "entityShadows":["false","false","true"],"mipmapLevels":["0","2","4"],
+                      "biomeBlendRadius":["0","2","4"],"renderClouds":["false","fast","true"]]
+        var lines = source.components(separatedBy:.newlines).filter { !($0.isEmpty || values[$0.components(separatedBy:":")[0]] != nil) }
+        lines += values.keys.sorted().map { $0+":"+values[$0]![i] }
+        try Data((lines.joined(separator:"\n")+"\n").utf8).write(to:file,options:.atomic)
+        try Data(rawValue.utf8).write(to:marker,options:.atomic)
     }
 }

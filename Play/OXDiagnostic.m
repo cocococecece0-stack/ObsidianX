@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #import <UIKit/UIKit.h>
+#import <mach/mach.h>
 #import "OXDiagnostic.h"
 
 static dispatch_queue_t OXReports(void) {
@@ -21,6 +22,20 @@ static NSString *OXHome(void) {
 static NSMutableDictionary *session;
 static NSMutableArray *samples;
 static unsigned pending;
+static NSMutableDictionary *metric;
+static NSTimeInterval lastSave;
+static void OXCommitStats(void) {
+    if (!metric) return;
+    NSUserDefaults *d=NSUserDefaults.standardUserDefaults;
+    NSMutableArray *history=[[d arrayForKey:@"ox.sessions"] mutableCopy] ?: [NSMutableArray new];
+    if ([history.firstObject[@"start"] isEqual:metric[@"start"]]) [history removeObjectAtIndex:0];
+    [history insertObject:[metric copy] atIndex:0];
+    if (history.count>256) [history removeLastObject];
+    [d setObject:history forKey:@"ox.sessions"];
+    NSString *key=[@"ox.time." stringByAppendingString:metric[@"key"]];
+    [d setDouble:[metric[@"prior"] doubleValue]+[metric[@"duration"] doubleValue] forKey:key];
+    lastSave=NSDate.date.timeIntervalSince1970;
+}
 static void OXPersist(void) {
     if (!session) return;
     session[@"recent"] = samples;
@@ -47,6 +62,14 @@ void OXRecordLaunch(NSString *game, NSString *version, NSString *javaHome, int h
     } mutableCopy];
     dispatch_sync(OXReports(), ^{
         session = record;
+        NSString *key=game.lastPathComponent;
+        NSString *mods=[path stringByAppendingPathComponent:@"mods"];
+        NSArray *files=[NSFileManager.defaultManager contentsOfDirectoryAtPath:mods error:nil];
+        NSUInteger count=0;
+        for (NSString *file in files) if ([file.pathExtension.lowercaseString isEqual:@"jar"]) count++;
+        metric=[@{@"key":key,@"start":record[@"start"],@"duration":@0,@"mods":@(count),
+            @"prior":@([NSUserDefaults.standardUserDefaults doubleForKey:[@"ox.time." stringByAppendingString:key]])} mutableCopy];
+        OXCommitStats();
         samples = [NSMutableArray array];
         OXPersist();
     });
@@ -55,12 +78,35 @@ void OXSample(NSString *line, BOOL urgent) {
     dispatch_async(OXReports(), ^{
         if (!session) return;
         OXAppendSample(samples,line);
+        NSDate *start=metric[@"start"];
+        NSArray *cols=[line componentsSeparatedByString:@","];
+        if (cols.count>=2 && start) {
+            double fps=[cols[1] doubleValue];
+            metric[@"duration"]=@(-start.timeIntervalSinceNow);
+            if (fps>0) {
+                if (!metric[@"first"]) metric[@"first"]=metric[@"duration"];
+                NSInteger n=[metric[@"n"] integerValue]+1;
+                double avg=[metric[@"fps"] doubleValue];
+                metric[@"fps"]=@(avg+(fps-avg)/n);
+                metric[@"n"]=@(n);
+            }
+            if (NSDate.date.timeIntervalSince1970-lastSave>=15 || urgent || !metric[@"ram"]) {
+                mach_task_basic_info_data_t info;
+                mach_msg_type_number_t len=MACH_TASK_BASIC_INFO_COUNT;
+                if (task_info(mach_task_self(),MACH_TASK_BASIC_INFO,(task_info_t)&info,&len)==KERN_SUCCESS)
+                    metric[@"ram"]=@(MAX([metric[@"ram"] doubleValue],info.resident_size/1048576.0));
+                OXCommitStats();
+            }
+        }
         if (++pending >= 5 || urgent || samples.count == 1) OXPersist();
     });
 }
 void OXRecordExit(int code) {
     dispatch_sync(OXReports(), ^{
         session[@"exit"] = @(code);
+        metric[@"exit"]=@(code);
+        OXCommitStats();
+        metric=nil;
         OXPersist();
     });
 }

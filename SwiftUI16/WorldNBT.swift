@@ -1,5 +1,6 @@
 import Foundation
 import zlib
+import Darwin
 
 // Only rewrite Data.LevelName. Preserve unknown tags and original modified UTF-8 bytes.
 struct WorldNBT {
@@ -8,6 +9,8 @@ struct WorldNBT {
     private var remaining = 300_000
     private var name: Range<Int>?
     private(set) var mode: Int?
+    private(set) var seed:Int64?
+    private(set) var lastPlayed:Date?
     private let bytes: Data
 
     static func gzip(_ source: Data, encode: Bool) throws -> Data {
@@ -41,8 +44,8 @@ struct WorldNBT {
         try visit(10,depth:0,data:false)
         guard cursor == bytes.count else { throw StorageFailure.invalid }
     }
-    static func read(_ folder:URL) throws -> Data {
-        let file = try ShelfStorage.child(folder,"level.dat")
+    static func read(_ folder:URL,_ filename:String = "level.dat") throws -> Data {
+        let file = try ShelfStorage.child(folder,filename)
         guard try file.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile == true else { throw StorageFailure.invalid }
         let handle = try FileHandle(forReadingFrom:file)
         defer { try? handle.close() }
@@ -64,7 +67,7 @@ struct WorldNBT {
         let span = try take(count)
         return String(decoding:bytes[span],as:UTF8.self)
     }
-    private mutating func visit(_ type:Int,depth:Int,data:Bool) throws {
+    private mutating func visit(_ type:Int,depth:Int,data:Bool,generation:Bool = false) throws {
         remaining -= 1
         guard depth <= 64, remaining >= 0 else { throw StorageFailure.invalid }
         switch type {
@@ -82,13 +85,18 @@ struct WorldNBT {
                 let kind = try number(1)
                 if kind == 0 { break }
                 let key = try string()
-                if data && key == "GameType" && kind == 3 { mode = try number(4) }
+                if kind == 4 && ((data && key == "RandomSeed") || (generation && key == "seed")) {
+                    let value = Int64(try number(8))
+                    if generation || seed == nil { seed = value }
+                } else if data && key == "LastPlayed" && kind == 4 {
+                    lastPlayed = Date(timeIntervalSince1970:Double(try number(8))/1000)
+                } else if data && key == "GameType" && kind == 3 { mode = try number(4) }
                 else if data && key == "LevelName" && kind == 8 {
                     guard name == nil else { throw StorageFailure.invalid }
                     let start = cursor
                     _ = try string()
                     name = start..<cursor
-                } else { try visit(kind,depth:depth+1,data:depth == 0 && key == "Data") }
+                } else { try visit(kind,depth:depth+1,data:depth == 0 && key == "Data" && kind == 10,generation:data && key == "WorldGenSettings" && kind == 10) }
             }
         default: throw StorageFailure.invalid
         }
@@ -110,5 +118,33 @@ struct WorldNBT {
         var updated = bytes
         updated.replaceSubrange(name,with:Data([UInt8(text.count>>8),UInt8(text.count&255)])+text)
         return try Self.gzip(updated,encode:true)
+    }
+}
+
+enum WorldFixer {
+    static func usable(_ folder:URL,_ file:String) -> Bool {
+        guard let nbt = try? WorldNBT(WorldNBT.read(folder,file)) else { return false }
+        return nbt.mode != nil || nbt.seed != nil
+    }
+    static func repair(_ root:URL,_ name:String) throws {
+        let folder = try ShelfStorage.child(ShelfStorage.child(root,"saves"),name)
+        let file = try ShelfStorage.child(folder,"level.dat")
+        let lock = try ShelfStorage.child(folder,"session.lock")
+        let fm = FileManager.default
+        guard !usable(folder,"level.dat") || fm.fileExists(atPath:lock.path) else { throw StorageFailure.changed }
+        let save = try ShelfStorage.child(root,"World-Backups").appendingPathComponent(UUID().uuidString).appendingPathComponent(name)
+        try ShelfStorage.copyTree(folder,save)
+        // A normal session.lock persists across launches. Only rotate an unlocked file on explicit repair.
+        let fd = Darwin.open(lock.path,O_RDWR | O_CREAT | O_NOFOLLOW,0o600)
+        guard fd >= 0 else { throw StorageFailure.invalid }
+        defer { Darwin.close(fd) }
+        guard lockf(fd,F_TLOCK,0) == 0 else { throw PackError("World is in use") }
+        if !usable(folder,"level.dat") {
+            let old = try WorldNBT.read(save,"level.dat_old")
+            guard usable(save,"level.dat_old"),try WorldNBT.read(folder,"level.dat_old") == old,
+                  (try? WorldNBT.read(folder)) == (try? WorldNBT.read(save)) else { throw StorageFailure.changed }
+            try old.write(to:file,options:.atomic)
+        }
+        try fm.removeItem(at:lock)
     }
 }

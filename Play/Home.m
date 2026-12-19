@@ -385,7 +385,13 @@ extern NSString *OXCommitProfile(NSDictionary *item);
         if (failure) return @{@"error":failure};
         if ([nav respondsToSelector:@selector(reloadProfileList)]) [nav reloadProfileList];
         return [self snapshot];
-    } else if ([action isEqual:@"layout"]) return OXReadPads([d[@"reset"] boolValue]);
+    } else if ([action isEqual:@"layout"]) {
+        if (d[@"choices"] && getenv("AME_HOME")) {
+            NSString *dir=[@(getenv("AME_HOME")).stringByResolvingSymlinksInPath stringByAppendingPathComponent:@"controlmap"];
+            return @{@"path":dir,@"active":[PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"] ?: @""};
+        }
+        return OXReadPads([d[@"reset"] boolValue]);
+    }
     else if ([action isEqual:@"list"]) return OXManageFiles(d,NO);
     else if ([action isEqual:@"hud"]) OXSet(@"ox.hud",[d[@"value"] boolValue]);
     else if ([action isEqual:@"logs"]) setPrefBool(@"general.debug_logging",[d[@"value"] boolValue]);
@@ -403,7 +409,15 @@ extern NSString *OXCommitProfile(NSDictionary *item);
         if (![PLProfiles.current.selectedProfileName isEqual:d[@"name"]]) return @{@"error":OXText(@"Active instance changed.")};
         if ([action isEqual:@"toggle"]) return OXManageFiles(d,YES);
         NSString *failure=nil;
-        if ([action isEqual:@"save"]) failure=OXWritePads(d[@"pads"]);
+        if ([action isEqual:@"save"] && d[@"binding"]) {
+            NSString *file=d[@"binding"];
+            if (![file isKindOfClass:NSString.class] || ![file hasPrefix:@"OX-"] || ![file hasSuffix:@".json"] ||
+                file.length!=44 || ![[NSUUID alloc] initWithUUIDString:[file substringWithRange:NSMakeRange(3,36)]])
+                return @{@"error":OXText(@"Invalid layout")};
+            NSMutableDictionary *item=[PLProfiles.current.selectedProfile mutableCopy];
+            item[@"defaultTouchCtrl"]=file;
+            failure=OXCommitProfile(item);
+        } else if ([action isEqual:@"save"]) failure=OXWritePads(d[@"pads"]);
         else if ([action isEqual:@"settings"]) {
             NSMutableDictionary *item=[PLProfiles.current.selectedProfile mutableCopy];
             if (![(@[@"0",@"8",@"17",@"21",@"25"]) containsObject:d[@"java"]] || ![self snapshot][@"renderers"][d[@"renderer"]])
