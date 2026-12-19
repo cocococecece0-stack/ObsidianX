@@ -28,20 +28,23 @@ final class LauncherViewModel: ObservableObject {
         if username.isEmpty { send("player"); return }
         let instance = selectedID
         guard let root = directory(instance) else { error = oxText("Instance folder unavailable"); return }
+        let trial = data["trial"] as? Bool == true
+        if trial && UserDefaults.standard.string(forKey:"trial.base."+root.path) == nil {
+            error = oxText("Add mods before a trial");return
+        }
         preparing = true
         Task { @MainActor in
             defer { preparing = false }
             do {
                 try await Task.detached(priority: .userInitiated) { try InstanceFiles.backup(root); try ShelfStorage.beforeLaunch(root) }.value
                 guard instance == selectedID, ready, !busy else { return }
-                if data["trial"] as? Bool == true {
-                    guard UserDefaults.standard.string(forKey:"trial.base."+root.path) != nil else { error = oxText("Add mods before a trial");return }
-                    UserDefaults.standard.set(Date(),forKey:"trial.start."+root.path)
-                } else { InstanceFiles.clearTrial(root) }
+                let started = Date()
                 let response = call(command, data)
                 if let reason = response["error"] as? String { error = reason; return }
                 update(response)
                 if busy {
+                    if trial { UserDefaults.standard.set(started,forKey:"trial.start."+root.path) }
+                    else { InstanceFiles.clearTrial(root) }
                     launching = true
                     splashTask?.cancel()
                     splashTask = Task { @MainActor in

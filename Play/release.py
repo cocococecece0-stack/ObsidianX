@@ -124,6 +124,8 @@ def integrate(edit):
     change(dl, '    if (!OXVanillaURL(source)) {', '''    if (!OXVanillaURL(source) && !(OXRepositories(source).count && sha.length==40)) {''')
     change(dl, '@"Недоступный источник %@ для %@. Выберите Vanilla 1.20.5."', 'OXText(@"Unsupported source %@ for %@")')
     change(dl, '    if (getPrefBool(@"general.check_sha")) {', '    if (sha.length == 40 || getPrefBool(@"general.check_sha")) {')
+    change(dl, '    for (NSString *name in assets[@"objects"]) {', '    for (NSString *name in assets[@"objects"]) @autoreleasepool {')
+    change(dl, '    for (NSDictionary *library in self.metadata[@"libraries"]) {', '    for (NSDictionary *library in self.metadata[@"libraries"]) @autoreleasepool {')
     change(dl, '    NSData *data = [NSData dataWithContentsOfFile:path];', '    NSData *data = [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil];')
     change(dl, '            NSArray *libTasks = [self downloadClientLibraries];', '''            dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0), ^{
             NSDictionary *failure=OXResolveLibraries(self.metadata[@"libraries"], self.progress);

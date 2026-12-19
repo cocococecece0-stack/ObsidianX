@@ -19,6 +19,13 @@ struct HomeView: View {
             let scale = min(max(0, geo.size.width - 16) / 746, max(0, geo.size.height - 8) / 342)
             HStack(spacing: 12) {
                 sidebar.frame(width: 166, height: 342)
+                    .background(alignment:.trailing) {
+                        // Extend from the rail divider. Only the backdrop crosses the safe area.
+                        let inset = geo.safeAreaInsets
+                        p.rail.frame(width:(geo.size.width+inset.leading)/max(0.1,scale),
+                                     height:(geo.size.height+2*max(inset.top,inset.bottom))/max(0.1,scale))
+                            .allowsHitTesting(false)
+                    }
                 if model.route == .play {
                 VStack(spacing: 10) {
                     banner
@@ -44,10 +51,6 @@ struct HomeView: View {
             .minimumScaleFactor(0.78)
             .scaleEffect(scale)
             .frame(width: geo.size.width, height: geo.size.height)
-            .background(alignment:.leading) {
-                p.rail.frame(width:max(0,(geo.size.width - 746*scale)/2 + 172*scale + geo.safeAreaInsets.leading))
-                    .offset(x:-geo.safeAreaInsets.leading).ignoresSafeArea(.all)
-            }
         }
         .background { LauncherBackdrop(p: p).ignoresSafeArea(.all) }
         .preferredColorScheme(.dark)

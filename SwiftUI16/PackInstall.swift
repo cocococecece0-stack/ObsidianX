@@ -107,8 +107,14 @@ extension PackArchive {
             let meta = try JSONDecoder().decode([String:String].self,from:read("obsidianx.json"))
             guard let version = meta["version"],PackTarget.valid(version) else { throw StorageFailure.invalid }
             let build = GameInstance(name:"",version:version)
-            let pieces = version.components(separatedBy:"-")
-            let pin = build.loader == "Vanilla" ? nil : build.loader == "Fabric" || build.loader == "Quilt" ? pieces.dropFirst(2).first : pieces.last
+            let pin:String?
+            switch build.loader {
+            case "Fabric","Quilt":
+                pin = String(version.dropFirst((build.loader.lowercased()+"-loader-").count).dropLast(build.release.count+1))
+            case "Forge": pin = String(version.dropFirst((build.release+"-forge-").count))
+            case "NeoForge": pin = String(version.dropFirst("neoforge-".count))
+            default: pin = nil
+            }
             target = PackTarget(build.release,build.loader,pin)
         } else if !paths.contains(where:Self.allowed) { throw StorageFailure.invalid }
         for prefix in (mr ? ["overrides/","client-overrides/"] : [""]) {

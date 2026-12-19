@@ -75,14 +75,14 @@ struct PackWorkshop:View {
         for dir in PackArchive.folders+["saves","logs","screenshots"] {
             try fm.createDirectory(at:root.appendingPathComponent(dir),withIntermediateDirectories:false)
         }
-        try InstanceFiles.beforeMods(root)
         defer { if !committed { InstanceFiles.clearTrial(root) } }
+        try await Task.detached { try InstanceFiles.beforeMods(root) }.value
         var build = prepared ?? target, pads:Data?
         if archive != nil || remote {
             let local = root.appendingPathComponent(".download")
             if remote {
                 let data = try await PackHTTP.get(link,sha:digest.isEmpty ? nil : digest,max:512<<20)
-                try data.write(to:local)
+                try await Task.detached { try data.write(to:local) }.value
             }
             let url = archive ?? local
             let scope = url.startAccessingSecurityScopedResource()
@@ -119,15 +119,14 @@ struct PackWorkshop:View {
                     }
                 }
             }.disabled(link.isEmpty)
-        }.textFieldStyle(.roundedBorder)
+        }.textFieldStyle(.plain).padding(9).tile(p)
     }
     @ViewBuilder private var tools:some View {
         if fresh {
             HStack {
-                TextField("Minecraft",text:$game).textFieldStyle(.roundedBorder).frame(width:125)
-                Picker(oxText("Loader"),selection:$loader) {
-                    ForEach(["Fabric","Quilt","Forge","NeoForge"]+(mode == .packs ? ["Vanilla"] : []),id:\.self) { Text($0) }
-                }.pickerStyle(.segmented)
+                TextField("Minecraft",text:$game).textFieldStyle(.plain).padding(8).tile(p).frame(width:125)
+                let loaders = ["Fabric","Quilt","Forge","NeoForge"]+(mode == .packs ? ["Vanilla"] : [])
+                ShelfTabs(labels:loaders,index:Binding(get:{ loaders.firstIndex(of:loader) ?? 0 },set:{ loader = loaders[$0] }),p:p).buttonStyle(.plain)
             }
         }
         if mode == .migrate {
@@ -142,7 +141,8 @@ struct PackWorkshop:View {
             if fresh {
                 HStack {
                     Toggle(oxText("Include controls"),isOn:$includeLayout).fixedSize()
-                    Button("+ ZIP / MRPACK") { picking = true }
+                    Spacer()
+                    ShelfButton(name:"ZIP / MRPACK",icon:"square.and.arrow.down",p:p,primary:true) { picking = true }.buttonStyle(.plain)
                     Button(oxText("Export")) {
                         run {
                             let root = try directory(),id = model.current.version
@@ -153,9 +153,8 @@ struct PackWorkshop:View {
                     if let share { ShareLink(item:share) }
                 }
                 HStack {
-                    Picker(oxText("Build weight"),selection:$weight) {
-                        ForEach(BuildWeight.allCases,id:\.self) { Text(oxText($0.rawValue)) }
-                    }.pickerStyle(.segmented)
+                    let weights = BuildWeight.allCases
+                    ShelfTabs(labels:weights.map{oxText($0.rawValue)},index:Binding(get:{ weights.firstIndex(of:weight) ?? 0 },set:{ weight = weights[$0] }),p:p).buttonStyle(.plain)
                     Toggle(oxText("All in one"),isOn:$all).fixedSize()
                 }
             }
@@ -164,13 +163,13 @@ struct PackWorkshop:View {
             source
             if loader != "Vanilla" {
                 HStack {
-                    TextField(oxText("Search Modrinth"),text:$query).textFieldStyle(.roundedBorder)
+                    TextField(oxText("Search Modrinth"),text:$query).textFieldStyle(.plain).padding(8).tile(p)
                     Button(oxText("Search")) { run { results = try await provider.search(query);if results.isEmpty { message = oxText("No matches") } } }
                     if fresh {
                         Button(oxText("Build selection")) { run { try await build(results.prefix(weight.limit).map(\.id)) } }.disabled(results.isEmpty)
                     }
                     if loader == "Fabric" {
-                        Button(oxText("Optimize")) { run { try await build(["sodium","lithium","ferrite-core"]) } }
+                        Button(oxText("Optimize")) { run { try await build(["sodium","lithium","ferrite-core"]) } }.buttonStyle(.borderedProminent)
                     }
                 }
                 ForEach(results) { item in
@@ -205,9 +204,11 @@ struct PackWorkshop:View {
         VStack {
             HStack {
                 Button(oxText("Back")) { dismiss() }
-                Spacer();Text(oxText(mode.rawValue)).bold();Spacer()
+                Spacer();Text(oxText(mode.rawValue)).font(.brandPixel(15,bold:true));Spacer()
+                if !fresh { Text(game+" · "+loader).font(.caption.monospacedDigit()).foregroundColor(p.secondary) }
                 if running { ProgressView() }
             }
+            Rectangle().fill(p.line).frame(height:0.5)
             ScrollView {
                 VStack(alignment:.leading,spacing:12) {
                     if !message.isEmpty { Text(message).textSelection(.enabled) }
@@ -218,10 +219,11 @@ struct PackWorkshop:View {
                             DispatchQueue.main.asyncAfter(deadline:.now()+0.6) { model.send("instances",["installer":installer.path]) }
                         }.buttonStyle(.borderedProminent)
                     } else if let plan { review(plan) } else { tools }
-                }.padding()
+                }.padding(8)
             }
         }.padding().background(p.background.ignoresSafeArea()).tint(p.accent).foregroundColor(p.text)
-        .font(.subheadline).autocorrectionDisabled().textInputAutocapitalization(.never)
+        .font(.system(size:13,weight:.medium)).buttonStyle(.bordered).controlSize(.small)
+        .toggleStyle(CompactSwitch(p:p)).autocorrectionDisabled().textInputAutocapitalization(.never)
         .disabled(running).interactiveDismissDisabled(running)
         .onAppear {
             game = model.current.release
