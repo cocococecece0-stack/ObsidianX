@@ -6,13 +6,14 @@ struct ShelfSlider: View {
     @Binding var value: Double
     var range:ClosedRange<Double> = 0...100
     var suffix = "%"
+    var automatic = false
     var finish:()->Void = {}
     var body: some View {
         VStack(spacing:0) {
             HStack {
                 Text(title)
                 Spacer()
-                Text(String(Int(value.rounded()))+suffix).monospacedDigit().font(.caption2)
+                Text(automatic ? "Game default" : String(Int(value.rounded()))+suffix).monospacedDigit().font(.caption2)
             }
             GeometryReader { g in
                 let track = max(1,g.size.width - 12)

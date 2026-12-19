@@ -29,7 +29,7 @@ struct MainView: View {
                     VStack {
                         model.artwork(model.cover).resizable().scaledToFill().frame(width: 282, height: 108).clipped().cornerRadius(16)
                         Text("ObsidianX").font(.voxel(30,bold:true)).foregroundStyle(p.brand)
-                        Text(model.preparing ? "Копируем config и mods…" : model.status).foregroundStyle(p.secondary)
+                        Text(model.preparing ? "Резервное копирование…" : (theme.streamerMode ? "Запуск…" : model.status)).foregroundStyle(p.secondary)
                     }
                 }
             }

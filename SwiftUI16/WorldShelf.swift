@@ -223,12 +223,12 @@ private struct WorldLabel: View {
                 Text(hidden ? "World" : name).font(.voxel(11,bold:true)).truncationMode(.middle)
                 Text(bytes).monospacedDigit().foregroundColor(p.secondary)
             }
-        }.task(id:root) {
+        }.task(id:name) {
             guard let root, let folder = try? ShelfStorage.child(root.appendingPathComponent("saves"),name) else { return }
             let result = await Task.detached(priority:.utility) {
                 (try? ShelfStorage.size(folder), try? InstanceFiles.contents(folder.appendingPathComponent("icon.png")))
             }.value
-            if let n = result.0 { bytes = ByteCountFormatter.string(fromByteCount:n,countStyle:.file) }
+            bytes = result.0.map { ByteCountFormatter.string(fromByteCount:$0,countStyle:.file) } ?? "—"
             if let data = result.1, let icon = UIImage(data:data), icon.size.width <= 512, icon.size.height <= 512 { image = icon }
         }
     }

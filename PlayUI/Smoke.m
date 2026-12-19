@@ -67,7 +67,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
 - (void)capturePages:(NSArray *)pages home:(LauncherNewsViewController *)home index:(NSUInteger)i finished:(dispatch_block_t)done {
     if (i == pages.count) { done(); return; }
     [home.shell show:pages[i]];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,600*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(i == 3 ? 1200 : 600)*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
         [self capture:[NSString stringWithFormat:@"Swift%lu.png",(unsigned long)i]];
         [self capturePages:pages home:home index:i+1 finished:done];
     });

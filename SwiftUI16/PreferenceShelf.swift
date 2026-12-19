@@ -74,8 +74,8 @@ struct PreferenceShelf:View {
                     }
                 } label: { Text((model.renderers[model.renderer] ?? model.renderer)+" ▾").padding(4).tile(p) }
             }
-            ShelfSlider(title:fps == 0 ? "Max FPS · Game default" : "Max FPS",value:Binding(get:{fps == 0 ? 120 : fps},set:{fps = $0}),range:10...260,suffix:"")
-            ShelfSlider(title:volume < 0 ? "Volume · Game" : "Volume",value:Binding(get:{volume < 0 ? 100 : volume},set:{volume = $0}))
+            ShelfSlider(title:"Max FPS",value:Binding(get:{fps == 0 ? 120 : fps},set:{fps = $0}),range:10...260,suffix:"",automatic:fps == 0)
+            ShelfSlider(title:"Volume",value:Binding(get:{volume < 0 ? 100 : volume},set:{volume = $0}),automatic:volume < 0)
         }
     }
     var account:some View {

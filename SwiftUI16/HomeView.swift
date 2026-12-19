@@ -88,15 +88,16 @@ struct HomeView: View {
     }
 
     private func row(_ item: LauncherRoute) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: item == .instances ? 3 : 6) {
             Image(systemName: item.icon).frame(width: 15)
                 .foregroundColor(item == model.route ? p.pink : p.secondary)
-            Text(item.rawValue).font(.voxel(10))
+            Text(item.rawValue).font(.voxel(item == .instances ? 8.5 : 10))
+                .minimumScaleFactor(0.62).allowsTightening(true)
             Spacer(minLength: 0)
             if item == .instances {
                 Text(String(model.instances.count)).font(.system(size:9,design:.monospaced)).fixedSize().padding(3).background(p.line,in:Capsule())
             }
-        }.padding(.horizontal, 7).frame(height: 29)
+        }.padding(.horizontal, item == .instances ? 5 : 7).frame(height: 29)
             .background {
                 RoundedRectangle(cornerRadius: 6).fill(p.action).opacity(item == model.route ? 0.57 : 0)
             }
