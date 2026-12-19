@@ -1,0 +1,219 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+enum WorkshopMode:String,Identifiable {
+    case browse = "Browse compatible mods", optimize = "Optimize", packs = "Build workshop", migrate = "Migrate mods"
+    var id:String { rawValue }
+}
+struct PackWorkshop:View {
+    @ObservedObject var model:LauncherModel
+    let p:OXPalette
+    let mode:WorkshopMode
+    @Environment(\.dismiss) var dismiss
+    @State private var game = "", loader = "Fabric", query = "", link = "", digest = ""
+    @State private var includeLayout = false, all = false, picking = false, running = false
+    @State private var weight = BuildWeight.light
+    @State private var message = ""
+    @State private var results = [ProjectHit]()
+    @State private var plan:PackPlan?
+    @State private var prepared:PackTarget?
+    @State private var share:URL?, installer:URL?
+    private var fresh:Bool { mode == .packs || mode == .migrate }
+    private var target:PackTarget { PackTarget(game,loader) }
+    private var provider:ModrinthProvider { ModrinthProvider(target:fresh ? target.instance : model.current) }
+    private var fm:FileManager { .default }
+    @MainActor private func run(_ operation:@escaping @MainActor () async throws -> Void) {
+        running = true;message = ""
+        Task {
+            defer { running = false }
+            do { try await operation() }
+            catch { message = error.localizedDescription }
+        }
+    }
+    private func directory() throws -> URL {
+        guard let root = model.directory(model.selectedID) else { throw StorageFailure.invalid }
+        return root
+    }
+    private func build(_ seeds:[String]) async throws {
+        var next = PackPlan()
+        for id in seeds {
+            var trial = next
+            do {
+                try await trial.resolve([id],provider:provider,weight:fresh ? weight : nil)
+                next = trial
+            } catch is PackError where fresh && seeds.count > 1 { next.missing.append(id) }
+        }
+        guard !next.entries.isEmpty else { throw PackError("Incompatible project or dependency") }
+        if all && fresh { try await next.extras(provider,weight:weight) }
+        prepared = target; plan = next
+    }
+    private func install(_ plan:PackPlan) async throws {
+        let root = try directory()
+        let stage = root.appendingPathComponent(".pack-"+UUID().uuidString)
+        defer { try? fm.removeItem(at:stage) }
+        try await plan.stage(stage)
+        try await Task.detached { try InstanceFiles.mergeMods(stage,root) }.value
+        model.reloadMods();self.plan = nil;message = oxText("Installed")
+    }
+    private func create(archive:URL? = nil,remote:Bool = false) async throws {
+        guard let path = model.call("instances",["root":true])["path"] as? String else { throw StorageFailure.invalid }
+        let base = URL(fileURLWithPath:path), uid = UUID().uuidString
+        let root = base.appendingPathComponent("ox-"+uid)
+        try fm.createDirectory(at:root,withIntermediateDirectories:false)
+        var committed = false
+        defer { if !committed { try? fm.removeItem(at:root) } }
+        for dir in PackArchive.folders+["saves","logs","screenshots"] {
+            try fm.createDirectory(at:root.appendingPathComponent(dir),withIntermediateDirectories:false)
+        }
+        var build = prepared ?? target, pads:Data?
+        if archive != nil || remote {
+            let local = root.appendingPathComponent(".download")
+            if remote {
+                let data = try await PackHTTP.get(link,sha:digest.isEmpty ? nil : digest,max:512<<20)
+                try data.write(to:local)
+            }
+            let url = archive ?? local
+            let scope = url.startAccessingSecurityScopedResource()
+            defer { if scope { url.stopAccessingSecurityScopedResource() };if remote { try? fm.removeItem(at:local) } }
+            let zip = try await Task.detached { try PackArchive(url) }.value
+            (build,pads) = try await zip.unpack(root,fallback:target,includeLayout:includeLayout)
+        } else if let plan { try await plan.stage(root) }
+        let (id,jar) = try await build.prepare(base)
+        guard model.send("instances",["adopt":uid,"version":id]) else { throw PackError("Cannot save instance") }
+        committed = true
+        self.plan = nil;prepared = nil;installer = jar
+        if let pads,!model.send("save",["name":model.selectedID,"pads":pads]) { throw PackError("Layout not applied") }
+        message = oxText("Installed")+" · "+id
+    }
+    @ViewBuilder private var source:some View {
+        HStack {
+            TextField("https://",text:$link)
+            TextField("SHA-512",text:$digest)
+            Button(oxText("Import")) {
+                run {
+                    if fresh { try await create(remote:true) }
+                    else {
+                        guard let name = URL(string:link)?.lastPathComponent,PackArchive.safe(name),name.hasSuffix(".jar"),!name.contains("/"),digest.count == 128 else { throw StorageFailure.invalid }
+                        let data = try await PackHTTP.get(link,sha:digest)
+                        let root = try directory()
+                        try await Task.detached {
+                            let stage = root.appendingPathComponent(".pack-"+UUID().uuidString)
+                            defer { try? FileManager.default.removeItem(at:stage) }
+                            try PackHTTP.save(data,stage.appendingPathComponent("mods/"+name))
+                            try InstanceFiles.mergeMods(stage,root)
+                        }.value
+                        message = oxText("Installed");model.reloadMods()
+                    }
+                }
+            }.disabled(link.isEmpty)
+        }.textFieldStyle(.roundedBorder)
+    }
+    @ViewBuilder private var tools:some View {
+        if fresh {
+            HStack {
+                TextField("Minecraft",text:$game).textFieldStyle(.roundedBorder).frame(width:125)
+                Picker(oxText("Loader"),selection:$loader) {
+                    ForEach(["Fabric","Quilt","Forge","NeoForge"]+(mode == .packs ? ["Vanilla"] : []),id:\.self) { Text($0) }
+                }.pickerStyle(.segmented)
+            }
+        }
+        if mode == .migrate {
+            Button(oxText("Migrate mods")) {
+                run {
+                    let files = try InstanceFiles.list(directory(),"mods",extensions:["jar","disabled"]).filter{$0.lastPathComponent.hasSuffix(".jar") || $0.lastPathComponent.hasSuffix(".jar.disabled")}
+                    plan = try await PackPlan.migrate(files,provider:provider);prepared = target
+                }
+            }.buttonStyle(.borderedProminent)
+        } else {
+            if fresh {
+                HStack {
+                    Toggle(oxText("Include controls"),isOn:$includeLayout).fixedSize()
+                    Button("+ ZIP / MRPACK") { picking = true }
+                    Button(oxText("Export")) {
+                        run {
+                            let root = try directory(),id = model.current.version
+                            let data = includeLayout ? model.call("layout",[:])["pads"] as? Data : nil
+                            share = try await Task.detached { try PackArchive.save(root,version:id,layout:data) }.value
+                        }
+                    }
+                    if let share { ShareLink(item:share) }
+                }
+                HStack {
+                    Picker(oxText("Build weight"),selection:$weight) {
+                        ForEach(BuildWeight.allCases,id:\.self) { Text(oxText($0.rawValue)) }
+                    }.pickerStyle(.segmented)
+                    Toggle(oxText("All in one"),isOn:$all).fixedSize()
+                }
+            }
+            source
+            if loader != "Vanilla" {
+                HStack {
+                    TextField(oxText("Search Modrinth"),text:$query).textFieldStyle(.roundedBorder)
+                    Button(oxText("Search")) { run { results = try await provider.search(query);if results.isEmpty { message = oxText("No matches") } } }
+                    if fresh {
+                        Button(oxText("Build selection")) { run { try await build(results.prefix(weight.limit).map(\.id)) } }.disabled(results.isEmpty)
+                    }
+                    if loader == "Fabric" {
+                        Button(oxText("Optimize")) { run { try await build(["sodium","lithium","ferrite-core"]) } }
+                    }
+                }
+                ForEach(results) { item in
+                    Button { run { try await build([item.id]) } } label: {
+                        HStack { Text(item.title);Spacer();Text(game+" · "+loader);Image(systemName:"plus.circle") }.padding(10).tile(p)
+                    }
+                }
+            }
+        }
+    }
+    @ViewBuilder private func review(_ value:PackPlan) -> some View {
+        HStack {
+            Text(oxText("Compatible")+" · "+game+" · "+loader).bold()
+            Spacer()
+            Text(ByteCountFormatter.string(fromByteCount:Int64(value.bytes),countStyle:.file))
+            Button(oxText("Cancel")) { plan = nil; prepared = nil }
+            Button(oxText(fresh ? "New Instance" : "Install")) { run { if fresh { try await create() } else { try await install(value) } } }
+                .buttonStyle(.borderedProminent).disabled(value.entries.isEmpty)
+        }
+        if !value.missing.isEmpty { Text(oxText("Not migrated or skipped")+"\n"+value.missing.joined(separator:"\n")).foregroundColor(p.secondary) }
+        ForEach(value.entries.keys.sorted(),id:\.self) { name in
+            if let version = value.entries[name],let asset = version.file {
+                HStack {
+                    Image(systemName:"checkmark.circle.fill").foregroundColor(p.accent)
+                    Text(name);Spacer();Text(version.version_number)
+                    Text(ByteCountFormatter.string(fromByteCount:Int64(asset.size),countStyle:.file))
+                }.padding(9).background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:10))
+            }
+        }
+    }
+    var body:some View {
+        VStack {
+            HStack {
+                Button(oxText("Back")) { dismiss() }
+                Spacer();Text(oxText(mode.rawValue)).bold();Spacer()
+                if running { ProgressView() }
+            }
+            ScrollView {
+                VStack(alignment:.leading,spacing:12) {
+                    if !message.isEmpty { Text(message).textSelection(.enabled) }
+                    if let installer {
+                        Button(oxText("Finish loader installation")) {
+                            dismiss()
+                            DispatchQueue.main.asyncAfter(deadline:.now()+0.6) { model.send("instances",["installer":installer.path]) }
+                        }.buttonStyle(.borderedProminent)
+                    } else if let plan { review(plan) } else { tools }
+                }.padding()
+            }
+        }.padding().background(p.background.ignoresSafeArea()).tint(p.accent).foregroundColor(p.text)
+        .font(.subheadline).autocorrectionDisabled().textInputAutocapitalization(.never)
+        .disabled(running).interactiveDismissDisabled(running)
+        .onAppear {
+            game = model.current.release
+            if !fresh { loader = model.current.loader }
+            if mode == .optimize { run { try await build(["sodium","lithium","ferrite-core"]) } }
+        }
+        .onChange(of:game) { _ in results = [] }.onChange(of:loader) { _ in results = [] }
+        .fileImporter(isPresented:$picking,allowedContentTypes:[.data]) { result in
+            if case .success(let url) = result { run { try await create(archive:url) } }
+        }
+    }
+}

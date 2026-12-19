@@ -6,6 +6,11 @@
 int main(int argc, char **argv) {
     @autoreleasepool {
         CHECK(argc == 2);
+        CHECK(OXRepositories([NSURL URLWithString:@"https://maven.fabricmc.net/net/fabricmc/a.jar"]).count==3);
+        CHECK(!OXRepositories([NSURL URLWithString:@"https://maven.fabricmc.net.evil.invalid/a.jar"]).count);
+        CHECK(!OXRepositories([NSURL URLWithString:@"https://maven.fabricmc.net/a/../b.jar"]).count);
+        CHECK(OXIntermediaryPin(@"net/fabricmc/intermediary/1.20.5/intermediary-1.20.5.jar").length==40);
+        CHECK(OXJavaForVersion(@"quilt-loader-0.26.4-1.20.5")==21 && OXJavaForVersion(@"neoforge-20.4.1")==17);
         OXPacer pacer={0};
         for(int i=1;i<=40;i++) CHECK(OXExcessDelay(&pacer,i/60.,60)==0);
         for(int i=1;i<=4;i++) {

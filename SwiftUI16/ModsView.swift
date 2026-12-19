@@ -90,8 +90,9 @@ struct ModsView: View {
                 HStack {
                     Text(tab == 2 ? oxText("Saves & Worlds") : oxText("Mod Manager")).font(.headline)
                     Spacer()
-                    if tab == 0 && model.current.loader == "Fabric" {
-                        Button(oxText("Optimize")) { model.send("catalog",["optimize":true]) }
+                    if tab == 0 && model.current.loader != "Vanilla" {
+                        Button(oxText("Trial launch")) { model.send("launch",["trial":true]) }
+                        if model.current.loader == "Fabric" { Button(oxText("Optimize")) { model.send("catalog",["optimize":true]) } }
                         Button("Modrinth +") { model.send("catalog") }
                     }
                 }

@@ -51,6 +51,8 @@ struct DiagnosticsView: View {
     @State private var text = ""
     @State private var query = ""
     @State private var filter = 0
+    @State private var trial:URL?
+    @State private var rolling = false
     @State private var copied = false
     @Environment(\.dismiss) var dismiss
     var filtered: String {
@@ -72,6 +74,18 @@ struct DiagnosticsView: View {
                     copied = true
                 }.disabled(filtered.isEmpty)
             }
+            if let trial {
+                Button(oxText("Roll back recently added mods")) {
+                    rolling = true
+                    Task {
+                        defer { rolling = false }
+                        do {
+                            try await Task.detached { try InstanceFiles.rollbackTrial(trial) }.value
+                            model.reloadMods();self.trial = nil;dismiss()
+                        } catch { result = error.localizedDescription }
+                    }
+                }.buttonStyle(.borderedProminent).disabled(rolling)
+            }
             if !cause.isEmpty { doctor }
             if !result.isEmpty { Text(result).foregroundColor(.orange) }
             Picker(oxText("Filter"), selection: $filter) {
@@ -86,6 +100,7 @@ struct DiagnosticsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }.padding().onAppear {
+            if let root = model.directory(model.selectedID),InstanceFiles.trialFailed(root) { trial = root }
             let reply = model.call("signals", ["name":model.selectedID])
             text = reply["text"] as? String ?? ""
             let data = reply["doctor"] as? [String:String] ?? [:]

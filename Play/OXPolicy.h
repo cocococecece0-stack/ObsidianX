@@ -17,7 +17,28 @@ static inline NSString *OXBuildLabel(void) {
 static inline NSString *OXHeat(NSInteger t) {
     return (@[OXText(@"Normal"),OXText(@"Warm"),OXText(@"Hot"),OXText(@"Overheating")])[MIN(3,MAX(0,t))];
 }
+static inline NSArray<NSURL *> *OXRepositories(NSURL *url) {
+    if (![url.scheme isEqual:@"https"] || url.user || url.password || url.port || url.query || url.fragment ||
+        ![url.path hasSuffix:@".jar"] || [url.path containsString:@".."] ||
+        ![url.path rangeOfString:@"^/[A-Za-z0-9_+./-]+$" options:NSRegularExpressionSearch].length) return @[];
+    if ([url.host isEqual:@"maven.fabricmc.net"]) {
+        return @[url,[NSURL URLWithString:[@"https://maven2.fabricmc.net" stringByAppendingString:url.path]],
+                    [NSURL URLWithString:[@"https://bmclapi2.bangbang93.com/maven" stringByAppendingString:url.path]]];
+    }
+    return [@[@"maven.quiltmc.org",@"maven.minecraftforge.net",@"maven.neoforged.net",@"repo.maven.apache.org"] containsObject:url.host] ? @[url] : @[];
+}
+
+static inline NSString *OXIntermediaryPin(NSString *path) {
+    return (@{@"net/fabricmc/intermediary/1.20.1/intermediary-1.20.1.jar":@"97d0bff94981e37bd7a4362deee53c9a84e3fb21",
+              @"net/fabricmc/intermediary/1.20.5/intermediary-1.20.5.jar":@"a412caad38f7036f6149ef936d3014b823ea349a"})[path];
+}
 static inline NSInteger OXJavaForVersion(NSString *version) {
+    if ([version hasPrefix:@"fabric-loader-"] || [version hasPrefix:@"quilt-loader-"]) version=[version componentsSeparatedByString:@"-"].lastObject;
+    else if ([version containsString:@"-forge-"]) version=[version componentsSeparatedByString:@"-"].firstObject;
+    else if ([version hasPrefix:@"neoforge-"]) {
+        NSArray *parts=[[version substringFromIndex:9] componentsSeparatedByString:@"."];
+        if (parts.count>=2) version=[NSString stringWithFormat:@"1.%@.%@",parts[0],parts[1]];
+    }
     NSArray *v = [version componentsSeparatedByString:@"."];
     if (v.count < 2) return 8;
     NSInteger major = [v[0] integerValue], minor = [v[1] integerValue];

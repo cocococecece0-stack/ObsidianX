@@ -144,6 +144,7 @@ struct BuildShelf: View {
                         .background(p.highlight.opacity(filter == i ? 1 : 0)).background(p.panel).clipShape(Capsule())
                 }
                 Spacer()
+                Menu { Button(oxText("Build workshop")) { model.workshop = .packs }; Button(oxText("Migrate mods")) { model.workshop = .migrate } } label: { Image(systemName:"shippingbox.fill").padding(6).tile(p) }.disabled(hidden || model.busy)
                 Button(oxText("Versions")) { model.send("versions") }.padding(6).tile(p)
                 Button(oxText("Diff & Files")) { model.detail = .library }.padding(6).tile(p)
             }
@@ -224,12 +225,12 @@ struct PackShelf: View {
             ShelfTabs(labels:[oxText("Mods"),oxText("Resource Packs"),oxText("Shaders"),oxText("Browse")],index:$tab,p:p)
             if tab == 3 {
                 Spacer()
-                Text("Modrinth · Fabric").font(.headline)
-                if model.current.loader == "Fabric" {
-                    ShelfButton(name:oxText("Optimize"),icon:"bolt.fill",p:p) { model.send("catalog",["optimize":true]) }
+                Text("Modrinth · "+model.current.loader).font(.headline)
+                if model.current.loader != "Vanilla" {
+                    if model.current.loader == "Fabric" { ShelfButton(name:oxText("Optimize"),icon:"bolt.fill",p:p) { model.send("catalog",["optimize":true]) } }
                     ShelfButton(name:oxText("Browse compatible mods"),icon:"magnifyingglass",p:p,primary:true) { model.send("catalog") }
                 } else {
-                    Text(oxText("Select a Fabric instance to browse compatible mods."))
+                    Text(oxText("Choose a mod loader."))
                     Button(oxText("Instances & Versions")) { model.open(.instances) }.padding(9).tile(p)
                 }
                 Spacer()
@@ -246,12 +247,13 @@ struct PackShelf: View {
                 if tab > 0 { Text(oxText("Make a ZIP available here, then activate it in the game.")).foregroundColor(p.secondary) }
                 HStack {
                     TextField(oxText("Search"),text:$search).padding(8).tile(p)
+                    if tab == 0 { Button(oxText("Trial launch")) { model.send("launch",["trial":true]) }.padding(6).tile(p) }
                     ShelfButton(name:oxText("Diff & QR"),icon:"square.on.square",p:p) { model.detail = .library }
                     ShelfButton(name:tab == 0 ? oxText("Import (.jar)") : oxText("Import (.zip)"),icon:"plus",p:p,primary:true) { picking = true }
                 }
             }
         }
-        .onAppear { reload() }
+        .onChange(of:model.workshop) { _ in reload() }.onAppear { reload() }
         .onChange(of:model.selectedID) { _ in reload() }
         .onChange(of:tab) { _ in search = ""; reload() }
         .fileImporter(isPresented:$picking,allowedContentTypes:[.data]) { result in

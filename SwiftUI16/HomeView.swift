@@ -44,8 +44,12 @@ struct HomeView: View {
             .minimumScaleFactor(0.78)
             .scaleEffect(scale)
             .frame(width: geo.size.width, height: geo.size.height)
+            .background(alignment:.leading) {
+                p.rail.frame(width:max(0,(geo.size.width - 746*scale)/2 + 172*scale + geo.safeAreaInsets.leading))
+                    .offset(x:-geo.safeAreaInsets.leading).ignoresSafeArea(.all)
+            }
         }
-        .background { LauncherBackdrop(p: p).ignoresSafeArea() }
+        .background { LauncherBackdrop(p: p).ignoresSafeArea(.all) }
         .preferredColorScheme(.dark)
     }
 

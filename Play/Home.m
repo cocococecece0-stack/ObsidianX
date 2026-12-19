@@ -15,6 +15,7 @@
 #import "authenticator/BaseAuthenticator.h"
 
 @interface LauncherNavigationController (OXActions)
+- (void)enterModInstallerWithPath:(NSString *)path hitEnterAfterWindowShown:(BOOL)enter;
 - (void)performInstallOrShowDetails:(id)sender;
 - (void)reloadProfileList;
 - (BOOL)oxIsBusy;
@@ -357,14 +358,26 @@ extern NSString *OXCommitProfile(NSDictionary *item);
     }
     if ([action isEqual:@"player"]) OXChoose(self);
     else if ([action isEqual:@"versions"]) OXPush(self,[OXCatalog new]);
-    else if ([action isEqual:@"instances"]) OXPush(self,[OXInstances new]);
+    else if ([action isEqual:@"instances"]) {
+        if (d[@"root"] && getenv("GAME_DIR")) return @{@"path":@(getenv("GAME_DIR")).stringByResolvingSymlinksInPath};
+        if (d[@"adopt"]) {
+            NSString *failure=[[OXInstances new] adopt:d[@"adopt"] version:d[@"version"]];
+            if (failure) return @{@"error":failure};
+            [nav reloadProfileList];
+            return [self snapshot];
+        }
+        if (d[@"installer"]) {
+            NSString *path=d[@"installer"];
+            if (![path.lastPathComponent isEqual:@"installer.jar"] || ![path isEqual:path.stringByResolvingSymlinksInPath] ||
+                ![path hasPrefix:[NSTemporaryDirectory().stringByResolvingSymlinksInPath stringByAppendingString:@"/"]]) return @{@"error":OXText(@"Invalid profile")};
+            [nav enterModInstallerWithPath:path hitEnterAfterWindowShown:NO];
+        } else OXPush(self,[OXInstances new]);
+    }
     else if ([action isEqual:@"advanced"]) OXPush(self,[OXSettings new]);
     else if ([action isEqual:@"inputSettings"]) OXPush(self,[[OXSettings alloc] initWithPage:2]);
     else if ([action isEqual:@"performance"]) OXPush(self,[[OXSettings alloc] initWithPage:1]);
     else if ([action isEqual:@"catalog"]) {
-        OXMods *mods=[OXMods new];
-        mods.optimize=[d[@"optimize"] boolValue];
-        OXPush(self,mods);
+        [self.shell show:[d[@"optimize"] boolValue] ? @"Optimize" : @"Catalog"];
     }
     else if ([action isEqual:@"diagnostics"]) OXShareDiagnostics(self,self.host.view);
     else if ([action isEqual:@"select"]) {

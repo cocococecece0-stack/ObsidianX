@@ -245,259 +245,6 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 @end
 
 
-@interface OXMods () <UISearchBarDelegate>
-@property(nonatomic,strong) UISearchBar *query;
-@property(nonatomic,strong) UISegmentedControl *filter;
-@property(nonatomic,strong) NSArray *items;
-@property(nonatomic,copy) NSString *folder, *version;
-@property(nonatomic,strong) NSURLSessionDataTask *task;
-@property(nonatomic,strong) UILabel *empty;
-@property(nonatomic) BOOL installing;
-@property(nonatomic,strong) NSURL *stage;
-@end
-
-@implementation OXMods
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    self.title = OXText(@"Mods");
-    NSString *identifier = PLProfiles.current.selectedProfile[@"lastVersionId"];
-    NSString *game = [PLProfiles resolveKeyForCurrentProfile:@"gameDir"];
-    if ([identifier hasPrefix:@"fabric-loader-"] && ([game isEqual:@"."] || OXSafe(game))) {
-        // GAME_DIR is the launcher's own symlink. Resolve just that root before checking children.
-        NSString *root=OXGame().stringByResolvingSymlinksInPath;
-        NSString *path=[[[root stringByAppendingPathComponent:game] stringByAppendingPathComponent:@"mods"] stringByStandardizingPath];
-        if ([path.stringByResolvingSymlinksInPath isEqual:path]) {
-            self.version = [identifier componentsSeparatedByString:@"-"].lastObject;
-            self.folder = path;
-        }
-    }
-    self.query = [UISearchBar new]; self.query.delegate = self;
-    self.query.searchBarStyle = UISearchBarStyleMinimal; self.query.placeholder = OXText(@"Modrinth · mod name");
-    self.filter = [[UISegmentedControl alloc] initWithItems:@[OXText(@"Fabric catalog"),OXText(@"Installed")]];
-    [self.filter addTarget:self action:@selector(refresh) forControlEvents:UIControlEventValueChanged];
-    self.filter.selectedSegmentIndex = OXInt(@"ox.cacheOnly",0) ? 1 : 0;
-    UIStackView *head = [[UIStackView alloc] initWithArrangedSubviews:@[self.query,self.filter]];
-    head.axis = UILayoutConstraintAxisVertical; head.frame = CGRectMake(0,0,360,88); self.tableView.tableHeaderView = head;
-    self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
-    self.empty = [UILabel new]; self.empty.numberOfLines = 0; self.empty.textAlignment = NSTextAlignmentCenter;
-    self.empty.textColor = UIColor.secondaryLabelColor;
-    self.tableView.tableFooterView = self.empty;
-    [self refresh];
-}
-- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; OXStyle(self); }
-- (void)viewWillDisappear:(BOOL)animated { [super viewWillDisappear:animated]; [self.task cancel]; }
-- (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar { [searchBar resignFirstResponder]; [self refresh]; }
-- (void)status:(NSString *)s {
-    self.empty.text = s;
-    self.empty.frame = CGRectMake(0,0,self.tableView.bounds.size.width,s.length ? 80 : 1);
-    self.tableView.tableFooterView = self.empty; [self.tableView reloadData];
-}
-- (void)refresh {
-    if (self.installing) return;
-    [self.task cancel]; self.task = nil;
-    self.items = @[];
-    if (!self.version) {
-        [self status:OXText(@"Open Versions and choose Fabric for 1.17 or later.")];
-        return;
-    }
-    self.title = [@"Fabric  /  " stringByAppendingString:self.version];
-    if (self.filter.selectedSegmentIndex == 1) {
-        NSMutableArray *items = [NSMutableArray array];
-        for (NSString *f in [NSFileManager.defaultManager contentsOfDirectoryAtPath:self.folder error:nil]) {
-            if (([f hasSuffix:@".jar"] || [f hasSuffix:@".jar.disabled"]) && OXSafe(f) &&
-                (!self.query.text.length || [f localizedCaseInsensitiveContainsString:self.query.text])) [items addObject:f];
-        }
-        self.items = [items sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
-        [self status:items.count ? @"" : OXText(@"No installed mods match.")];
-        return;
-    }
-    [self status:OXText(@"Searching Modrinth…")];
-    NSArray *facets = @[@[@"project_type:mod"],@[@"categories:fabric"],@[[@"versions:" stringByAppendingString:self.version]]];
-    NSString *filters = [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:facets options:0 error:nil] encoding:NSUTF8StringEncoding];
-    NSURLComponents *url = [NSURLComponents componentsWithString:@"https://api.modrinth.com/v2/search"];
-    url.queryItems = @[[NSURLQueryItem queryItemWithName:@"query" value:self.query.text ?: @""],
-        [NSURLQueryItem queryItemWithName:@"facets" value:filters], [NSURLQueryItem queryItemWithName:@"limit" value:@"40"]];
-    self.task = OXGet(url.URL,nil,^(NSDictionary *json,NSString *error){
-        if (self.installing) return;
-        if (error && !json && self.task.state==NSURLSessionTaskStateRunning) return;
-        self.items = [json isKindOfClass:NSDictionary.class] ? json[@"hits"] : @[];
-        [self status:error ?: (self.items.count ? @"" : OXText(@"No matches"))];
-    });
-}
-- (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section {return self.items.count;}
-- (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)ip {
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-    cell.backgroundColor = UIColor.clearColor;
-    OXPlate *plate=[OXPlate new]; plate.style=OXList; cell.backgroundView=plate;
-    id obj = self.items[ip.row];
-    BOOL local = [obj isKindOfClass:NSString.class];
-    cell.textLabel.text = local ? obj : obj[@"title"];
-    cell.detailTextLabel.text = local ? ([obj hasSuffix:@".disabled"] ? OXText(@"Disabled") : OXText(@"Enabled")) : obj[@"description"];
-    cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    return cell;
-}
-- (void)finish:(NSString *)message {
-    [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@(-1)];
-    if (self.stage) [NSFileManager.defaultManager removeItemAtURL:self.stage error:nil];
-    self.stage=nil;
-    self.installing = NO; self.filter.enabled = self.query.userInteractionEnabled = YES;
-    self.title = [@"Fabric  /  " stringByAppendingString:self.version];
-    if (message) OXAlert(self,message);
-}
-- (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)ip {
-    [table deselectRowAtIndexPath:ip animated:YES];
-    if (self.installing) return;
-    id item = self.items[ip.row];
-    if ([item isKindOfClass:NSString.class]) {
-        BOOL disabled = [item hasSuffix:@".disabled"];
-        OXChooseItem(self,item,@[disabled ? OXText(@"Enable") : OXText(@"Disable")],^(NSUInteger index){
-            NSString *from = [self.folder stringByAppendingPathComponent:item];
-            NSString *to = disabled ? from.stringByDeletingPathExtension : [from stringByAppendingPathExtension:@"disabled"];
-            NSError *err = nil;
-            NSString *failure=[OXBackup snapshot:self.folder.stringByDeletingLastPathComponent];
-            if (failure) { OXAlert(self,failure); return; }
-            if (![NSFileManager.defaultManager moveItemAtPath:from toPath:to error:&err]) OXAlert(self,err.localizedDescription);
-            [self refresh];
-        });
-        return;
-    }
-    if (!OXSafe(item[@"project_id"])) return;
-    [self resolveProjects:@[item[@"project_id"]]];
-}
-
-- (void)viewDidAppear:(BOOL)animated {
-    [super viewDidAppear:animated];
-    if (!self.optimize || !self.version) return;
-    if (OXInt(@"ox.cacheOnly",0)) { [self status:OXText(@"Disable cache-only mode and check the source.")]; return; }
-    self.optimize=NO;
-    NSData *json=[@"[\"sodium\",\"lithium\",\"ferrite-core\"]" dataUsingEncoding:NSUTF8StringEncoding];
-    [self resolveProjects:[NSJSONSerialization JSONObjectWithData:json options:0 error:nil]];
-}
-- (void)resolveProjects:(NSArray *)projects {
-    if (self.installing || !self.version) return;
-    self.installing=YES;
-    [self.task cancel];
-    self.filter.enabled=self.query.userInteractionEnabled=NO;
-    self.title=OXText(@"Checking version…");
-    [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@0];
-    NSMutableArray *queue=[NSMutableArray array];
-    for (NSString *project in projects) [queue addObject:@{@"project_id":project}];
-    [self resolve:queue selected:[NSMutableDictionary dictionary] files:[NSMutableArray array]];
-}
-- (void)resolve:(NSMutableArray *)queue selected:(NSMutableDictionary *)selected files:(NSMutableArray *)files {
-    if (!queue.count) {
-        NSArray *names=[files valueForKey:@"filename"];
-        if ([NSSet setWithArray:names].count!=names.count) { [self finish:OXText(@"Conflicting JAR names")]; return; }
-        NSString *message=[names componentsJoinedByString:@"\n"];
-        UIAlertController *alert=[UIAlertController alertControllerWithTitle:OXText(@"Mods and required libraries") message:message preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:OXText(@"Cancel") style:UIAlertActionStyleCancel handler:^(UIAlertAction *a){ [self finish:nil]; }]];
-        [alert addAction:[UIAlertAction actionWithTitle:OXText(@"Install") style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
-            NSURL *stage=[[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:NSUUID.UUID.UUIDString];
-            NSError *error=nil;
-            if (![NSFileManager.defaultManager createDirectoryAtURL:stage withIntermediateDirectories:NO attributes:nil error:&error]) {
-                [self finish:error.localizedDescription]; return;
-            }
-            self.stage=stage;
-            [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@1];
-            [self fetch:files index:0];
-        }]];
-        [self presentViewController:alert animated:YES completion:nil];
-        return;
-    }
-    NSDictionary *dep=queue.firstObject;
-    [queue removeObjectAtIndex:0];
-    NSString *project=dep[@"project_id"], *pin=dep[@"version_id"];
-    if (![pin isKindOfClass:NSString.class]) pin=nil;
-    if (![project isKindOfClass:NSString.class]) project=nil;
-    NSString *key=pin ?: project;
-    if (!OXSafe(key) || [key rangeOfString:@"^[A-Za-z0-9_-]+$" options:NSRegularExpressionSearch].location==NSNotFound ||
-        selected.count>=64 || queue.count>128) { [self finish:OXText(@"Invalid dependency")]; return; }
-    NSString *path=pin ? [@"version/" stringByAppendingString:pin] : [NSString stringWithFormat:@"project/%@/version",project];
-    NSURLComponents *c=[NSURLComponents componentsWithString:[@"https://api.modrinth.com/v2/" stringByAppendingString:path]];
-    if (!pin) c.queryItems=@[[NSURLQueryItem queryItemWithName:@"loaders" value:@"[\"fabric\"]"],
-        [NSURLQueryItem queryItemWithName:@"game_versions" value:[NSString stringWithFormat:@"[\"%@\"]",self.version]]];
-    self.task=OXGet(c.URL,nil,^(id response,NSString *error){
-        if (error) { [self finish:error]; return; }
-        NSArray *rows=pin ? @[response] : response;
-        NSDictionary *choice=nil;
-        if ([rows isKindOfClass:NSArray.class]) for (NSDictionary *row in rows) {
-            if (![row isKindOfClass:NSDictionary.class] || ![row[@"game_versions"] isKindOfClass:NSArray.class] ||
-                ![row[@"loaders"] isKindOfClass:NSArray.class] || ![row[@"game_versions"] containsObject:self.version] ||
-                ![row[@"loaders"] containsObject:@"fabric"] || !OXSafe(row[@"project_id"]) || !OXSafe(row[@"id"])) continue;
-            if (pin && (![row[@"id"] isEqual:pin] || (project && ![row[@"project_id"] isEqual:project]))) continue;
-            if (!choice || [row[@"version_type"] isEqual:@"release"]) choice=row;
-            if ([row[@"version_type"] isEqual:@"release"]) break;
-        }
-        if (!choice) { [self finish:[OXText(@"No compatible Fabric release · ") stringByAppendingString:key]]; return; }
-        NSString *pid=choice[@"project_id"];
-        if (selected[pid]) {
-            if (pin && ![pin isEqual:selected[pid]]) { [self finish:OXText(@"Dependency version conflict")]; return; }
-            [self resolve:queue selected:selected files:files]; return;
-        }
-        selected[pid]=choice[@"id"];
-        NSDictionary *file=nil;
-        if ([choice[@"files"] isKindOfClass:NSArray.class]) for (NSDictionary *entry in choice[@"files"]) {
-            if (![entry isKindOfClass:NSDictionary.class]) continue;
-            if (!file || [entry[@"primary"] isEqual:@YES]) file=entry;
-        }
-        NSString *digest=[file[@"hashes"] isKindOfClass:NSDictionary.class] ? file[@"hashes"][@"sha512"] : nil;
-        if (!OXSafe(file[@"filename"]) || ![file[@"filename"] hasSuffix:@".jar"] ||
-            ![file[@"size"] isKindOfClass:NSNumber.class] || [file[@"size"] longLongValue]<=0 ||
-            [file[@"size"] longLongValue]>67108864 || ![digest isKindOfClass:NSString.class] || digest.length!=128 ||
-            ![file[@"url"] isKindOfClass:NSString.class] || ![[NSURL URLWithString:file[@"url"]].host isEqual:@"cdn.modrinth.com"]) {
-            [self finish:OXText(@"No compatible JAR up to 64 MB.")]; return;
-        }
-        [files addObject:file];
-        if (![choice[@"dependencies"] isKindOfClass:NSArray.class]) { [self finish:OXText(@"Invalid dependency")]; return; }
-        for (NSDictionary *child in choice[@"dependencies"]) {
-            if (![child isKindOfClass:NSDictionary.class]) { [self finish:OXText(@"Invalid dependency")]; return; }
-            if ([child[@"dependency_type"] isEqual:@"required"]) [queue addObject:child];
-        }
-        [self resolve:queue selected:selected files:files];
-    });
-}
-- (void)fetch:(NSArray *)files index:(NSUInteger)i {
-    if (i<files.count) {
-        NSDictionary *file=files[i];
-        self.title=[NSString stringWithFormat:@"Fabric · %lu/%lu",(unsigned long)i+1,(unsigned long)files.count];
-        self.task=OXGet([NSURL URLWithString:file[@"url"]],file[@"hashes"][@"sha512"],^(NSData *bytes,NSString *error){
-            NSError *err=nil;
-            if (error || bytes.length!=[file[@"size"] unsignedLongLongValue] ||
-                ![bytes writeToURL:[self.stage URLByAppendingPathComponent:file[@"filename"]] options:NSDataWritingWithoutOverwriting error:&err]) {
-                [self finish:error ?: err.localizedDescription ?: OXText(@"JAR size mismatch.")]; return;
-            }
-            [self fetch:files index:i+1];
-        });
-        return;
-    }
-    [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@2];
-    NSString *path=self.folder.stringByStandardizingPath;
-    if (![path.stringByResolvingSymlinksInPath isEqual:path]) { [self finish:OXText(@"Linked folders are unsupported")]; return; }
-    NSString *failure=[OXBackup snapshot:path.stringByDeletingLastPathComponent];
-    if (failure) { [self finish:failure]; return; }
-    NSFileManager *fm=NSFileManager.defaultManager;
-    NSError *err=nil;
-    if (![fm createDirectoryAtPath:path withIntermediateDirectories:YES attributes:nil error:&err]) { [self finish:err.localizedDescription]; return; }
-    NSMutableArray *added=[NSMutableArray array];
-    for (NSDictionary *file in files) {
-        NSString *name=file[@"filename"];
-        NSString *dest=[path stringByAppendingPathComponent:name];
-        NSString *src=[self.stage.path stringByAppendingPathComponent:name];
-        if ([fm fileExistsAtPath:[dest stringByAppendingString:@".disabled"]]) { failure=name; break; }
-        if ([fm fileExistsAtPath:dest]) {
-            if (![[fm attributesOfItemAtPath:dest error:nil].fileType isEqual:NSFileTypeRegular] || ![fm contentsEqualAtPath:src andPath:dest]) { failure=name; break; }
-            continue;
-        }
-        if (![fm moveItemAtPath:src toPath:dest error:&err]) { failure=err.localizedDescription; break; }
-        [added addObject:dest];
-    }
-    if (failure) for (NSString *file in added) [fm removeItemAtPath:file error:nil];
-    [self finish:failure ? [OXText(@"File conflict · ") stringByAppendingString:failure] : OXText(@"Installation complete")];
-    if (!failure) { self.filter.selectedSegmentIndex=1; self.query.text=@""; [self refresh]; }
-}
-@end
-
 @interface OXInstances ()
 @property(nonatomic,copy) NSArray<NSString *> *names;
 @end
@@ -522,6 +269,18 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
         return error.localizedDescription ?: OXText(@"Cannot save instance");
     p.profileDict=data;
     return nil;
+}
+- (NSString *)adopt:(NSString *)uid version:(NSString *)version {
+    if (![[NSUUID alloc] initWithUUIDString:uid] || !OXSafe(version)) return OXText(@"Invalid profile");
+    NSString *folder=[@"ox-" stringByAppendingString:uid];
+    NSString *path=[OXGame().stringByResolvingSymlinksInPath stringByAppendingPathComponent:folder];
+    BOOL directory=NO;
+    if (![path isEqual:path.stringByResolvingSymlinksInPath] || ![NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&directory] || !directory) return OXText(@"Invalid profile");
+    NSString *name=[NSString stringWithFormat:@"%@ · %@",[version substringToIndex:MIN(20,version.length)],[uid substringToIndex:8]];
+    NSMutableDictionary *profiles=[PLProfiles.current.profiles mutableCopy];
+    if (!profiles || profiles[name]) return OXText(@"Name already in use");
+    profiles[name]=[@{@"name":name,@"lastVersionId":version,@"gameDir":folder,@"oxID":uid} mutableCopy];
+    return [self commit:profiles selected:name];
 }
 - (NSString *)activate:(NSString *)name {
     NSDictionary *profiles=PLProfiles.current.profiles;
@@ -673,4 +432,82 @@ NSDictionary *OXManageFiles(NSDictionary *request, BOOL toggle) {
     }
     if (![fm moveItemAtPath:(enable?off:on) toPath:(enable?on:off) error:&err]) return @{@"error":err.localizedDescription};
     return @{};
+}
+
+// Called only on the preflight queue. Bound each request and never trust a mirror for hashes.
+static NSData *OXMavenRead(NSURL *url, NSProgress *progress) {
+    if (OXInt(@"ox.cacheOnly",0) || progress.cancelled) return nil;
+    NSMutableURLRequest *req=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:10];
+    req.allowsCellularAccess=!OXInt(@"ox.wifi",0);
+    dispatch_semaphore_t done=dispatch_semaphore_create(0);
+    __block NSData *value=nil;
+    NSURLSessionDataTask *task=[NSURLSession.sharedSession dataTaskWithRequest:req completionHandler:^(NSData *data,NSURLResponse *r,NSError *e){
+        if (!e && [(NSHTTPURLResponse *)r statusCode]==200 && [r.URL.scheme isEqual:@"https"] &&
+            [r.URL.host isEqual:url.host] && data.length<=67108864) value=data;
+        dispatch_semaphore_signal(done);
+    }];
+    [task resume];
+    for (int n=0;n<60 && !progress.cancelled;n++)
+        if (!dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,250*NSEC_PER_MSEC))) return value;
+    [task cancel];
+    return nil;
+}
+static NSString *OXSHA1(NSData *bytes) {
+    if (!bytes.length || bytes.length>67108864) return nil;
+    unsigned char raw[CC_SHA1_DIGEST_LENGTH];
+    CC_SHA1(bytes.bytes,(CC_LONG)bytes.length,raw);
+    NSMutableString *s=[NSMutableString string];
+    for(int i=0;i<CC_SHA1_DIGEST_LENGTH;i++) [s appendFormat:@"%02x",raw[i]];
+    return s;
+}
+static BOOL OXHashValid(NSString *hash) {
+    return [hash isKindOfClass:NSString.class] && hash.length==40 &&
+        [hash rangeOfString:@"^[0-9a-fA-F]{40}$" options:NSRegularExpressionSearch].length;
+}
+NSDictionary *OXResolveLibraries(NSArray *libraries,NSProgress *progress) {
+    NSString *base=[OXGame().stringByResolvingSymlinksInPath stringByAppendingPathComponent:@"libraries"];
+    for (NSMutableDictionary *lib in libraries) @autoreleasepool {
+        if (progress.cancelled || [lib[@"skip"] boolValue]) continue;
+        NSDictionary *artifact=lib[@"downloads"][@"artifact"];
+        NSString *rel=artifact[@"path"], *link=artifact[@"url"];
+        if (!artifact && [lib[@"url"] length]) {
+            NSArray *a=[lib[@"name"] componentsSeparatedByString:@":"];
+            if (a.count<3) continue;
+            rel=[NSString stringWithFormat:@"%@/%@/%@/%@-%@%@.jar",[a[0] stringByReplacingOccurrencesOfString:@"." withString:@"/"],a[1],a[2],a[1],a[2],a.count>3? [@"-" stringByAppendingString:a[3]] : @""];
+            NSString *prefix=lib[@"url"];
+            link=[prefix stringByAppendingFormat:@"%@%@",[prefix hasSuffix:@"/"] ? @"" : @"/",rel];
+        }
+        if (!link.length || !rel.length) continue;
+        NSArray *urls=OXRepositories([NSURL URLWithString:link]);
+        if (!urls.count) continue;
+        NSString *path=[base stringByAppendingPathComponent:rel];
+        if (![path.stringByResolvingSymlinksInPath isEqual:path] || [rel containsString:@".."] || [rel hasPrefix:@"/"]) return @{@"error":OXText(@"Invalid folder")};
+        NSString *key=[@"ox.sha1." stringByAppendingString:link];
+        NSString *hash=OXIntermediaryPin(rel) ?: artifact[@"sha1"] ?: lib[@"sha1"] ?: [lib[@"checksums"] firstObject] ?: [NSUserDefaults.standardUserDefaults stringForKey:key];
+        if (!OXHashValid(hash)) {
+            for (NSURL *u in urls) {
+                if ([u.host isEqual:@"bmclapi2.bangbang93.com"]) continue;
+                NSData *pin=OXMavenRead([u URLByAppendingPathExtension:@"sha1"],progress);
+                if (!pin) continue;
+                NSString *s=[[NSString alloc] initWithData:pin encoding:NSUTF8StringEncoding];
+                hash=[s componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].firstObject;
+                if (OXHashValid(hash)) { [NSUserDefaults.standardUserDefaults setObject:hash forKey:key]; break; }
+            }
+        }
+        if (!OXHashValid(hash)) return @{@"error":OXText(@"Missing trusted checksum"),@"file":rel.lastPathComponent};
+        hash=hash.lowercaseString;
+        if (![OXSHA1([NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil]) isEqual:hash]) {
+            BOOL found=NO;
+            for (NSURL *u in [urls arrayByAddingObject:urls.firstObject]) {
+                NSData *bytes=OXMavenRead(u,progress);
+                if (![OXSHA1(bytes) isEqual:hash]) continue;
+                if (![NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil]) break;
+                found=[bytes writeToFile:path atomically:YES];
+                if (found) break;
+            }
+            if (!found) return @{@"error":OXText(@"Library download failed"),@"file":rel.lastPathComponent,@"path":path,@"hash":hash};
+        }
+        lib[@"downloads"]=@{@"artifact":@{@"url":link,@"path":rel,@"sha1":hash}};
+    }
+    return nil;
 }

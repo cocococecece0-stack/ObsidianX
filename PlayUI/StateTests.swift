@@ -37,6 +37,20 @@ public func checkLauncherState() -> Int32 {
         try encoded.write(to: file)
         if (try? InstanceFiles.copyMod(file, to: destination)) != nil { return 6 }
         let copy = try Data(contentsOf: destination.appendingPathComponent("mods/test.jar"))
+        let archive = try PackArchive.save(destination,version:"fabric-loader-0.16.0-1.20.5",layout:bytes)
+        defer { try? fm.removeItem(at:archive);InstanceFiles.clearTrial(destination) }
+        let zip = try PackArchive(archive)
+        let fileHash = PackHTTP.hash(bytes)
+        let record = PackIndex.File(path:"mods/test.jar",fileSize:bytes.count,hashes:["sha512":fileHash],downloads:["https://cdn.modrinth.com/test"],env:nil)
+        let index = PackIndex(formatVersion:1,game:"minecraft",name:"Test",dependencies:["minecraft":"1.20.5","fabric-loader":"0.16.0"],files:[record])
+        let parsed = try PackIndex.parse(JSONEncoder().encode(index))
+        let bad = PackIndex(formatVersion:1,game:"minecraft",name:"Test",dependencies:index.dependencies,files:[record,record])
+        guard try zip.read("mods/test.jar") == bytes,zip.paths.contains(where:{$0.hasPrefix("OX-")}),
+              (try? PackIndex.parse(JSONEncoder().encode(bad))) == nil,
+              try PackTarget(parsed.dependencies).instance.release == "1.20.5",
+              !PackArchive.allowed("mods/../saves/x.jar"),BuildWeight.light.accepts(6,32<<20),
+              !BuildWeight.light.accepts(7,1),!BuildWeight.medium.accepts(4,161<<20),
+              BuildWeight.heavy.accepts(40,161<<20) else { return 27 }
         guard copy == bytes else { return 7 }
         for _ in 0..<6 { try InstanceFiles.backup(destination) }
         let history = destination.appendingPathComponent("ObsidianX-Backups")

@@ -3,6 +3,8 @@ import SwiftUI
 typealias CoreCall = (String, NSDictionary) -> NSDictionary
 
 final class LauncherViewModel: ObservableObject {
+    @Published var trialReport = false
+    @Published var workshop:WorkshopMode?
     @Published var route = LauncherRoute.play
     @Published var detail: Detail?
     @Published var working = false
@@ -32,6 +34,10 @@ final class LauncherViewModel: ObservableObject {
             do {
                 try await Task.detached(priority: .userInitiated) { try InstanceFiles.backup(root); try ShelfStorage.beforeLaunch(root) }.value
                 guard instance == selectedID, ready, !busy else { return }
+                if data["trial"] as? Bool == true {
+                    guard UserDefaults.standard.string(forKey:"trial.base."+root.path) != nil else { error = oxText("Add mods before a trial");return }
+                    UserDefaults.standard.set(Date(),forKey:"trial.start."+root.path)
+                } else { InstanceFiles.clearTrial(root) }
                 let response = call(command, data)
                 if let reason = response["error"] as? String { error = reason; return }
                 update(response)
@@ -181,7 +187,10 @@ final class LauncherViewModel: ObservableObject {
         hideStats = d["hideStats"] as? Bool ?? false
         instances = names.map { GameInstance(name: $0, version: versions[$0] ?? "—") }
         let selection = d["selected"] as? String ?? ""
-        if selectedID != selection { mods = [] }
+        if selectedID != selection {
+            mods = []
+            if storage != nil,let root = directory(selection) { trialReport = InstanceFiles.trialFailed(root) }
+        }
         selectedID = selection
         username = d["user"] as? String ?? ""
         input = InputPreset(rawValue: d["input"] as? String ?? "")
@@ -247,6 +256,7 @@ final class LauncherViewModel: ObservableObject {
     }
     @objc func update(_ data: NSDictionary) { model.update(data) }
     @objc func show(_ route: String) {
+        if route == "Catalog" || route == "Optimize" { model.workshop = route == "Optimize" ? .optimize : .browse; return }
         if route == "Studio" { model.detail = .editor; return }
         if let page = LauncherRoute(rawValue: route) { model.open(page) }
     }

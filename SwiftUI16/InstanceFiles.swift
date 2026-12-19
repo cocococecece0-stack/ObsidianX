@@ -42,7 +42,9 @@ enum StorageFailure: LocalizedError {
         let saved = try fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.range(of: "^OX-[0-9]{13}-[A-F0-9-]{36}$", options: .regularExpression) != nil }
             .sorted { $0.lastPathComponent > $1.lastPathComponent }
-        for previous in saved.dropFirst(5) {
+        let pinned = UserDefaults.standard.string(forKey:"trial.base."+base.path)
+        let keep = saved.contains(where:{$0.lastPathComponent == pinned}) ? 4 : 5
+        for previous in saved.filter({$0.lastPathComponent != pinned}).dropFirst(keep) {
             if (try? checked(previous)) != nil { try? fm.removeItem(at: previous) }
         }
     }
@@ -80,7 +82,7 @@ enum StorageFailure: LocalizedError {
               try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true,
               !fm.fileExists(atPath: target.path),
               !fm.fileExists(atPath: target.path + ".disabled") else { throw StorageFailure.invalid }
-        try backup(base)
+        try beforeMods(base)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let temp = dir.appendingPathComponent("." + UUID().uuidString)
         defer { try? fm.removeItem(at: temp) }
@@ -380,5 +382,55 @@ struct SnapshotBrowser:View {
                 }
             }
         } message: { item in Text(item.details + "\n" + oxText("Current files will be backed up first.")) }
+    }
+}
+
+extension InstanceFiles {
+    static func beforeMods(_ root:URL) throws {
+        let key = "trial.base."+root.path
+        try backup(root)
+        let saved = try history(root.appendingPathComponent("ObsidianX-Backups"))
+        let defaults = UserDefaults.standard
+        if !saved.contains(where:{$0.lastPathComponent == defaults.string(forKey:key)}) {
+            defaults.set(saved.first?.lastPathComponent,forKey:key)
+        }
+    }
+    static func mergeMods(_ stage:URL,_ root:URL) throws {
+        let files = try list(stage,"mods",extensions:["jar"])
+        guard !files.isEmpty else { throw StorageFailure.invalid }
+        let dir = try checked(root.appendingPathComponent("mods"))
+        try fm.createDirectory(at:dir,withIntermediateDirectories:true)
+        var moves = [(URL,URL)]()
+        for file in files {
+            let dest = try checked(dir.appendingPathComponent(file.lastPathComponent))
+            if fm.fileExists(atPath:dest.path) && fm.contentsEqual(atPath:file.path,andPath:dest.path) { continue }
+            guard !fm.fileExists(atPath:dest.path),!fm.fileExists(atPath:dest.path+".disabled") else { throw StorageFailure.changed }
+            moves.append((file,dest))
+        }
+        guard !moves.isEmpty else { return }
+        try beforeMods(root)
+        var added = [URL]()
+        do { for (src,dst) in moves { try fm.moveItem(at:src,to:dst);added.append(dst) } }
+        catch { for path in added { try? fm.removeItem(at:path) };throw error }
+    }
+    static func trialFailed(_ root:URL) -> Bool {
+        let defaults = UserDefaults.standard
+        guard let trial = defaults.object(forKey:"trial.start."+root.path) as? Date else { return false }
+        if let reports = try? list(root,"crash-reports",extensions:["txt"]),
+           reports.contains(where:{ ((try? $0.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate) ?? .distantPast) >= trial }) { return true }
+        guard let path = fm.urls(for:.cachesDirectory,in:.userDomainMask).first?.appendingPathComponent("ox-session.plist"),
+              let record = NSDictionary(contentsOf:path), let relative = record["relative"] as? String,!relative.isEmpty,
+              root.path.hasSuffix("/instances/"+relative),let started = record["start"] as? Date,started >= trial,
+              let code = record["exit"] as? Int else { return false }
+        return code != 0
+    }
+    static func rollbackTrial(_ root:URL) throws {
+        let id = UserDefaults.standard.string(forKey:"trial.base."+root.path)
+        guard trialFailed(root),let saved = try history(root.appendingPathComponent("ObsidianX-Backups")).first(where:{$0.lastPathComponent == id}) else { throw StorageFailure.changed }
+        try restore(Snapshot(id:saved,parts:["config","mods"],details:"",date:Date()),root:root)
+        clearTrial(root)
+    }
+    static func clearTrial(_ root:URL) {
+        for key in ["trial.base.","trial.start."] { UserDefaults.standard.removeObject(forKey:key+root.path) }
     }
 }

@@ -1,4 +1,6 @@
 import SwiftUI
+import CryptoKit
+import UniformTypeIdentifiers
 
 struct MainView: View {
     @ObservedObject var model: LauncherModel
@@ -6,6 +8,9 @@ struct MainView: View {
     private var p: OXPalette { theme.palette }
 
     @AppStorage("ox.splash") private var splash = true
+    @State private var missing:[String:String] = [:]
+    @State private var pickingJar = false
+    @State private var repair = false
     var body: some View {
         Group {
             switch model.detail {
@@ -20,13 +25,41 @@ struct MainView: View {
         .foregroundColor(p.text)
         .tint(p.accent)
         .monospacedDigit()
-        .background(p.background.ignoresSafeArea())
+        .background(p.background.ignoresSafeArea(.all))
         .preferredColorScheme(.dark)
         .modifier(ReleaseCheck())
+        .sheet(isPresented:$model.trialReport) { DiagnosticsView(model:model).preferredColorScheme(.dark) }
+        .sheet(item:$model.workshop) { mode in PackWorkshop(model:model,p:p,mode:mode).preferredColorScheme(.dark) }
+        .onReceive(NotificationCenter.default.publisher(for:Notification.Name("OXLibraryMissing"))) { note in
+            missing = note.object as? [String:String] ?? [:]
+            repair = true
+        }
+        .alert(missing["error"] ?? "JAR",isPresented:$repair) {
+            Button(oxText("Retry")) { model.send("launch") }
+            if missing["hash"] != nil { Button(oxText("Import verified JAR")) { pickingJar = true } }
+            Button(oxText("Cancel"),role:.cancel) {}
+        } message: { Text(missing["file"] ?? "") }
+        .fileImporter(isPresented:$pickingJar,allowedContentTypes:[.data]) { result in
+            guard let url = try? result.get(),let path = missing["path"],let expected = missing["hash"] else { return }
+            Task {
+                do {
+                    try await Task.detached {
+                        let scope = url.startAccessingSecurityScopedResource()
+                        defer { if scope { url.stopAccessingSecurityScopedResource() } }
+                        let file = try InstanceFiles.checked(URL(fileURLWithPath:path))
+                        let data = try Data(contentsOf:url,options:.mappedIfSafe)
+                        guard data.count <= 67108864,Insecure.SHA1.hash(data:data).map({ String(format:"%02x",$0) }).joined() == expected else { throw StorageFailure.invalid }
+                        try FileManager.default.createDirectory(at:file.deletingLastPathComponent(),withIntermediateDirectories:true)
+                        try data.write(to:file,options:.atomic)
+                    }.value
+                    model.send("launch")
+                } catch { model.error = error.localizedDescription }
+            }
+        }
         .overlay {
             if model.preparing || (model.launching && splash) {
                 ZStack {
-                    p.background.ignoresSafeArea()
+                    p.background.ignoresSafeArea(.all)
                     VStack {
                         model.artwork(model.cover).resizable().scaledToFill().frame(width: 282, height: 108).clipped().cornerRadius(16)
                         Text("ObsidianX").font(.brandPixel(30,bold:true)).foregroundStyle(p.brand)

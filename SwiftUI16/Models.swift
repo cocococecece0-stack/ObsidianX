@@ -46,7 +46,15 @@ struct GameInstance: Identifiable, Codable, Equatable {
         return "Vanilla"
     }
     var symbol: String { loader == "Fabric" ? "scroll.fill" : "cube.fill" }
-    var release: String { loader == "Fabric" ? String(version.split(separator: "-").last ?? "") : version }
+    var release: String {
+        if loader == "Fabric" || loader == "Quilt" { return String(version.split(separator:"-").last ?? "") }
+        if loader == "Forge" { return String(version.prefix(while: { $0 != "-" })) }
+        if loader == "NeoForge" {
+            let n = version.dropFirst(9).split(separator:".")
+            if n.count >= 2 { return "1."+String(n[0])+(n[1] == "0" ? "" : "."+String(n[1])) }
+        }
+        return version
+    }
 }
 
 struct DirectServer: Identifiable, Codable, Equatable {

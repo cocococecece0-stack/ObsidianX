@@ -114,10 +114,27 @@ def integrate(edit):
     }''')
     change(utils, 'if ([libAdded[@"name"] hasPrefix:libName])', 'if ([libAddedName isEqual:libName])')
     dl = "MinecraftResourceDownloadTask.m"
-    change(dl, '    if (!OXVanillaURL(source)) {', '''    BOOL fabric = [source.host.lowercaseString isEqual:@"maven.fabricmc.net"] &&
-        [source.scheme isEqual:@"https"] && !source.user && !source.password && !source.port &&
-        [source.path hasSuffix:@".jar"] && sha.length == 40;
-    if (!OXVanillaURL(source) && !fabric) {''')
+    change(dl, '#import "OXLocal.h"', '''#import "OXLocal.h"
+#import "OXCatalog.h"
+#import "OXPolicy.h"''')
+    change(dl, '    if (!OXVanillaURL(source)) {', '''    if (!OXVanillaURL(source) && !(OXRepositories(source).count && sha.length==40)) {''')
+    change(dl, '@"Недоступный источник %@ для %@. Выберите Vanilla 1.20.5."', 'OXText(@"Unsupported source %@ for %@")')
+    change(dl, '    if (getPrefBool(@"general.check_sha")) {', '    if (sha.length == 40 || getPrefBool(@"general.check_sha")) {')
+    change(dl, '    NSData *data = [NSData dataWithContentsOfFile:path];', '    NSData *data = [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil];')
+    change(dl, '            NSArray *libTasks = [self downloadClientLibraries];', '''            dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0), ^{
+            NSDictionary *failure=OXResolveLibraries(self.metadata[@"libraries"], self.progress);
+            if (self.progress.cancelled) return;
+            if (failure) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [self.progress cancel];
+                    self.handleError();
+                    [NSNotificationCenter.defaultCenter postNotificationName:@"OXLibraryMissing" object:failure];
+                });
+                return;
+            }
+            NSArray *libTasks = [self downloadClientLibraries];''')
+    change(dl, '            [self.metadata removeObjectForKey:@"assetIndexObj"];', '''            [self.metadata removeObjectForKey:@"assetIndexObj"];
+            });''')
     change(dl, '            artifact[@"sha1"] = library[@"checksums"][0];',
            '            artifact[@"sha1"] = library[@"sha1"] ?: [library[@"checksums"] firstObject];')
     change(dl, '            if (inheritsFromDict) {', '''            if (inheritsFromDict[@"NSErrorObject"] || !inheritsFromDict) {

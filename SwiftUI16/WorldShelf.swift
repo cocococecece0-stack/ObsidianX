@@ -22,7 +22,7 @@ enum ShelfStorage {
         let target = try child(dir,file.lastPathComponent)
         guard try file.resourceValues(forKeys:[.isSymbolicLinkKey]).isSymbolicLink != true else { throw StorageFailure.invalid }
         guard !fm.fileExists(atPath:target.path), !fm.fileExists(atPath:target.path + ".disabled") else { throw StorageFailure.changed }
-        if jar { try InstanceFiles.backup(root) }
+        if jar { try InstanceFiles.beforeMods(root) }
         try fm.createDirectory(at:dir,withIntermediateDirectories:true)
         let scratch = dir.appendingPathComponent("." + UUID().uuidString)
         defer { try? fm.removeItem(at:scratch) }
