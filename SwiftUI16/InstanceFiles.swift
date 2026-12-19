@@ -5,8 +5,8 @@ enum StorageFailure: LocalizedError {
     case invalid, changed
     var errorDescription: String? {
         switch self {
-        case .invalid: return "Проверьте папку, формат и размер файла. Ссылки не поддерживаются."
-        case .changed: return "Файл изменился на диске. Откройте его заново."
+        case .invalid: return oxText("Check folder, format and file size. Links are unsupported.")
+        case .changed: return oxText("File changed on disk. Reopen it.")
         }
     }
 }
@@ -119,20 +119,20 @@ struct FilesView: View {
     var body: some View {
         VStack {
             HStack {
-                Button("Закрыть") { dismiss() }
-                Picker("Файлы", selection: $mode) {
-                    Text("Конфиги").tag(0)
-                    Text("Снимки экрана").tag(1)
-                    Text("Бэкапы").tag(2)
+                Button(oxText("Close")) { dismiss() }
+                Picker(oxText("Files"), selection: $mode) {
+                    Text(oxText("Configs")).tag(0)
+                    Text(oxText("Screenshots")).tag(1)
+                    Text(oxText("Backups")).tag(2)
                 }.pickerStyle(.segmented)
                 if let current { ShareLink(item: current) }
-                if mode == 0, current != nil { Button("Сохранить") { save() } }
+                if mode == 0, current != nil { Button(oxText("Save")) { save() } }
             }
             if !message.isEmpty { Text(message).font(.caption) }
             HStack {
                 ScrollView {
                     LazyVStack(alignment: .leading) {
-                        if files.isEmpty { Text("Папка пуста") }
+                        if files.isEmpty { Text(oxText("Empty folder")) }
                         ForEach(files, id: \.self) { file in
                             Button(file.lastPathComponent) { open(file) }.padding(6)
                         }
@@ -145,7 +145,7 @@ struct FilesView: View {
                 } else if let preview {
                     Image(uiImage: preview).resizable().scaledToFit()
                 } else {
-                    Text(mode == 2 ? "Хранятся пять последних снимков config/ и mods/. Выберите папку для экспорта." : "Выберите снимок").frame(maxWidth: .infinity)
+                    Text(mode == 2 ? oxText("The last five config and mods snapshots are retained. Select a folder to export.") : oxText("Select snapshot")).frame(maxWidth: .infinity)
                 }
             }
         }.padding().disabled(writing).interactiveDismissDisabled(writing)
@@ -197,7 +197,7 @@ struct FilesView: View {
                     guard try InstanceFiles.contents(current) == before else { throw StorageFailure.changed }
                     try bytes.write(to: current, options: .atomic)
                 }.value
-                original = bytes; message = "Сохранено с резервной копией"
+                original = bytes; message = oxText("Saved with backup")
             } catch { message = error.localizedDescription }
         }
     }
@@ -320,7 +320,7 @@ struct SnapshotBrowser:View {
         NavigationStack {
             List {
                 if loading { ProgressView() }
-                else if items.isEmpty { Text("No backups") }
+                else if items.isEmpty { Text(oxText("No backups")) }
                 if !message.isEmpty { Text(message) }
                 ForEach(items) { item in
                     Button { picked = item } label: {
@@ -330,22 +330,22 @@ struct SnapshotBrowser:View {
                         }
                     }.disabled(loading)
                 }
-            }.navigationTitle("Backups").navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button("Close") { dismiss() }.disabled(loading) }
+            }.navigationTitle(oxText("Backups")).navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button(oxText("Close")) { dismiss() }.disabled(loading) }
         }.interactiveDismissDisabled(loading)
         .task {
             do { items = try await Task.detached(priority:.utility) { try InstanceFiles.snapshots(root) }.value }
             catch { message = error.localizedDescription }
             loading = false
-        }.alert("Restore backup?", isPresented:Binding(get:{picked != nil},set:{if !$0 { picked = nil }}),presenting:picked) { item in
-            Button("Cancel",role:.cancel) {}
-            Button("Restore",role:.destructive) {
+        }.alert(oxText("Restore backup?"), isPresented:Binding(get:{picked != nil},set:{if !$0 { picked = nil }}),presenting:picked) { item in
+            Button(oxText("Cancel"),role:.cancel) {}
+            Button(oxText("Restore"),role:.destructive) {
                 loading = true
                 Task {
                     do { try await Task.detached(priority:.utility) { try InstanceFiles.restore(item,root:root) }.value; dismiss() }
                     catch { items = []; message = error.localizedDescription; loading = false }
                 }
             }
-        } message: { item in Text(item.details + "\n" + NSLocalizedString("Current files will be backed up first.",comment:"")) }
+        } message: { item in Text(item.details + "\n" + oxText("Current files will be backed up first.")) }
     }
 }

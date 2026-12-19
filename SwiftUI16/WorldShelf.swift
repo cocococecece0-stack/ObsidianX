@@ -128,7 +128,7 @@ struct WorldShelf: View {
     }
 
     func run(_ message:String,_ work:@escaping(URL)throws->Void) {
-        guard let root = model.directory(model.selectedID) else { model.error = "No instance"; return }
+        guard let root = model.directory(model.selectedID) else { model.error = oxText("No instance"); return }
         model.working = true
         Task { @MainActor in
             defer { model.working = false; reload() }
@@ -141,37 +141,37 @@ struct WorldShelf: View {
         VStack(spacing:10) {
             ShelfHeader(.worlds) {
                 CurrentMenu(model:model,p:p)
-                Button("Backups") { backups = true }.disabled(hidden)
-                ShelfButton(name:"Import World",icon:"plus",p:p,primary:true) { chooseCloud = false; picking = true }.disabled(hidden)
+                Button(oxText("Backups")) { backups = true }.disabled(hidden)
+                ShelfButton(name:oxText("Import World"),icon:"plus",p:p,primary:true) { chooseCloud = false; picking = true }.disabled(hidden)
             }
             ScrollView {
                 LazyVStack(spacing:8) {
-                    if names.isEmpty { Text("Select a world folder containing level.dat to import.").padding(.top,35).foregroundColor(p.secondary) }
+                    if names.isEmpty { Text(oxText("Select a world folder containing level.dat to import.")).padding(.top,35).foregroundColor(p.secondary) }
                     ForEach(names,id:\.self) { name in
                         HStack(spacing:8) {
                             WorldLabel(fallback:model.artwork("OXUIBlock1",small:true),root:model.directory(model.selectedID),name:name,hidden:hidden,p:p)
                             Spacer()
-                            ShelfButton(name:"Backup",icon:"archivebox",p:p) { run("Saved to World-Backups") { try ShelfStorage.worldCopy($0,name,remove:false) } }
-                            ShelfButton(name:"Rename",icon:"pencil",p:p) { target = name; replacement = name; internalName = false; rename = true }
-                            ShelfButton(name:"Delete",icon:"trash",p:p) { target = name; deleting = true }.foregroundColor(p.pink)
+                            ShelfButton(name:oxText("Backup"),icon:"archivebox",p:p) { run(oxText("Saved to World-Backups")) { try ShelfStorage.worldCopy($0,name,remove:false) } }
+                            ShelfButton(name:oxText("Rename"),icon:"pencil",p:p) { target = name; replacement = name; internalName = false; rename = true }
+                            ShelfButton(name:oxText("Delete"),icon:"trash",p:p) { target = name; deleting = true }.foregroundColor(p.pink)
                         }.padding(9).frame(height:68).shelf(p).disabled(hidden)
                     }
                 }.id(model.selectedID)
             }
             HStack(spacing:20) {
-                Toggle("Auto-Backup",isOn:$automatic)
-                Toggle("Cloud Sync · export",isOn:Binding(get:{cloud},set:{ value in
+                Toggle(oxText("Auto-Backup"),isOn:$automatic)
+                Toggle(oxText("Cloud Sync · export"),isOn:Binding(get:{cloud},set:{ value in
                     if value { chooseCloud = true; picking = true }
                     else { UserDefaults.standard.removeObject(forKey:"ox.world.export"); cloud = false }
                 })).disabled(hidden)
             }.padding(11).shelf(p)
-            Text(info.isEmpty ? "Before launch · 3 local copies · Cloud exports to a chosen folder without pruning" : info)
+            Text(info.isEmpty ? oxText("Before launch · 3 local copies · Cloud exports to a chosen folder without pruning") : info)
                 .foregroundColor(p.secondary).font(.system(size:10))
         }.onAppear { reload() }.onChange(of:model.selectedID) { _ in info = ""; reload() }
         .fileImporter(isPresented:$picking,allowedContentTypes:[.folder]) { result in
             guard case .success(let url) = result else { return }
-            if !chooseCloud { run("World imported") { try ShelfStorage.importWorld(url,$0) }; return }
-            guard url.startAccessingSecurityScopedResource() else { model.error = "Folder access denied"; return }
+            if !chooseCloud { run(oxText("World imported")) { try ShelfStorage.importWorld(url,$0) }; return }
+            guard url.startAccessingSecurityScopedResource() else { model.error = oxText("Folder access denied"); return }
             defer { url.stopAccessingSecurityScopedResource() }
             do {
                 let data = try url.bookmarkData(options:.minimalBookmark,includingResourceValuesForKeys:nil,relativeTo:nil)
@@ -185,16 +185,16 @@ struct WorldShelf: View {
         .sheet(isPresented:$rename) {
             ScrollView {
                 VStack(spacing:14) {
-                    Text("Rename save folder").bold()
-                    TextField("Folder",text:$replacement).textFieldStyle(.roundedBorder).autocorrectionDisabled()
-                    Toggle("Update title in level.dat",isOn:$internalName)
+                    Text(oxText("Rename save folder")).bold()
+                    TextField(oxText("Folder"),text:$replacement).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                    Toggle(oxText("Update title in level.dat"),isOn:$internalName)
                     HStack {
-                        Button("Cancel") { rename = false }
+                        Button(oxText("Cancel")) { rename = false }
                         Spacer()
-                        Button("Rename") {
+                        Button(oxText("Rename")) {
                             let old = target, new = replacement, update = internalName
                             rename = false
-                            run("Save folder renamed") { root in
+                            run(oxText("Save folder renamed")) { root in
                                 let saves = try ShelfStorage.child(root,"saves")
                                 let source = try ShelfStorage.child(saves,old)
                                 let dest = try ShelfStorage.child(saves,new)
@@ -219,11 +219,11 @@ struct WorldShelf: View {
                 }.padding()
             }
         }
-        .alert("Move \(target) to ObsidianX-Trash?",isPresented:$deleting) {
-            Button("Cancel",role:.cancel) {}
-            Button("Move to Trash",role:.destructive) {
+        .alert(oxText("Move %@ to ObsidianX-Trash?", String(target)),isPresented:$deleting) {
+            Button(oxText("Cancel"),role:.cancel) {}
+            Button(oxText("Move to Trash"),role:.destructive) {
                 let old = target
-                run("Moved to ObsidianX-Trash") { try ShelfStorage.worldCopy($0,old,remove:true) }
+                run(oxText("Moved to ObsidianX-Trash")) { try ShelfStorage.worldCopy($0,old,remove:true) }
             }
         }
     }
@@ -244,7 +244,7 @@ private struct WorldLabel: View {
                 Image(uiImage:image).resizable().scaledToFill().frame(width:72,height:48).clipShape(RoundedRectangle(cornerRadius:7))
             } else { fallback.resizable().scaledToFit().frame(width:58,height:42) }
             VStack(alignment:.leading,spacing:5) {
-                Text(hidden ? "World" : name).font(.voxel(11,bold:true)).truncationMode(.middle)
+                Text(hidden ? oxText("World") : name).font(.uiText(11,bold:true)).truncationMode(.middle)
                 if !hidden { Text(metadata).font(.caption2) }
                 Text(bytes).monospacedDigit().foregroundColor(p.secondary)
             }
@@ -255,7 +255,7 @@ private struct WorldLabel: View {
                 let date = try? folder.appendingPathComponent("level.dat").resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate
                 return (try? ShelfStorage.size(folder),try? InstanceFiles.contents(folder.appendingPathComponent("icon.png")),meta?.mode,date)
             }.value
-            let modes = [0:"Survival",1:"Creative",2:"Adventure",3:"Spectator"]
+            let modes = [0:oxText("Survival"),1:oxText("Creative"),2:oxText("Adventure"),3:oxText("Spectator")]
             metadata = (modes[result.2 ?? -1] ?? "—") + " · " + (result.3?.formatted(date:.numeric,time:.omitted) ?? "—")
             bytes = result.0.map { ByteCountFormatter.string(fromByteCount:$0,countStyle:.file) } ?? "—"
             if let data = result.1, let icon = UIImage(data:data), icon.size.width <= 512, icon.size.height <= 512 { image = icon }

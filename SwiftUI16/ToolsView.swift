@@ -11,13 +11,13 @@ final class ServerProbe: ObservableObject {
         guard let port = NWEndpoint.Port(rawValue: port) else { return }
         let connection = NWConnection(host: NWEndpoint.Host(host), port: port, using: .tcp)
         active = connection
-        status = "Проверка TCP…"
+        status = oxText("Checking TCP…")
         let start = Date()
         connection.stateUpdateHandler = { [weak self, weak connection] state in
             guard let self, let connection, self.active === connection else { return }
             switch state {
-            case .ready: self.status = "TCP · \(Int(Date().timeIntervalSince(start)*1000)) мс"
-            case .failed: self.status = "Нет соединения"
+            case .ready: self.status = oxText("TCP · %@ ms", String(Int(Date().timeIntervalSince(start)*1000)))
+            case .failed: self.status = oxText("Offline")
             default: return
             }
             self.stop()
@@ -25,7 +25,7 @@ final class ServerProbe: ObservableObject {
         connection.start(queue: .main)
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self, weak connection] in
             guard let self, let connection, self.active === connection else { return }
-            self.status = "Истекло время ожидания"
+            self.status = oxText("Timed out")
             self.stop()
         }
     }
@@ -51,35 +51,35 @@ struct ToolsView: View {
     var body: some View {
         VStack {
             HStack {
-                Text("Инструменты").font(.headline)
+                Text(oxText("Tools")).font(.headline)
                 Spacer()
-                Button("Готово") { dismiss() }
+                Button(oxText("Done")) { dismiss() }
             }
             HStack(alignment: .top) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        Toggle("Заставка при входе", isOn: $splash)
-                        if #available(iOS 16.2, *) { Toggle("Live Activity", isOn: $live) }
+                        Toggle(oxText("Launch splash"), isOn: $splash)
+                        if #available(iOS 16.2, *) { Toggle(oxText("Live Activity"), isOn: $live) }
                         if !streamer {
-                            Text("Недавний запуск · \(recent.isEmpty ? "—" : recent)")
-                            Toggle("Мини-окно в игре", isOn: $floating)
-                            TextField("Метка XYZ вручную", text: $note)
-                            TextField("Быстрая команда", text: $command)
-                            Button("Скопировать команду") { UIPasteboard.general.string = command }
+                            Text(oxText("Recent session") + " · " + (recent.isEmpty ? "—" : recent))
+                            Toggle(oxText("In-game window"), isOn: $floating)
+                            TextField(oxText("Manual XYZ label"), text: $note)
+                            TextField(oxText("Quick command"), text: $command)
+                            Button(oxText("Copy command")) { UIPasteboard.general.string = command }
                             let valid = command.range(of: "^/(spawn|home|help|tp [A-Za-z0-9_]{1,16})$", options: .regularExpression) != nil
-                            Toggle("Отправлять по касанию метки", isOn: $sending).disabled(!valid && !sending)
-                            Text("F3+C обновляет XYZ и направление. Без отправки касание копирует команду. Отправка требует чата на T и поддерживает /spawn, /home, /help и /tp Ник.").font(.caption)
-                            Toggle("TCP каждые 30 с на главной", isOn: $monitor)
+                            Toggle(oxText("Send when tapping label"), isOn: $sending).disabled(!valid && !sending)
+                            Text(oxText("F3+C updates XYZ and direction. Tap to copy when sending is off. Sending requires T for chat and supports /spawn, /home, /help and /tp Name.")).font(.caption)
+                            Toggle(oxText("Check TCP every 30s on Home"), isOn: $monitor)
                         }
                     }.padding(10)
                 }.frame(maxWidth: .infinity)
                 ScrollView {
-                    if streamer { Text("Адреса скрыты в Streamer Mode") }
+                    if streamer { Text(oxText("Addresses hidden in streamer mode")) }
                     else {
                         VStack(spacing: 10) {
-                            TextField("Сервер · DNS или IPv4", text: $host).textInputAutocapitalization(.never).autocorrectionDisabled()
-                            TextField("Порт", text: $port).keyboardType(.numberPad)
-                            Button("Проверить TCP и показать QR") {
+                            TextField(oxText("Server · DNS or IPv4"), text: $host).textInputAutocapitalization(.never).autocorrectionDisabled()
+                            TextField(oxText("Port"), text: $port).keyboardType(.numberPad)
+                            Button(oxText("Check TCP and show QR")) {
                                 guard let number = UInt16(port), number > 0 else { return }
                                 probe.test(host, port: number)
                                 let filter = CIFilter.qrCodeGenerator()

@@ -5,13 +5,13 @@ struct JVMEditor: View {
     @ObservedObject var model: LauncherModel
     let p: OXPalette
     var body: some View {
-        DisclosureGroup("JVM Arguments") {
-            TextField("JVM arguments",text:$model.arguments)
+        DisclosureGroup(oxText("JVM Arguments")) {
+            TextField(oxText("JVM arguments"),text:$model.arguments)
                 .autocorrectionDisabled().textInputAutocapitalization(.never).textFieldStyle(.roundedBorder)
                 ForEach(["-XX:+UseStringDeduplication","-XX:+DisableExplicitGC","-Dfile.encoding=UTF-8","-XX:ActiveProcessorCount=2","-XX:ActiveProcessorCount=4"], id: \.self) { flag in
                     Toggle(flag, isOn: argument(flag))
                 }
-            Button("Apply to instance") {
+            Button(oxText("Apply to instance")) {
                 model.send("settings",["args":model.arguments,"java":model.java,"renderer":model.renderer,"name":model.selectedID])
             }.padding(8).tile(p)
         }
@@ -34,12 +34,12 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:12) {
-                Button("Back") { model.open(.theme) }
+                Button(oxText("Back")) { model.open(.theme) }
             ThemeTools(theme: theme)
-            Menu("Иконка приложения") {
+            Menu(oxText("App icon")) {
                 Button("ObsidianX") { icon(nil) }
-                Button("Crimson") { icon("AppIcon-Dark") }
-                Button("Sunset") { icon("AppIcon-Development") }
+                Button(oxText("Crimson")) { icon("AppIcon-Dark") }
+                Button(oxText("Sunset")) { icon("AppIcon-Development") }
             }.disabled(!UIApplication.shared.supportsAlternateIcons)
             }.padding().tile(p)
         }.padding()

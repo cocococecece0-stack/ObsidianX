@@ -10,17 +10,17 @@ struct HomeShortcuts: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("News & Shortcuts").font(.voxel(10,bold:true))
+            Text(oxText("News & Shortcuts")).font(.uiText(10,bold:true))
             ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: 6) {
                 Link(destination: URL(string: "https://github.com/cocococecece0-stack/ObsidianX/releases")!) {
-                    card("OXShard", "Release notes")
+                    card("OXShard", oxText("Release notes"))
                 }
                 Button {
                     address = ""
                     connecting = true
                 } label: {
-                    card("OXSunset", "Direct Connect")
+                    card("OXSunset", oxText("Direct Connect"))
                 }
                 .disabled(model.busy || !model.ready)
                 .accessibilityIdentifier("ox.direct")
@@ -32,7 +32,7 @@ struct HomeShortcuts: View {
                         .disabled(model.busy || !model.ready)
                         .contextMenu {
                             Text(server.address)
-                            Button("Удалить", role: .destructive) { model.removeServer(server.id) }
+                            Button(oxText("Delete"), role: .destructive) { model.removeServer(server.id) }
                         }
                     }
                 }
@@ -40,9 +40,9 @@ struct HomeShortcuts: View {
             }.frame(height: 56)
         }
         .padding(9).tile(palette)
-        .alert("Direct Connect", isPresented: $connecting) {
+        .alert(oxText("Direct Connect"), isPresented: $connecting) {
             if streamer {
-                SecureField("Server address", text: $address)
+                SecureField(oxText("Server address"), text: $address)
             } else {
                 TextField("play.example.org:25565", text: $address)
                     .textInputAutocapitalization(.never)
@@ -50,15 +50,15 @@ struct HomeShortcuts: View {
                     .keyboardType(.URL)
                     .privacySensitive()
             }
-            Button("Cancel", role: .cancel) { address = "" }
+            Button(oxText("Cancel"), role: .cancel) { address = "" }
             if !streamer {
-                Button("В избранное") {
+                Button(oxText("Add favorite")) {
                     let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
                     address = ""
                     DispatchQueue.main.async { model.addServer(name: value, address: value) }
                 }
             }
-            Button("Connect") {
+            Button(oxText("Connect")) {
                 let target = address.trimmingCharacters(in: .whitespacesAndNewlines)
                 address = ""
                 // Keep the address out of preferences, profile JSON and JVM flags.
@@ -67,7 +67,7 @@ struct HomeShortcuts: View {
                 }
             }
         } message: {
-            Text("Minecraft 1.20–1.21.x · Enter a host or IP with optional port. Servers requiring online authentication need a compatible account.")
+            Text(oxText("Minecraft 1.20–1.21.x · Enter a host or IP with optional port. Servers requiring online authentication need a compatible account."))
         }
         .onDisappear { address = "" }
     }

@@ -34,7 +34,7 @@ struct ShelfHeader<Actions:View>: View {
     }
     var body: some View {
         HStack(spacing:8) {
-            Text(page.rawValue).font(.voxel(15,bold:true)).layoutPriority(1)
+            Text(oxText(page.rawValue)).font(.brandPixel(15,bold:true)).layoutPriority(1)
             Spacer(minLength:2)
             actions
         }.frame(height:32)
@@ -49,7 +49,7 @@ struct ShelfTabs: View {
         HStack(spacing:3) {
             ForEach(labels.indices,id:\.self) { n in
                 Button { index = n } label: {
-                    Text(labels[n]).font(.voxel(10)).frame(maxWidth:.infinity).frame(height:25)
+                    Text(labels[n]).font(.uiText(10)).frame(maxWidth:.infinity).frame(height:25)
                         .background(p.highlight.opacity(n == index ? 0.55 : 0),in:RoundedRectangle(cornerRadius:6))
                         .contentShape(Rectangle())
                 }.accessibilityAddTraits(n == index ? .isSelected : [])
@@ -68,10 +68,10 @@ struct ShelfButton: View {
         Button(action:action) {
             HStack(spacing:5) {
                 Image(systemName:icon)
-                if !name.isEmpty { Text(name).font(.voxel(10)) }
+                if !name.isEmpty { Text(name).font(.uiText(10)) }
             }.font(.system(size:11,weight:.semibold)).padding(.horizontal,9).frame(height:28)
              .background(p.highlight.opacity(primary ? 1 : 0)).tile(p)
-        }.accessibilityLabel(name.isEmpty ? "More" : name)
+        }.accessibilityLabel(name.isEmpty ? oxText("More") : name)
     }
 }
 
@@ -101,7 +101,7 @@ struct CurrentMenu: View {
     var body: some View {
         Menu {
             ForEach(Array(model.instances.enumerated()),id:\.element.id) { i,game in
-                Button(hidden ? "Instance \(i+1)" : game.name) { model.select(game.id) }
+                Button(hidden ? oxText("Instance %@", String(i+1)) : game.name) { model.select(game.id) }
             }
         } label: {
             HStack {
@@ -133,25 +133,25 @@ struct BuildShelf: View {
             ShelfHeader(.instances) {
                 HStack {
                     Image(systemName:"magnifyingglass")
-                    TextField("Search instances...",text:$search).autocorrectionDisabled()
+                    TextField(oxText("Search instances..."),text:$search).autocorrectionDisabled()
                 }.padding(7).frame(width:166).tile(p)
-                ShelfButton(name:"New Instance",icon:"plus",p:p,primary:true) { model.send("instances") }
+                ShelfButton(name:oxText("New Instance"),icon:"plus",p:p,primary:true) { model.send("instances") }
                     .disabled(hidden)
             }
             HStack(spacing:6) {
-                ForEach(Array(["All","Modded","Vanilla","Snapshots"].enumerated()),id:\.offset) { i,title in
+                ForEach(Array([oxText("All"),oxText("Modded"),"Vanilla",oxText("Snapshots")].enumerated()),id:\.offset) { i,title in
                     Button(title) { filter = i }.padding(.horizontal,12).frame(height:25)
                         .background(p.highlight.opacity(filter == i ? 1 : 0)).background(p.panel).clipShape(Capsule())
                 }
                 Spacer()
-                Button("Versions") { model.send("versions") }.padding(6).tile(p)
-                Button("Diff & Files") { model.detail = .library }.padding(6).tile(p)
+                Button(oxText("Versions")) { model.send("versions") }.padding(6).tile(p)
+                Button(oxText("Diff & Files")) { model.detail = .library }.padding(6).tile(p)
             }
             ScrollView {
                 LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:10) {
                     ForEach(matches) { item in build(item) }
                 }.padding(2)
-                if matches.isEmpty { Text("No matching instances").foregroundColor(p.secondary).padding() }
+                if matches.isEmpty { Text(oxText("No matching instances")).foregroundColor(p.secondary).padding() }
             }.scrollDismissesKeyboard(.interactively)
         }
     }
@@ -165,17 +165,17 @@ struct BuildShelf: View {
                     HStack(spacing:10) {
                         model.artwork("OXUIBlock\(block)",small:true).resizable().scaledToFit().frame(width:42,height:42)
                         VStack(alignment:.leading,spacing:5) {
-                            Text(hidden ? item.loader : item.name).font(.voxel(12,bold:true))
+                            Text(hidden ? item.loader : item.name).font(.uiText(12,bold:true))
                             Text(item.loader + " · " + item.release).foregroundColor(p.secondary)
                         }
                         Spacer()
                     }.contentShape(Rectangle())
                 }
                 Menu {
-                    Button("Select") { model.select(item.id) }
-                    Button("Mods & Packs") { if model.send("select",["name":item.id]) { model.open(.mods) } }
-                    Button("Saves & Worlds") { if model.send("select",["name":item.id]) { model.open(.worlds) } }
-                    Button("Versions") { if model.send("select",["name":item.id]) { model.send("versions") } }
+                    Button(oxText("Select")) { model.select(item.id) }
+                    Button(oxText("Mods & Packs")) { if model.send("select",["name":item.id]) { model.open(.mods) } }
+                    Button(oxText("Saves & Worlds")) { if model.send("select",["name":item.id]) { model.open(.worlds) } }
+                    Button(oxText("Versions")) { if model.send("select",["name":item.id]) { model.send("versions") } }
                 } label: { Image(systemName:"ellipsis").padding(7) }
             }
             Rectangle().fill(p.line).frame(height:1)
@@ -183,7 +183,7 @@ struct BuildShelf: View {
                 Image(systemName:"externaldrive")
                 Text(stats[item.id] ?? "…").monospacedDigit().foregroundColor(p.secondary)
                 Spacer()
-                ShelfButton(name:"Play",icon:"play.fill",p:p,primary:active) {
+                ShelfButton(name:oxText("Play"),icon:"play.fill",p:p,primary:active) {
                     guard active || model.send("select",["name":item.id]) else { return }
                     model.open(.play)
                     model.send("launch")
@@ -221,16 +221,16 @@ struct PackShelf: View {
     var body:some View {
         VStack(spacing:9) {
             ShelfHeader(.mods) { CurrentMenu(model:model,p:p) }
-            ShelfTabs(labels:["Mods","Resource Packs","Shaders","Browse"],index:$tab,p:p)
+            ShelfTabs(labels:[oxText("Mods"),oxText("Resource Packs"),oxText("Shaders"),oxText("Browse")],index:$tab,p:p)
             if tab == 3 {
                 Spacer()
                 Text("Modrinth · Fabric").font(.headline)
                 if model.current.loader == "Fabric" {
-                    ShelfButton(name:"Optimize",icon:"bolt.fill",p:p) { model.send("catalog",["optimize":true]) }
-                    ShelfButton(name:"Browse compatible mods",icon:"magnifyingglass",p:p,primary:true) { model.send("catalog") }
+                    ShelfButton(name:oxText("Optimize"),icon:"bolt.fill",p:p) { model.send("catalog",["optimize":true]) }
+                    ShelfButton(name:oxText("Browse compatible mods"),icon:"magnifyingglass",p:p,primary:true) { model.send("catalog") }
                 } else {
-                    Text("Select a Fabric instance to browse compatible mods.")
-                    Button("Instances & Versions") { model.open(.instances) }.padding(9).tile(p)
+                    Text(oxText("Select a Fabric instance to browse compatible mods."))
+                    Button(oxText("Instances & Versions")) { model.open(.instances) }.padding(9).tile(p)
                 }
                 Spacer()
             } else {
@@ -238,16 +238,16 @@ struct PackShelf: View {
                     LazyVStack(spacing:6) {
                         let names = files.keys.sorted().filter { search.isEmpty || $0.localizedCaseInsensitiveContains(search) }
                         if names.isEmpty {
-                            Text("No matching files in \(category)/").foregroundColor(p.secondary).padding(.top,44)
+                            Text(oxText("No matching files in %@/", String(category))).foregroundColor(p.secondary).padding(.top,44)
                         }
                         ForEach(names,id:\.self) { file in pack(file) }
                     }
                 }
-                if tab > 0 { Text("Make a ZIP available here, then activate it in the game.").foregroundColor(p.secondary) }
+                if tab > 0 { Text(oxText("Make a ZIP available here, then activate it in the game.")).foregroundColor(p.secondary) }
                 HStack {
-                    TextField("Search",text:$search).padding(8).tile(p)
-                    ShelfButton(name:"Diff & QR",icon:"square.on.square",p:p) { model.detail = .library }
-                    ShelfButton(name:tab == 0 ? "Import (.jar)" : "Import (.zip)",icon:"plus",p:p,primary:true) { picking = true }
+                    TextField(oxText("Search"),text:$search).padding(8).tile(p)
+                    ShelfButton(name:oxText("Diff & QR"),icon:"square.on.square",p:p) { model.detail = .library }
+                    ShelfButton(name:tab == 0 ? oxText("Import (.jar)") : oxText("Import (.zip)"),icon:"plus",p:p,primary:true) { picking = true }
                 }
             }
         }
@@ -257,10 +257,10 @@ struct PackShelf: View {
         .fileImporter(isPresented:$picking,allowedContentTypes:[.data]) { result in
             if case .success(let file) = result { incoming = file }
         }
-        .alert("Import into selected instance?",isPresented:Binding(get:{ incoming != nil },set:{ if !$0 { incoming = nil } }),presenting:incoming) { file in
-            Button("Cancel",role:.cancel) {}
-            Button("Import") { install(file) }
-        } message: { file in Text(file.lastPathComponent + "\nOnly install files from trusted authors.") }
+        .alert(oxText("Import into selected instance?"),isPresented:Binding(get:{ incoming != nil },set:{ if !$0 { incoming = nil } }),presenting:incoming) { file in
+            Button(oxText("Cancel"),role:.cancel) {}
+            Button(oxText("Import")) { install(file) }
+        } message: { file in Text(file.lastPathComponent + oxText("\nOnly install files from trusted authors.")) }
     }
 
     func pack(_ file:String) -> some View {
@@ -268,7 +268,7 @@ struct PackShelf: View {
         let icon = key.contains("sodium") ? "bolt.fill" : key.contains("iris") ? "camera.aperture" : key.contains("lithium") ? "leaf.fill" : tab == 2 ? "sun.max.fill" : "shippingbox.fill"
         return HStack(spacing:10) {
             Image(systemName:icon).frame(width:30,height:30).background(key.contains("sodium") ? Color.green : p.accent,in:RoundedRectangle(cornerRadius:8))
-            Text((file as NSString).deletingPathExtension).font(.voxel(11,bold:true)).truncationMode(.middle)
+            Text((file as NSString).deletingPathExtension).font(.uiText(11,bold:true)).truncationMode(.middle)
             Spacer()
             Text(model.current.release).font(.system(size:10,design:.monospaced)).foregroundColor(p.secondary).frame(maxWidth:100)
             Toggle(file,isOn:Binding(get:{files[file] == true},set:{ value in
@@ -278,7 +278,7 @@ struct PackShelf: View {
     }
 
     func install(_ file:URL) {
-        guard let root = model.directory(model.selectedID) else { model.error = "Missing instance"; return }
+        guard let root = model.directory(model.selectedID) else { model.error = oxText("Missing instance"); return }
         let folder = category
         model.working = true
         Task { @MainActor in

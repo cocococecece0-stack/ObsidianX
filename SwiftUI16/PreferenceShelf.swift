@@ -14,7 +14,7 @@ struct PreferenceShelf:View {
     @State private var diagnostics = false
     @State private var confirmation = false
     @State private var cleared = false
-    let languages = ["":"Game default","en_us":"English","ru_ru":"Русский","uk_ua":"Українська","es_es":"Español","de_de":"Deutsch"]
+    let languages = ["":oxText("Game default"),"en_us":"English","ru_ru":"Русский","uk_ua":"Українська","es_es":"Español","de_de":"Deutsch"]
     var p:OXPalette { theme.palette }
     func section<Content:View>(_ title:String,_ icon:String,@ViewBuilder content:()->Content) -> some View {
         VStack(alignment:.leading,spacing:4) {
@@ -24,9 +24,9 @@ struct PreferenceShelf:View {
         }.padding(.horizontal,12).padding(.vertical,8).frame(maxWidth:.infinity,maxHeight:.infinity).shelf(p)
     }
     var general:some View {
-        section("General","slider.horizontal.3") {
+        section(oxText("General"),"slider.horizontal.3") {
             HStack {
-                Text("Game language")
+                Text(oxText("Game language"))
                 Spacer()
                 Menu {
                     ForEach(languages.keys.sorted(),id:\.self) { key in
@@ -34,37 +34,37 @@ struct PreferenceShelf:View {
                     }
                 } label: { Label(languages[language] ?? language,systemImage:"chevron.down").padding(5).tile(p) }
             }
-            Toggle("Check for Updates",isOn:$checks)
-            Toggle("Streamer Mode",isOn:$theme.streamerMode)
-            Button("Legacy / Input") { model.send("advanced") }.disabled(theme.streamerMode)
-            Button("Tools") { tools = true }
+            Toggle(oxText("Check for Updates"),isOn:$checks)
+            Toggle(oxText("Streamer Mode"),isOn:$theme.streamerMode)
+            Button(oxText("Legacy / Input")) { model.send("advanced") }.disabled(theme.streamerMode)
+            Button(oxText("Tools")) { tools = true }
         }
     }
     var performance:some View {
-        section("Performance","cpu") {
+        section(oxText("Performance"),"cpu") {
             HStack {
-                Text("Allocated RAM")
+                Text(oxText("Allocated RAM"))
                 Spacer()
-                Text((model.autoRAM ? "Auto · " : "") + "\(model.ram) / \(model.ramLimit) MiB")
+                Text((model.autoRAM ? oxText("Auto · ") : "") + "\(model.ram) / \(model.ramLimit) MiB")
                     .monospacedDigit().foregroundColor(p.secondary)
             }
             MemorySlider(value:model.memory,limit:model.ramLimit,p:p).frame(height:18)
             HStack {
-                Text("Java Runtime")
+                Text(oxText("Java Runtime"))
                 Spacer()
                 Menu {
                     ForEach(["0","8","17","21","25"],id:\.self) { key in
-                        Button(key == "0" ? "Auto" : "Java "+key) { apply(key,model.renderer) }
+                        Button(key == "0" ? oxText("Auto") : "Java "+key) { apply(key,model.renderer) }
                     }
                 } label: {
-                    Text(model.java == "0" ? "Auto ▾" : "Java \(model.java) ▾").padding(5).tile(p)
+                    Text(model.java == "0" ? oxText("Auto ▾") : "Java \(model.java) ▾").padding(5).tile(p)
                 }
             }
-            Toggle("Auto RAM",isOn:model.flag("auto",\.autoRAM))
-            Picker("Power",selection:$power) {
-                Text("Cool").tag(1)
-                Text("Balanced").tag(0)
-                Text("Maximum").tag(2)
+            Toggle(oxText("Auto RAM"),isOn:model.flag("auto",\.autoRAM))
+            Picker(oxText("Power"),selection:$power) {
+                Text(oxText("Cool")).tag(1)
+                Text(oxText("Balanced")).tag(0)
+                Text(oxText("Maximum")).tag(2)
             }.pickerStyle(.segmented).onChange(of:power) { value in
                 UserDefaults.standard.set(value == 1 ? 1 : 0,forKey:"ox.background")
                 UserDefaults.standard.set(0,forKey:"ox.workers")
@@ -77,9 +77,9 @@ struct PreferenceShelf:View {
         model.send("settings",["java":java,"renderer":renderer,"name":model.selectedID,"args":model.arguments])
     }
     var video:some View {
-        section("Video & Audio","display") {
+        section(oxText("Video & Audio"),"display") {
             HStack {
-                Text("Renderer")
+                Text(oxText("Renderer"))
                 Spacer()
                 Menu {
                     ForEach(model.renderers.keys.sorted(),id:\.self) { key in
@@ -87,33 +87,33 @@ struct PreferenceShelf:View {
                     }
                 } label: { Text((model.renderers[model.renderer] ?? model.renderer)+" ▾").padding(4).tile(p) }
             }
-            ShelfSlider(title:"Max FPS",value:Binding(get:{fps == 0 ? 120 : fps},set:{fps = $0}),range:10...260,suffix:"",automatic:fps == 0)
-            Toggle("FPS Overlay",isOn:model.flag("hud",\.fpsOverlay))
-            Text("Thermal FPS limit")
-            Picker("Thermal FPS limit",selection:$cap) {
-                Text("Off").tag(0)
+            ShelfSlider(title:oxText("Max FPS"),value:Binding(get:{fps == 0 ? 120 : fps},set:{fps = $0}),range:10...260,suffix:"",automatic:fps == 0)
+            Toggle(oxText("FPS Overlay"),isOn:model.flag("hud",\.fpsOverlay))
+            Text(oxText("Thermal FPS limit"))
+            Picker(oxText("Thermal FPS limit"),selection:$cap) {
+                Text(oxText("Off")).tag(0)
                 Text("30").tag(30)
                 Text("45").tag(45)
             }.pickerStyle(.segmented)
-            ShelfSlider(title:"Volume",value:Binding(get:{volume < 0 ? 100 : volume},set:{volume = $0}),automatic:volume < 0)
+            ShelfSlider(title:oxText("Volume"),value:Binding(get:{volume < 0 ? 100 : volume},set:{volume = $0}),automatic:volume < 0)
         }
     }
     var account:some View {
-        section("Diagnostics & Account","person.crop.circle") {
+        section(oxText("Diagnostics & Account"),"person.crop.circle") {
             Button { model.send("player") } label: {
                 HStack {
                     Avatar(colors:p.avatarColors).frame(width:30,height:30)
                     VStack(alignment:.leading) {
-                        Text(theme.playerLabel(model.username.isEmpty ? "Choose player" : model.username)).font(.voxel(11,bold:true))
-                        Text("Local profile").foregroundColor(p.secondary)
+                        Text(theme.playerLabel(model.username.isEmpty ? oxText("Choose player") : model.username)).font(.uiText(11,bold:true))
+                        Text(oxText("Local profile")).foregroundColor(p.secondary)
                     }
                 }
             }.disabled(theme.streamerMode)
-            Toggle("Console Logs",isOn:model.flag("logs",\.consoleLogs))
-            Button("View Crash Logs") { diagnostics = true }.disabled(theme.streamerMode)
-            Button("Share diagnostics") { model.send("diagnostics") }
+            Toggle(oxText("Console Logs"),isOn:model.flag("logs",\.consoleLogs))
+            Button(oxText("View Crash Logs")) { diagnostics = true }.disabled(theme.streamerMode)
+            Button(oxText("Share diagnostics")) { model.send("diagnostics") }
             Button { model.send("logout") } label: {
-                Label("Sign Out",systemImage:"rectangle.portrait.and.arrow.right")
+                Label(oxText("Sign Out"),systemImage:"rectangle.portrait.and.arrow.right")
                     .frame(maxWidth:.infinity).padding(6).foregroundColor(p.pink).tile(p)
             }.disabled(model.username.isEmpty)
         }
@@ -130,23 +130,23 @@ struct PreferenceShelf:View {
                 }
             }.scrollDismissesKeyboard(.interactively)
             HStack(spacing:10) {
-                Button(cleared ? "Web Cache Cleared" : "Clear Web Cache") {
+                Button(cleared ? oxText("Web Cache Cleared") : oxText("Clear Web Cache")) {
                     URLCache.shared.removeAllCachedResponses()
                     cleared = true
                 }.frame(maxWidth:.infinity).padding(7).tile(p)
-                Button("Reset Defaults") { confirmation = true }.frame(maxWidth:.infinity).padding(7).tile(p)
+                Button(oxText("Reset Defaults")) { confirmation = true }.frame(maxWidth:.infinity).padding(7).tile(p)
             }
         }.sheet(isPresented:$diagnostics) { DiagnosticsView(model:model) }
         .sheet(isPresented:$tools) { ToolsView(model:model) }
-        .alert("Reset launcher preferences?",isPresented:$confirmation) {
-            Button("Cancel",role:.cancel) {}
-            Button("Reset",role:.destructive) {
+        .alert(oxText("Reset launcher preferences?"),isPresented:$confirmation) {
+            Button(oxText("Cancel"),role:.cancel) {}
+            Button(oxText("Reset"),role:.destructive) {
                 power = 0; cap = 0; fps = 0; volume = -1; language = ""; checks = false
                 theme.preset = .purple
                 for key in ["ox.wallpaper","ox.radius","ox.blur","ox.glow"] { UserDefaults.standard.removeObject(forKey:key) }
                 if model.send("auto",["value":true]) { model.autoRAM = true }
             }
-        } message: { Text("Reset theme, memory mode and launch overrides. Existing game files, accounts and worlds stay intact.") }
+        } message: { Text(oxText("Reset theme, memory mode and launch overrides. Existing game files, accounts and worlds stay intact.")) }
     }
 }
 
@@ -173,8 +173,8 @@ struct ReleaseCheck:ViewModifier {
                 }
             } catch { return }
         }.alert("ObsidianX " + available,isPresented:Binding(get:{ !available.isEmpty },set:{ if !$0 { available = "" } })) {
-            Button("Later",role:.cancel) {}
-            Button("View release") { UIApplication.shared.open(URL(string:"https://github.com/cocococecece0-stack/ObsidianX/releases")!) }
+            Button(oxText("Later"),role:.cancel) {}
+            Button(oxText("View release")) { UIApplication.shared.open(URL(string:"https://github.com/cocococecece0-stack/ObsidianX/releases")!) }
         }
     }
 }

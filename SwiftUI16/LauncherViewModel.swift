@@ -25,7 +25,7 @@ final class LauncherViewModel: ObservableObject {
         guard !preparing, ready, !busy else { return }
         if username.isEmpty { send("player"); return }
         let instance = selectedID
-        guard let root = directory(instance) else { error = "Недоступна папка инстанса"; return }
+        guard let root = directory(instance) else { error = oxText("Instance folder unavailable"); return }
         preparing = true
         Task { @MainActor in
             defer { preparing = false }
@@ -43,7 +43,7 @@ final class LauncherViewModel: ObservableObject {
                         if !Task.isCancelled { self.launching = false }
                     }
                 }
-            } catch { self.error = "Резервная копия не создана. " + error.localizedDescription }
+            } catch { self.error = oxText("Backup failed. ") + error.localizedDescription }
         }
     }
     @Published var ready = false
@@ -70,7 +70,7 @@ final class LauncherViewModel: ObservableObject {
 
     let call: CoreCall
     var current: GameInstance {
-        instances.first { $0.id == selectedID } ?? GameInstance(name: "Choose version", version: "—")
+        instances.first { $0.id == selectedID } ?? GameInstance(name: oxText("Choose version"), version: "—")
     }
 
     @Published private(set) var servers: [DirectServer] = []
@@ -99,7 +99,7 @@ final class LauncherViewModel: ObservableObject {
     @discardableResult func addServer(name: String, address: String) -> Bool {
         guard let server = DirectServer(name: String(name.prefix(48)), address: address),
               servers.count < 64, !servers.contains(where: { $0.address.caseInsensitiveCompare(server.address) == .orderedSame })
-        else { error = "Проверьте адрес, порт и список избранного."; return false }
+        else { error = oxText("Check address, port and favorites."); return false }
         servers.append(server)
         persistServers()
         return true
@@ -139,7 +139,7 @@ final class LauncherViewModel: ObservableObject {
         guard !busy, ["0","8","17","21","25"].contains(config.java),
               renderers[config.renderer] != nil, (512...ramLimit).contains(config.memoryMiB),
               config.arguments.utf16.count <= 1024, !config.arguments.contains("\n") else {
-            error = "Проверьте Java, память, рендерер и аргументы JVM."
+            error = oxText("Check Java, memory, renderer and JVM arguments.")
             return false
         }
         guard send("settings", ["name": selectedID, "java": config.java,
@@ -199,7 +199,7 @@ final class LauncherViewModel: ObservableObject {
     @discardableResult func send(_ command: String, _ data: NSDictionary = [:]) -> Bool {
         if command == "direct" {
             guard let address = data["address"] as? String, DirectServer.valid(address) else {
-                error = "Проверьте адрес сервера и порт."
+                error = oxText("Check server address and port.")
                 return false
             }
         }
@@ -260,32 +260,32 @@ private final class PreviewCore {
                            "Creative": LauncherConfiguration(java: "17")]
     private var layouts: [String:Data] = [:]
     private var preset = "Classic"
-    private let labels = ["Прыжок","Удар","Блок","Сесть","Бег","Сумка","Чат","Выброс","Смена",
-                          "Камера","F3","Esc","Ввод","Клав.","Мышь","↑","←","↓","→","Меню"]
+    private let labels = [oxText("Jump"),oxText("Attack"),oxText("Block"),oxText("Sneak"),oxText("Sprint"),oxText("Inventory"),oxText("Chat"),oxText("Drop"),oxText("Swap"),
+                          oxText("Camera"),"F3","Esc",oxText("Enter"),oxText("Keys"),oxText("Mouse"),"↑","←","↓","→",oxText("Menu")]
 
     var snapshot: NSDictionary {
         let config = configs[selected] ?? LauncherConfiguration()
         return ["names": names, "selected": selected, "user": "Alex", "ready": true, "busy": false,
                 "versions": ["Survival":"fabric-loader-0.16.4-1.21.1","Creative":"1.20.4"],
-                "status": "Preview · Java " + config.java, "input": preset, "java": config.java,
+                "status": oxText("Preview · Java ") + config.java, "input": preset, "java": config.java,
                 "renderer": config.renderer, "args": config.arguments, "ram": config.memoryMiB,
                 "limit": 2048, "auto": config.automaticMemory, "hud": config.fpsOverlay,
-                "logs": config.consoleLogs, "renderers": ["auto":"Auto","gl4es":"GL4ES","angle":"MetalANGLE"]]
+                "logs": config.consoleLogs, "renderers": ["auto":oxText("Auto"),"gl4es":"GL4ES","angle":"MetalANGLE"]]
     }
 
     func handle(_ command: String, _ data: NSDictionary) -> NSDictionary {
         let name = data["name"] as? String
-        if command != "select", let name, name != selected { return ["error":"Instance changed"] }
+        if command != "select", let name, name != selected { return ["error":oxText("Instance changed")] }
         switch command {
         case "select":
-            guard let name, names.contains(name) else { return ["error":"Unknown instance"] }
+            guard let name, names.contains(name) else { return ["error":oxText("Unknown instance")] }
             selected = name
         case "list":
             let items: [String:Bool] = (data["kind"] as? String) == "mods" ? (files[selected] ?? [:]) : [:]
             return ["files": items]
         case "toggle":
             guard let file = data["file"] as? String, files[selected]?[file] != nil,
-                  let flag = data["enabled"] as? Bool else { return ["error":"Unknown mod"] }
+                  let flag = data["enabled"] as? Bool else { return ["error":oxText("Unknown mod")] }
             files[selected]?[file] = flag
             return [:]
         case "layout":
@@ -294,7 +294,7 @@ private final class PreviewCore {
             return ["labels":labels,"pads":layouts[selected] ?? encoded,"scale":1.0]
         case "save":
             guard let bytes = data["pads"] as? Data,
-                  (try? StudioPad.decode(bytes, count: labels.count)) != nil else { return ["error":"Invalid layout"] }
+                  (try? StudioPad.decode(bytes, count: labels.count)) != nil else { return ["error":oxText("Invalid layout")] }
             layouts[selected] = bytes
         case "settings":
             configs[selected]?.java = data["java"] as? String ?? "0"

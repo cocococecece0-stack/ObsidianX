@@ -23,7 +23,7 @@
 @end
 
 static void OXMessage(UIViewController *vc, NSString *text) {
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Профиль" message:text preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:OXText(@"Profile") message:text preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
     [vc presentViewController:a animated:YES completion:nil];
 }
@@ -40,7 +40,7 @@ static void OXSelect(UIViewController *vc, NSString *name) {
     NSArray *files = [NSFileManager.defaultManager contentsOfDirectoryAtPath:dir error:nil];
     for (NSString *item in files) {
         if ([item caseInsensitiveCompare:filename] == NSOrderedSame && ![item isEqual:filename]) {
-            OXMessage(vc, @"Этот ник уже сохранён с другим регистром. Выберите его из списка.");
+            OXMessage(vc, OXText(@"Name already saved with different casing. Select it from the list."));
             return;
         }
     }
@@ -53,7 +53,7 @@ static void OXSelect(UIViewController *vc, NSString *name) {
         [NSFileManager.defaultManager fileExistsAtPath:[dir stringByAppendingPathComponent:filename]]) {
         if (!OXLocalRecord(dir, name) || ![[BaseAuthenticator loadSavedName:name] isKindOfClass:LocalAuthenticator.class]) {
             BaseAuthenticator.current = previous;
-            OXMessage(vc, @"Файл занят или повреждён. Данные сохранены, выберите другой ник.");
+            OXMessage(vc, OXText(@"File busy or damaged. Data preserved. Choose another name."));
             return;
         }
         selected();
@@ -72,27 +72,27 @@ static void OXSelect(UIViewController *vc, NSString *name) {
 static void OXNew(UIViewController *vc) {
     if ([vc.navigationController isKindOfClass:LauncherNavigationController.class] &&
         [(LauncherNavigationController *)vc.navigationController oxIsBusy]) {
-        OXMessage(vc, @"Подождите окончания загрузки.");
+        OXMessage(vc, OXText(@"Wait for the download to finish."));
         return;
     }
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Локальный игрок"
-        message:@"Введите новый или сохранённый ник. От 3 до 16 латинских букв, цифр или знаков _."
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:OXText(@"Local player")
+        message:OXText(@"Enter a new or saved name. Use 3–16 Latin letters, digits or underscores.")
         preferredStyle:UIAlertControllerStyleAlert];
     [a addTextFieldWithConfigurationHandler:^(UITextField *field) {
-        field.placeholder = @"Ник";
+        field.placeholder = OXText(@"Name");
         field.autocapitalizationType = UITextAutocapitalizationTypeNone;
         field.autocorrectionType = UITextAutocorrectionTypeNo;
         field.keyboardType = UIKeyboardTypeASCIICapable;
         field.accessibilityIdentifier = @"ox.nickname";
     }];
     __weak UIAlertController *weakAlert = a;
-    [a addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
-    [a addAction:[UIAlertAction actionWithTitle:@"Выбрать" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+    [a addAction:[UIAlertAction actionWithTitle:OXText(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:OXText(@"Select") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         NSString *name = weakAlert.textFields.firstObject.text;
         name = [name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         dispatch_async(dispatch_get_main_queue(), ^{
             if (OXValidName(name)) OXSelect(vc, name);
-            else OXMessage(vc, @"Ник должен содержать от 3 до 16 латинских букв, цифр или знаков _.");
+            else OXMessage(vc, OXText(@"Use 3–16 Latin letters, digits or underscores."));
         });
     }]];
     [vc presentViewController:a animated:YES completion:nil];
@@ -101,12 +101,12 @@ static void OXNew(UIViewController *vc) {
 void OXChoose(UIViewController *vc) {
     if ([vc.navigationController isKindOfClass:LauncherNavigationController.class] &&
         [(LauncherNavigationController *)vc.navigationController oxIsBusy]) {
-        OXMessage(vc, @"Подождите окончания загрузки."); return;
+        OXMessage(vc, OXText(@"Wait for the download to finish.")); return;
     }
     NSArray *names = OXPlayers(OXDirectory());
     if (!names.count) { OXNew(vc); return; }
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Локальные профили"
-        message:@"Миры хранятся в папке инстанса. Ник определяет UUID игрока." preferredStyle:UIAlertControllerStyleActionSheet];
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:OXText(@"Local profiles")
+        message:OXText(@"Worlds stay in the instance. Your name determines your UUID.") preferredStyle:UIAlertControllerStyleActionSheet];
     for (NSString *name in names) {
         NSString *title = [name isEqual:BaseAuthenticator.current.authData[@"username"]] ?
             [@"✓  " stringByAppendingString:name] : name;
@@ -114,10 +114,10 @@ void OXChoose(UIViewController *vc) {
             OXSelect(vc, name);
         }]];
     }
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Создать профиль" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+    [sheet addAction:[UIAlertAction actionWithTitle:OXText(@"Create profile") style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
         dispatch_async(dispatch_get_main_queue(), ^{ OXNew(vc); });
     }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
+    [sheet addAction:[UIAlertAction actionWithTitle:OXText(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     sheet.popoverPresentationController.sourceView = vc.view;
     sheet.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(vc.view.bounds),CGRectGetMidY(vc.view.bounds),1,1);
     [vc presentViewController:sheet animated:YES completion:nil];
@@ -236,15 +236,15 @@ extern NSString *OXCommitProfile(NSDictionary *item);
     });
     BOOL numbered=version.length && [releasePattern evaluateWithObject:version];
     NSInteger minimum=numbered ? OXJavaForVersion(version) : 0;
-    NSString *runtime=minimum ? [NSString stringWithFormat:@"Java %ld",(long)MAX(requested,minimum)] : @"Java Auto";
-    NSString *jit=isJITEnabled(false) ? @"JIT active" : @"JIT required";
+    NSString *runtime=minimum ? [NSString stringWithFormat:@"Java %ld",(long)MAX(requested,minimum)] : OXText(@"Java Auto");
+    NSString *jit=isJITEnabled(false) ? OXText(@"JIT active") : OXText(@"JIT required");
     NSInteger heat=NSProcessInfo.processInfo.thermalState;
-    NSString *thermal=(@[@"Normal",@"Warm",@"Hot",@"Critical"])[MIN(3,MAX(0,heat))];
+    NSString *thermal=(@[OXText(@"Normal"),OXText(@"Warm"),OXText(@"Hot"),OXText(@"Critical")])[MIN(3,MAX(0,heat))];
     NSString *text=[NSString stringWithFormat:@"%@ · %@%@",runtime,jit,
         OXInt(@"ox.hideStats",0) ? @"" : [@" · " stringByAppendingString:thermal]];
-    if (OXInt(@"ox.cacheOnly",0)) text=[text stringByAppendingString:@" · Cache only"];
-    if (!ready) text=@"Checking versions…";
-    if (busy) text=[NSString stringWithFormat:@"Downloading %.0f%%",nav.progressViewMain.progress*100];
+    if (OXInt(@"ox.cacheOnly",0)) text=[text stringByAppendingString:OXText(@" · Cache only")];
+    if (!ready) text=OXText(@"Checking versions…");
+    if (busy) text=[NSString stringWithFormat:OXText(@"Downloading %.0f%%"),nav.progressViewMain.progress*100];
     return @{@"progress":@(nav.progressViewMain.progress),@"jit":jit,@"busy":@(busy),@"ready":@(ready),@"status":text};
 }
 - (NSInteger)limit { return MAX(640,MIN(4096,(NSInteger)(NSProcessInfo.processInfo.physicalMemory>>21))); }
@@ -329,21 +329,21 @@ extern NSString *OXCommitProfile(NSDictionary *item);
         return image ? @{@"image":image} : @{};
     }
     if ([action isEqual:@"direct"]) {
-        if ([nav oxIsBusy] || ![nav oxReady]) return @{@"error":@"Wait for the launcher to finish."};
-        if (!OXEndpoint(d[@"address"])) return @{@"error":@"Enter a hostname, IPv4 or [IPv6] with an optional port from 1 to 65535."};
+        if ([nav oxIsBusy] || ![nav oxReady]) return @{@"error":OXText(@"Wait for the launcher to finish.")};
+        if (!OXEndpoint(d[@"address"])) return @{@"error":OXText(@"Enter a hostname, IPv4 or [IPv6] with an optional port from 1 to 65535.")};
         if (!OXQuickPlayVersion(PLProfiles.current.selectedProfile[@"lastVersionId"]))
-            return @{@"error":@"Choose a Minecraft 1.20–1.21.x release or a matching Fabric instance."};
-        if (!BaseAuthenticator.current) return @{@"error":@"Choose a player first."};
+            return @{@"error":OXText(@"Choose a Minecraft 1.20–1.21.x release or a matching Fabric instance.")};
+        if (!BaseAuthenticator.current) return @{@"error":OXText(@"Choose a player first.")};
         [nav oxLaunchServer:d[@"address"]];
         return [self status];
     }
     if ([action isEqual:@"launch"]) {
-        if (![nav oxIsBusy] && ![nav oxReady]) return @{@"error":@"Please wait for the version list."};
+        if (![nav oxIsBusy] && ![nav oxReady]) return @{@"error":OXText(@"Please wait for the version list.")};
         if (!BaseAuthenticator.current) OXChoose(self);
         else [nav performInstallOrShowDetails:self.host.view];
         return [self status];
     }
-    if ([nav oxIsBusy]) return @{@"error":@"Wait for the current download."};
+    if ([nav oxIsBusy]) return @{@"error":OXText(@"Wait for the current download.")};
     if ([action isEqual:@"touch"]) {
         if (d[@"hide"]) setPrefBool(@"control.hardware_hide",[d[@"hide"] boolValue]);
         if (d[@"speed"]) setPrefFloat(@"control.mouse_speed",MAX(10,MIN(200,[d[@"speed"] floatValue])));
@@ -382,23 +382,23 @@ extern NSString *OXCommitProfile(NSDictionary *item);
         setPrefBool(@"java.auto_ram",NO);
     } else if ([action isEqual:@"preset"]) {
         NSUInteger i=[@[@"Quick",@"Classic",@"Large"] indexOfObject:d[@"value"]];
-        if (i>2) return @{@"error":@"Unknown preset"};
+        if (i>2) return @{@"error":OXText(@"Unknown preset")};
         setPrefFloat(@"control.button_scale", [(@[@80,@100,@125])[i] floatValue]);
         setPrefFloat(@"control.mouse_speed", [(@[@65,@100,@85])[i] floatValue]);
         setPrefFloat(@"control.press_duration", [(@[@240,@400,@450])[i] floatValue]);
     } else {
-        if (![PLProfiles.current.selectedProfileName isEqual:d[@"name"]]) return @{@"error":@"Active instance changed."};
+        if (![PLProfiles.current.selectedProfileName isEqual:d[@"name"]]) return @{@"error":OXText(@"Active instance changed.")};
         if ([action isEqual:@"toggle"]) return OXManageFiles(d,YES);
         NSString *failure=nil;
         if ([action isEqual:@"save"]) failure=OXWritePads(d[@"pads"]);
         else if ([action isEqual:@"settings"]) {
             NSMutableDictionary *item=[PLProfiles.current.selectedProfile mutableCopy];
             if (![(@[@"0",@"8",@"17",@"21",@"25"]) containsObject:d[@"java"]] || ![self snapshot][@"renderers"][d[@"renderer"]])
-                return @{@"error":@"Unsupported runtime or renderer"};
-            if ([d[@"args"] length]>1024 || [d[@"args"] containsString:@"\n"]) return @{@"error":@"Use one line of up to 1024 characters."};
+                return @{@"error":OXText(@"Unsupported runtime or renderer")};
+            if ([d[@"args"] length]>1024 || [d[@"args"] containsString:@"\n"]) return @{@"error":OXText(@"Use one line of up to 1024 characters.")};
             item[@"javaVersion"]=d[@"java"]; item[@"javaArgs"]=d[@"args"]; item[@"renderer"]=d[@"renderer"];
             failure=OXCommitProfile(item);
-        } else return @{@"error":@"Unknown action"};
+        } else return @{@"error":OXText(@"Unknown action")};
         if (failure) return @{@"error":failure};
         return [self snapshot];
     }

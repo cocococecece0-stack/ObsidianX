@@ -3,7 +3,7 @@ import UIKit
 import Combine
 
 extension Font {
-    static func voxel(_ size:CGFloat, bold:Bool = false) -> Font {
+    static func uiText(_ size:CGFloat, bold:Bool = false) -> Font {
         .system(size:size,weight:bold ? .semibold : .regular,design:.rounded).monospacedDigit()
     }
     static func brandPixel(_ size:CGFloat, bold:Bool = false) -> Font {
@@ -27,8 +27,8 @@ enum IconChangeFailure: LocalizedError {
     case unavailable, busy
     var errorDescription: String? {
         switch self {
-        case .unavailable: return "iOS или текущая подпись не поддерживает смену иконки."
-        case .busy: return "Дождитесь завершения смены иконки."
+        case .unavailable: return oxText("This iOS version or signature does not support alternate icons.")
+        case .busy: return oxText("Wait for the icon change to finish.")
         }
     }
 }
@@ -120,19 +120,19 @@ final class ThemeManager: ObservableObject {
     }
 
     func playerLabel(_ name: String) -> String {
-        streamerMode ? "Player" : name
+        streamerMode ? oxText("Player") : name
     }
 
     func serverLabel(_ server: DirectServer) -> String {
-        streamerMode ? "Server" : server.address
+        streamerMode ? oxText("Server") : server.address
     }
 
     // Never pass raw authentication data to the view or the support report.
     func diagnosticLabel(_ value: String) -> String {
-        guard !streamerMode else { return "Скрыто в режиме стримера" }
+        guard !streamerMode else { return oxText("Hidden in streamer mode") }
         return value.components(separatedBy: .newlines).map { line in
             let secrets = ["token", "authorization", "bearer", "sessionid", "password", "cookie"]
-            return secrets.contains(where: { line.localizedCaseInsensitiveContains($0) }) ? "[скрыто]" : line
+            return secrets.contains(where: { line.localizedCaseInsensitiveContains($0) }) ? oxText("[hidden]") : line
         }.joined(separator: "\n")
     }
     private static let key = "ObsidianX.home.theme"
@@ -178,4 +178,10 @@ final class ThemeManager: ObservableObject {
                 if self.streamerMode != value { self.streamerMode = value }
             }
     }
+}
+
+func oxText(_ key:String, _ value:String? = nil) -> String {
+    let message = Bundle.main.localizedString(forKey:key,value:key,table:"OXPlay")
+    guard let value else { return message }
+    return message.replacingOccurrences(of:"%@",with:value)
 }

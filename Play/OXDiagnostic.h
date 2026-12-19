@@ -49,7 +49,7 @@ static inline NSString *OXSignals(NSString *raw) {
         *stop = frames.count >= 16;
     }];
     if (frames.count) [flags addObjectsFromArray:frames.array];
-    return flags.count ? [flags componentsJoinedByString:@"\n"] : @"нет известных сигнатур";
+    return flags.count ? [flags componentsJoinedByString:@"\n"] : OXText(@"no known signatures");
 }
 
 // Return stable keys. Never pass arbitrary log lines to SwiftUI.

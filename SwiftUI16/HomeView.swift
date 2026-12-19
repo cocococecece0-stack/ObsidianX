@@ -10,7 +10,7 @@ struct HomeView: View {
     private func title(for game: GameInstance) -> String {
         guard streamer else { return game.name }
         let index = model.instances.firstIndex(where: { $0.id == game.id }) ?? 0
-        return "Instance " + String(index + 1)
+        return oxText("Instance ") + String(index + 1)
     }
 
     var body: some View {
@@ -64,14 +64,14 @@ struct HomeView: View {
             Text("ObsidianX").font(.brandPixel(18,bold:true))
                 .foregroundStyle(p.brand).padding(.bottom, 9)
             Button {
-                if streamer { model.error = "Turn off Streamer Mode to show player names." }
+                if streamer { model.error = oxText("Turn off Streamer Mode to show player names.") }
                 else { model.send("player") }
             } label: {
                 HStack(spacing: 7) {
                     Avatar(colors: p.avatarColors).frame(width: 23, height: 23)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(streamer ? "Player" : (model.username.isEmpty ? "Choose player" : model.username)).font(.voxel(10,bold:true))
-                        Text(streamer ? "Streamer Mode" : "Offline profile").font(.system(size: 9)).foregroundColor(p.secondary)
+                        Text(streamer ? oxText("Player") : (model.username.isEmpty ? oxText("Choose player") : model.username)).font(.uiText(10,bold:true))
+                        Text(streamer ? oxText("Streamer Mode") : oxText("Offline profile")).font(.system(size: 9)).foregroundColor(p.secondary)
                     }
                     Spacer()
                 }.padding(6).tile(p).padding(.bottom, 8)
@@ -91,7 +91,7 @@ struct HomeView: View {
         HStack(spacing: item == .instances ? 3 : 6) {
             Image(systemName: item.icon).frame(width: 15)
                 .foregroundColor(item == model.route ? p.pink : p.secondary)
-            Text(item.rawValue).font(.voxel(item == .instances ? 10 : 11))
+            Text(oxText(item.rawValue)).font(.uiText(item == .instances ? 10 : 11))
                 .minimumScaleFactor(0.62).allowsTightening(true)
             Spacer(minLength: 0)
             if item == .instances {
@@ -107,9 +107,9 @@ struct HomeView: View {
     private var banner: some View {
         VStack(alignment: .leading, spacing: 5) {
             Spacer()
-            Text("Minecraft: Java Edition").font(.voxel(16,bold:true))
+            Text("Minecraft: Java Edition").font(.uiText(16,bold:true))
             Menu {
-                Button("Browse versions") { model.send("versions") }
+                Button(oxText("Browse versions")) { model.send("versions") }
                 ForEach(model.instances) { game in
                     Button { model.select(game.id) } label: {
                         if game.id == model.selectedID { Label(title(for: game), systemImage: "checkmark") }
@@ -124,7 +124,7 @@ struct HomeView: View {
                 }.padding(.horizontal, 8).frame(height: 25).background(p.rail.opacity(0.9)).tile(p)
             }
             Button { model.send("versions") } label: {
-                Text("Snapshots  /  Modded  /  Other Versions").font(.system(size: 10)).foregroundColor(p.secondary)
+                Text(oxText("Snapshots  /  Modded  /  Other Versions")).font(.system(size: 10)).foregroundColor(p.secondary)
             }
         }
         .padding(10).frame(height: 142)
@@ -141,8 +141,8 @@ struct HomeView: View {
     private var play: some View {
         Button(action: launch) {
             VStack(spacing: 1) {
-                Text(model.busy ? "DETAILS" : "PLAY").font(model.busy ? .voxel(20,bold:true) : .brandPixel(20,bold:true))
-                Text(streamer ? (model.busy ? "Запуск…" : "ObsidianX") : model.status)
+                Text(model.busy ? oxText("DETAILS") : oxText("PLAY")).font(model.busy ? .uiText(20,bold:true) : .brandPixel(20,bold:true))
+                Text(streamer ? (model.busy ? oxText("Launching…") : "ObsidianX") : model.status)
                     .font(.system(size: 10))
             }
             .frame(maxWidth: .infinity).frame(height: model.compact ? 42 : 52)
@@ -157,12 +157,12 @@ struct HomeView: View {
     private var installed: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Instances").font(.brandPixel(11,bold:true))
+                Text(oxText("Instances")).font(.brandPixel(11,bold:true))
                 Spacer()
-                Menu("Недавние") {
+                Menu(oxText("Recent")) {
                     let recent = UserDefaults.standard.stringArray(forKey: "ox.history") ?? []
                     let items = recent.compactMap { id in model.instances.first { $0.id == id } }
-                    if items.isEmpty { Text("Пока нет запусков") }
+                    if items.isEmpty { Text(oxText("No sessions yet")) }
                     ForEach(items) { game in Button(title(for: game)) { model.select(game.id) } }
                 }
             }
@@ -176,7 +176,7 @@ struct HomeView: View {
                                     model.artwork(game.loader == "Vanilla" ? "OXUIBlock1" : game.loader == "Fabric" ? "OXUIBlock0" : "OXUIBlock2",small:true)
                                         .resizable().scaledToFit().frame(width:18,height:18)
                                     VStack(alignment: .leading) {
-                                        Text(title(for: game)).font(.voxel(10))
+                                        Text(title(for: game)).font(.uiText(10))
                                         Text(game.loader).foregroundColor(p.secondary)
                                     }
                                     Spacer(minLength: 0)
@@ -199,7 +199,7 @@ struct HomeView: View {
 
     private var presets: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("Touch Controls").font(.brandPixel(10,bold:true))
+            Text(oxText("Touch Controls")).font(.brandPixel(10,bold:true))
             HStack(spacing: 4) {
                 ForEach(InputPreset.allCases, id: \.self) { mode in
                     Button { if model.send("preset", ["value": mode.rawValue]) { model.input = mode } } label: {
@@ -207,7 +207,7 @@ struct HomeView: View {
                             Image(systemName: mode.symbol).font(.system(size: 16))
                                 .frame(maxWidth: .infinity).frame(height: 28)
                                 .tile(p, selected: model.input == mode)
-                            Text(mode.rawValue).font(.system(size: 9))
+                            Text(oxText(mode.rawValue)).font(.system(size: 9))
                         }
                     }.accessibilityAddTraits(model.input == mode ? .isSelected : [])
                 }
@@ -217,17 +217,16 @@ struct HomeView: View {
 
     private var system: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("System & Privacy").font(.brandPixel(10,bold:true))
+            Text(oxText("System & Privacy")).font(.brandPixel(10,bold:true))
             if !model.hideStats {
-                Text(model.autoRAM ? "RAM · Auto at launch" : "RAM · \(model.ram) / \(model.ramLimit) MiB")
+                Text(model.autoRAM ? oxText("RAM · Auto at launch") : oxText("RAM") + " · \(model.ram) / \(model.ramLimit) MiB")
                     .font(.system(size: 10)).foregroundColor(p.secondary)
                 MemorySlider(value: model.memory, limit: model.ramLimit, p: p)
-                    .accessibilityHint("Changing RAM turns off automatic allocation.")
+                    .accessibilityHint(oxText("Changing RAM turns off automatic allocation."))
             }
-            // TODO: connect to Amethyst/Obj-C launcher core — extend masking to game HUD and diagnostic exports.
-            option("Streamer Mode", "eye.slash", $theme.streamerMode)
-            option("FPS Overlay", "speedometer", model.flag("hud", \.fpsOverlay))
-            option("Console Logs", "terminal", model.flag("logs", \.consoleLogs))
+            option(oxText("Streamer Mode"), "eye.slash", $theme.streamerMode)
+            option(oxText("FPS Overlay"), "speedometer", model.flag("hud", \.fpsOverlay))
+            option(oxText("Console Logs"), "terminal", model.flag("logs", \.consoleLogs))
         }.padding(9).tile(p)
     }
 
@@ -251,7 +250,7 @@ struct CompactSwitch: ToggleStyle {
                         Circle().fill(p.text).frame(width: 11, height: 11).padding(2)
                     }
             }.frame(height: 21).contentShape(Rectangle())
-        }.accessibilityValue(configuration.isOn ? "On" : "Off")
+        }.accessibilityValue(configuration.isOn ? oxText("On") : oxText("Off"))
     }
 }
 

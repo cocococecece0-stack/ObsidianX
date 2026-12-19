@@ -6,10 +6,10 @@ enum PadShape: String, Codable, CaseIterable {
     case circle, rounded, rectangle, polygon
     var title: String {
         switch self {
-        case .circle: return "Круг"
-        case .rounded: return "Скругление"
-        case .rectangle: return "Прямоугольник"
-        case .polygon: return "Шестиугольник"
+        case .circle: return oxText("Circle")
+        case .rounded: return oxText("Rounded")
+        case .rectangle: return oxText("Rectangle")
+        case .polygon: return oxText("Hexagon")
         }
     }
 }

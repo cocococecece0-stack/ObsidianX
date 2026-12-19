@@ -17,6 +17,15 @@ int main(int argc, char **argv) {
         CHECK(OXPlan(3000,6,0).cpus==2 && OXPlan(5800,6,0).cpus==4);
         CHECK(OXPlan(8192,6,2).cpus==2 && OXPlan(8192,6,2).chunkWorkers==1);
         OXResources small=OXPlan(3769,6,0);
+        CHECK(OXFrameLimit(1,0,0)==60 && OXFrameLimit(0,2,0)==0);
+        CHECK(OXFrameLimit(1,2,45)==45 && OXFrameLimit(1,1,45)==60 && OXFrameLimit(2,3,30)==30);
+        CHECK(OXProfileHeap(small,512,4096,2)==1024 && OXProfileHeap(small,512,1400,2)==752);
+        CHECK([OXDiagnosis(@"OutOfMemoryError")[@"cause"] isEqual:@"memory"]);
+        CHECK([OXDiagnosis(@"UnsupportedClassVersionError")[@"cause"] isEqual:@"java"]);
+        CHECK([OXDiagnosis(@"Mixin apply failed: bad-mod.jar")[@"jar"] isEqual:@"bad-mod.jar"]);
+        CHECK(!OXDiagnosis(@"Mixin apply failed: a.jar b.jar")[@"jar"]);
+        CHECK([OXDiagnosis(@"EGL_BAD_SURFACE")[@"cause"] isEqual:@"renderer"]);
+        CHECK([OXDiagnosis(@"missing dependency")[@"cause"] isEqual:@"dependency"]);
         CHECK(OXAutoHeap(small,942,1400)==752 && OXAutoHeap(small,942,0)==942);
         CHECK(OXAutoHeap(small,942,1100)==0 && OXAutoHeap(small,2048,4096)==1024);
         for (int w=568;w<=1366;w+=25) for (int compact=0;compact<=1;compact++) {

@@ -3,6 +3,9 @@
 #import <Foundation/Foundation.h>
 #import <sys/utsname.h>
 
+static inline NSString *OXText(NSString *key) {
+    return [NSBundle.mainBundle localizedStringForKey:key value:key table:@"OXPlay"];
+}
 static inline NSInteger OXInt(NSString *key, NSInteger fallback) {
     id n = [NSUserDefaults.standardUserDefaults objectForKey:key];
     return n ? [n integerValue] : fallback;
@@ -12,7 +15,7 @@ static inline NSString *OXBuildLabel(void) {
     return [NSString stringWithFormat:@"ObsidianX %@ pre (%@)", info[@"CFBundleShortVersionString"] ?: @"?", info[@"CFBundleVersion"] ?: @"?"];
 }
 static inline NSString *OXHeat(NSInteger t) {
-    return (@[@"Норма",@"Тёплый",@"Горячий",@"Перегрев"])[MIN(3,MAX(0,t))];
+    return (@[OXText(@"Normal"),OXText(@"Warm"),OXText(@"Hot"),OXText(@"Overheating")])[MIN(3,MAX(0,t))];
 }
 static inline NSInteger OXJavaForVersion(NSString *version) {
     NSArray *v = [version componentsSeparatedByString:@"."];

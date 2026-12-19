@@ -30,7 +30,7 @@ struct MainView: View {
                     VStack {
                         model.artwork(model.cover).resizable().scaledToFill().frame(width: 282, height: 108).clipped().cornerRadius(16)
                         Text("ObsidianX").font(.brandPixel(30,bold:true)).foregroundStyle(p.brand)
-                        Text(model.preparing ? "Резервное копирование…" : (theme.streamerMode ? "Запуск…" : model.status)).foregroundStyle(p.secondary)
+                        Text(model.preparing ? oxText("Backing up…") : (theme.streamerMode ? oxText("Launching…") : model.status)).foregroundStyle(p.secondary)
                     }
                 }
             }
@@ -38,7 +38,7 @@ struct MainView: View {
         .alert("ObsidianX", isPresented: Binding(get: { model.error != nil },
             set: { if !$0 { model.error = nil } })) {
             Button("OK") { model.error = nil }
-        } message: { Text(theme.streamerMode ? "Детали скрыты в режиме стримера" : model.error ?? "") }
+        } message: { Text(theme.streamerMode ? oxText("Details hidden in streamer mode") : model.error ?? "") }
     }
 }
 
@@ -71,7 +71,7 @@ struct MemorySlider: View {
         }
         .frame(height: 30)
         .accessibilityElement()
-        .accessibilityLabel("Allocated RAM")
+        .accessibilityLabel(oxText("Allocated RAM"))
         .accessibilityValue("\(value) MiB")
         .accessibilityAdjustableAction { direction in
             switch direction {

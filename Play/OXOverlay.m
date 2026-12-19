@@ -105,10 +105,10 @@ void OXDidSwap(void) {
     }
     UIPasteboard.generalPasteboard.string=command;
     NSString *previous=self.note.text;
-    self.note.text=@"Скопировано";
+    self.note.text=OXText(@"Copied");
     __weak typeof(self) owner=self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
-        if ([owner.note.text isEqual:@"Скопировано"]) owner.note.text=previous;
+        if ([owner.note.text isEqual:OXText(@"Copied")]) owner.note.text=previous;
     });
 }
 - (void)moveNote:(UIPanGestureRecognizer *)pan {
@@ -164,9 +164,9 @@ void OXDidSwap(void) {
         NSString *text = [NSString stringWithFormat:@"● %@ FPS",rate];
         if (expanded || t >= 2) text=[text stringByAppendingFormat:@" · %@",OXHeat(t)];
         if (showCPU) text=[text stringByAppendingFormat:@" · CPU %.0f%%",work];
-        if (showPeak) text=[text stringByAppendingFormat:@" · %u мс",maximum];
-        if (self.warned) text=@"Мало ОЗУ";
-        if (t==3) text=@"Критический нагрев";
+        if (showPeak) text=[text stringByAppendingFormat:OXText(@" · %u ms"),maximum];
+        if (self.warned) text=OXText(@"Low memory");
+        if (t==3) text=OXText(@"Critical heat");
         NSInteger level=self.warned?3:MIN(3,MAX(0,t));
         if (![self.badge.text isEqualToString:text] || self.badge.tag!=level+1) {
             self.badge.tag=level+1;
@@ -229,7 +229,7 @@ void OXAttachMeter(UIView *host) {
     badge.adjustsFontSizeToFitWidth = YES;
     badge.textAlignment = NSTextAlignmentCenter;
     badge.userInteractionEnabled = YES;
-    badge.accessibilityHint = @"Перетащите, чтобы изменить положение";
+    badge.accessibilityHint = OXText(@"Drag to reposition");
     [badge addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:meter action:@selector(drag:)]];
     meter.badge = badge;
     [meter addSubview:badge];
@@ -241,7 +241,7 @@ void OXAttachMeter(UIView *host) {
         note.font=[UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightMedium];
         note.textAlignment=NSTextAlignmentCenter;
         NSString *text=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.note"];
-        note.text=text.length ? text : @"Команда";
+        note.text=text.length ? text : OXText(@"Command");
         note.userInteractionEnabled=YES;
         [note addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:meter action:@selector(copyQuick:)]];
         [note addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:meter action:@selector(moveNote:)]];

@@ -94,7 +94,7 @@ static NSString *OXReport(void) {
                 if (crash) [out appendFormat:@"\n[crash]\n%@\n",OXSignals(OXLogPart(game,crash,YES))];
             }
         }
-    } else [out appendString:@"Нет сохранённых замеров игры.\n"];
+    } else [out appendString:OXText(@"No game samples saved.\n")];
     for (NSString *name in @[@"latestlog.old.txt",@"latestlog.txt"]) {
         NSString *text = OXLogPart(home,[home stringByAppendingPathComponent:name],NO);
         if (text) [out appendFormat:@"\n[%@]\n%@\n",name,OXSignals(text)];
@@ -125,7 +125,7 @@ static NSString *OXReport(void) {
 @implementation OXPreview
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @"Диагностика";
+    self.title = OXText(@"Diagnostics");
     UITextView *text = [UITextView new];
     text.editable = NO;
     text.backgroundColor = UIColor.systemBackgroundColor;
@@ -135,7 +135,7 @@ static NSString *OXReport(void) {
     text.text = self.report;
     self.view = text;
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(close)];
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Поделиться" style:UIBarButtonItemStyleDone target:self action:@selector(share)];
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:OXText(@"Share") style:UIBarButtonItemStyleDone target:self action:@selector(share)];
 }
 - (void)close { [self dismissViewControllerAnimated:YES completion:nil]; }
 - (void)share {

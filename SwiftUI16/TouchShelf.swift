@@ -13,7 +13,7 @@ struct ShelfSlider: View {
             HStack {
                 Text(title)
                 Spacer()
-                Text(automatic ? "Game default" : String(Int(value.rounded()))+suffix).monospacedDigit().font(.caption2)
+                Text(automatic ? oxText("Game default") : String(Int(value.rounded()))+suffix).monospacedDigit().font(.caption2)
             }
             GeometryReader { g in
                 let track = max(1,g.size.width - 12)
@@ -54,7 +54,7 @@ struct TouchShelf: View {
     var body: some View {
         VStack(spacing:9) {
             ShelfHeader(.controls) { CurrentMenu(model:model,p:p) }
-            ShelfTabs(labels:["Onscreen Touch","Gamepad","Keyboard & Mouse"],index:$tab,p:p)
+            ShelfTabs(labels:[oxText("Onscreen Touch"),oxText("Gamepad"),oxText("Keyboard & Mouse")],index:$tab,p:p)
             GeometryReader { area in
                 ZStack {
                     Group {
@@ -71,27 +71,27 @@ struct TouchShelf: View {
             VStack(spacing:9) {
                 HStack(spacing:24) {
                     if tab == 0 {
-                        ShelfSlider(title:"Button Opacity",value:$alpha,range:15...100,finish:saveOpacity).disabled(pads.isEmpty)
+                        ShelfSlider(title:oxText("Button Opacity"),value:$alpha,range:15...100,finish:saveOpacity).disabled(pads.isEmpty)
                     } else {
-                        Toggle("Hide with controller",isOn:$hide).onChange(of:hide) { value in model.send("touch",["hide":value]) }
+                        Toggle(oxText("Hide with controller"),isOn:$hide).onChange(of:hide) { value in model.send("touch",["hide":value]) }
                     }
-                    ShelfSlider(title:"Touch Sensitivity",value:$speed,range:10...200) { model.send("touch",["speed":speed]) }
+                    ShelfSlider(title:oxText("Touch Sensitivity"),value:$speed,range:10...200) { model.send("touch",["speed":speed]) }
                 }
                 HStack {
-                    Toggle("Haptic Feedback",isOn:$vibration).frame(width:160)
+                    Toggle(oxText("Haptic Feedback"),isOn:$vibration).frame(width:160)
                         .onChange(of:vibration) { value in model.send("touch",["haptic":value]) }
                     Spacer()
                     if tab != 0 {
-                        Button("Reset") { hardware = [:] }
-                        Button("Apply") {
+                        Button(oxText("Reset")) { hardware = [:] }
+                        Button(oxText("Apply")) {
                             guard let index = pads.firstIndex(where: \.isMenu) else { return }
                             var next = pads
                             next[index].hardware = hardware
                             if let data = try? JSONEncoder().encode(next),model.send("save",["pads":data,"name":model.selectedID]) { pads = next }
                         }.disabled(pads.isEmpty)
                     }
-                    ShelfButton(name:"Input settings",icon:"slider.horizontal.3",p:p) { model.send("inputSettings") }.disabled(hidden)
-                    ShelfButton(name:"Edit Layout",icon:"pencil",p:p,primary:true) { model.detail = .editor }
+                    ShelfButton(name:oxText("Input settings"),icon:"slider.horizontal.3",p:p) { model.send("inputSettings") }.disabled(hidden)
+                    ShelfButton(name:oxText("Edit Layout"),icon:"pencil",p:p,primary:true) { model.detail = .editor }
                 }
             }.padding(11).shelf(p)
         }.onAppear { load() }.onChange(of:model.selectedID) { _ in load() }
@@ -135,14 +135,14 @@ struct HardwareMap: View {
     private func keyName(_ key:Int) -> String {
         if (48...90).contains(key), let scalar = UnicodeScalar(key) { return String(scalar) }
         if (290...301).contains(key) { return "F" + String(key-289) }
-        return [32:"Space",256:"Esc",257:"Enter",258:"Tab",340:"Shift",341:"Ctrl",342:"Alt",262:"→",263:"←",264:"↓",265:"↑"][key] ?? "—"
+        return [32:oxText("Space"),256:"Esc",257:oxText("Enter"),258:"Tab",340:"Shift",341:"Ctrl",342:"Alt",262:"→",263:"←",264:"↓",265:"↑"][key] ?? "—"
     }
     private var sources:[(String,String)] {
         if gamepad {
-            let names = ["A","B","X","Y","LB","RB","Back","Start","Guide","L3","R3","↑","→","↓","←"]
+            let names = ["A","B","X","Y","LB","RB",oxText("Back"),oxText("Start"),oxText("Guide"),"L3","R3","↑","→","↓","←"]
             return names.indices.map { ("g\($0)",names[$0]) } + [("g349","LT"),("g350","RT")]
         }
-        return (0..<8).map { ("m\($0)","Mouse \($0+1)") } + keys.map { ("k\($0)",keyName($0)) }
+        return (0..<8).map { ("m\($0)",oxText("Mouse %@", String($0+1))) } + keys.map { ("k\($0)",keyName($0)) }
     }
     private func value(_ key:String) -> Binding<Int> {
         Binding(get:{bindings[key] ?? 0},set:{bindings[key] = $0 == 0 ? nil : $0})
@@ -151,11 +151,11 @@ struct HardwareMap: View {
         ScrollView {
             VStack {
                 if gamepad {
-                    Toggle("Swap sticks",isOn:Binding(get:{bindings["swap"] == 1},set:{bindings["swap"] = $0 ? 1 : 0}))
+                    Toggle(oxText("Swap sticks"),isOn:Binding(get:{bindings["swap"] == 1},set:{bindings["swap"] = $0 ? 1 : 0}))
                 }
                 ForEach(gamepad ? ["L","R"] : ["M"],id:\.self) { axis in
                     if gamepad {
-                        ShelfSlider(title:axis+" · Dead zone",value:Binding(get:{Double(bindings[axis] ?? 0)},set:{bindings[axis] = Int($0)}),range:0...50)
+                        ShelfSlider(title:axis+oxText(" · Dead zone"),value:Binding(get:{Double(bindings[axis] ?? 0)},set:{bindings[axis] = Int($0)}),range:0...50)
                     }
                     HStack {
                         Text(axis)
@@ -176,9 +176,9 @@ struct HardwareMap: View {
                             Text(options[i].1)
                             Spacer()
                             Picker(options[i].1,selection:value(options[i].0)) {
-                                Text("Default").tag(0)
+                                Text(oxText("Default")).tag(0)
                                 ForEach(keys,id:\.self) { key in Text(keyName(key)).tag(key) }
-                                ForEach(1...3,id:\.self) { j in Text("Mouse \(j)").tag(-j) }
+                                ForEach(1...3,id:\.self) { j in Text(oxText("Mouse %@", String(j))).tag(-j) }
                             }.labelsHidden().pickerStyle(.menu)
                         }.padding(.horizontal,8)
                     }

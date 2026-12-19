@@ -32,14 +32,14 @@ static void OXChooseItem(UIViewController *vc, NSString *title, NSArray *labels,
             dispatch_async(dispatch_get_main_queue(), ^{ pick(i); });
         }]];
     }];
-    [a addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:OXText(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     a.popoverPresentationController.sourceView = vc.view;
     a.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(vc.view.bounds),CGRectGetMidY(vc.view.bounds),1,1);
     [vc presentViewController:a animated:YES completion:nil];
 }
 static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(id,NSString *)) {
     if (OXInt(@"ox.cacheOnly",0) || ![url.scheme isEqual:@"https"] || ![@[@"meta.fabricmc.net",@"api.modrinth.com",@"cdn.modrinth.com"] containsObject:url.host]) {
-        callback(nil,@"Отключите режим кэша и проверьте источник."); return nil;
+        callback(nil,OXText(@"Disable cache-only mode and check the source.")); return nil;
     }
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
     request.allowsCellularAccess = !OXInt(@"ox.wifi",0);
@@ -48,17 +48,17 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
         NSString *message = error.localizedDescription;
         id result = nil;
         NSInteger status = [(NSHTTPURLResponse *)response statusCode];
-        if (!error && (status!=200 || ![response.URL.host isEqual:url.host])) message = [NSString stringWithFormat:@"Ответ сервера %ld",(long)status];
-        if (hash && data.length>67108864) message=@"Ошибка размера JAR.";
+        if (!error && (status!=200 || ![response.URL.host isEqual:url.host])) message = [NSString stringWithFormat:OXText(@"Server response %ld"),(long)status];
+        if (hash && data.length>67108864) message=OXText(@"JAR size mismatch.");
         if (!message && hash) {
             unsigned char digest[CC_SHA512_DIGEST_LENGTH];
             CC_SHA512(data.bytes,(CC_LONG)data.length,digest);
             NSMutableString *hex = [NSMutableString string];
             for (int i=0;i<CC_SHA512_DIGEST_LENGTH;i++) [hex appendFormat:@"%02x",digest[i]];
-            if ([hex isEqual:hash]) result = data; else message = @"Контрольная сумма мода не совпала.";
+            if ([hex isEqual:hash]) result = data; else message = OXText(@"Mod checksum mismatch.");
         } else if (!message) {
             result = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:nil];
-            if (!result) message = @"Неверный ответ сервера.";
+            if (!result) message = OXText(@"Invalid server response.");
         }
         dispatch_async(dispatch_get_main_queue(), ^{ callback(result,message); });
     }];
@@ -75,15 +75,15 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 @implementation OXCatalog
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @"Библиотека";
+    self.title = OXText(@"Library");
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(manifest:) name:@"OXManifestChanged" object:nil];
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Инстансы" style:UIBarButtonItemStylePlain target:self action:@selector(profiles)];
-    self.filter = [[UISegmentedControl alloc] initWithItems:@[@"Релизы",@"Снимки",@"Архив",@"На устройстве"]];
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:OXText(@"Instances") style:UIBarButtonItemStylePlain target:self action:@selector(profiles)];
+    self.filter = [[UISegmentedControl alloc] initWithItems:@[OXText(@"Releases"),OXText(@"Snapshots"),OXText(@"Archive"),OXText(@"On device")]];
     self.filter.selectedSegmentIndex = OXInt(@"ox.cacheOnly",0) ? 3 : 0;
     [self.filter addTarget:self action:@selector(refresh) forControlEvents:UIControlEventValueChanged];
     self.query = [UISearchBar new]; self.query.delegate = self;
     self.query.searchBarStyle = UISearchBarStyleMinimal;
-    self.query.placeholder = @"Найти версию";
+    self.query.placeholder = OXText(@"Find version");
     self.filter.selectedSegmentTintColor=OXRGB(0x743353);
     self.filter.backgroundColor=OXPanel();
     self.tableView.separatorStyle=UITableViewCellSeparatorStyleNone;
@@ -155,14 +155,14 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
         message.textAlignment=NSTextAlignmentCenter;
         message.font=[UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
         message.textColor=UIColor.secondaryLabelColor;
-        message.text=self.query.text.length ? @"Ничего не найдено. Измените запрос." :
-            offline ? @"Включён режим «Только из кэша». Онлайн-каталог отключён." :
-            tab==3?@"На устройстве пока нет загруженных версий.":@"Список пока пуст. Проверьте подключение и фильтры.";
+        message.text=self.query.text.length ? OXText(@"No matches. Change your search.") :
+            offline ? OXText(@"Cache-only mode disables the online catalog.") :
+            tab==3?OXText(@"No versions on device yet."):OXText(@"Empty list. Check network and filters.");
         [empty addSubview:message];
         UIButton *retry=[UIButton buttonWithType:UIButtonTypeSystem];
         retry.frame=CGRectMake((empty.bounds.size.width-268)/2,54,268,44);
         retry.autoresizingMask=UIViewAutoresizingFlexibleLeftMargin|UIViewAutoresizingFlexibleRightMargin;
-        [retry setTitle:offline?@"Включить сеть и загрузить":@"Обновить каталог" forState:0];
+        [retry setTitle:offline?OXText(@"Enable network and download"):OXText(@"Refresh catalog") forState:0];
         [retry setTitleColor:UIColor.whiteColor forState:0];
         [retry addTarget:self action:@selector(retry) forControlEvents:UIControlEventTouchUpInside];
         OXPaint(retry,OXPrimary); [empty addSubview:retry]; self.tableView.tableFooterView=empty;
@@ -179,7 +179,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     }
     c.imageView.image=[UIImage systemImageNamed:@"shippingbox"];
     c.tintColor=OXAccent(); c.textLabel.text = v[@"id"];
-    c.detailTextLabel.text = [v[@"type"] isEqual:@"local"] ? @"Есть метаданные" : [v[@"type"] isEqual:@"release"] ? [NSString stringWithFormat:@"Java %ld+",(long)OXJavaForVersion(v[@"id"])] : @"Экспериментально";
+    c.detailTextLabel.text = [v[@"type"] isEqual:@"local"] ? OXText(@"Metadata available") : [v[@"type"] isEqual:@"release"] ? [NSString stringWithFormat:@"Java %ld+",(long)OXJavaForVersion(v[@"id"])] : OXText(@"Experimental");
     c.detailTextLabel.textColor = OXAccent();
     c.accessoryType = [v[@"id"] isEqual:PLProfiles.current.selectedProfile[@"lastVersionId"]] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryDisclosureIndicator;
     return c;
@@ -189,12 +189,12 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     NSMutableDictionary *profiles = [p.profiles mutableCopy] ?: [NSMutableDictionary new];
     NSString *name = [@"OX " stringByAppendingString:identifier];
     if (profiles[name] && ![profiles[name][@"lastVersionId"] isEqual:identifier]) {
-        OXAlert(self,@"Уже есть профиль с этим именем."); return;
+        OXAlert(self,OXText(@"Profile already exists.")); return;
     }
     if (!profiles[name]) {
         NSString *folder = [@"ox-" stringByAppendingString:identifier];
         if (![NSFileManager.defaultManager createDirectoryAtPath:[OXGame() stringByAppendingPathComponent:folder] withIntermediateDirectories:YES attributes:nil error:nil]) {
-            OXAlert(self,@"Не удалось создать папку инстанса."); return;
+            OXAlert(self,OXText(@"Cannot create instance folder.")); return;
         }
         profiles[name] = [@{@"name":name,@"lastVersionId":identifier,@"gameDir":folder} mutableCopy];
     }
@@ -206,23 +206,23 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 }
 - (void)fabric:(NSString *)version {
     if (![[NSPredicate predicateWithFormat:@"SELF MATCHES %@",@"[0-9.]+"] evaluateWithObject:version]) return;
-    self.title = @"Загрузка Fabric…";
+    self.title = OXText(@"Downloading Fabric…");
     NSURL *index = [NSURL URLWithString:[@"https://meta.fabricmc.net/v2/versions/loader/" stringByAppendingString:version]];
     self.task = OXGet(index,nil,^(NSArray *list, NSString *error){
-        self.title = @"Библиотека";
+        self.title = OXText(@"Library");
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(manifest:) name:@"OXManifestChanged" object:nil];
         if (!self.view.window) return;
         NSString *loader = nil;
         if ([list isKindOfClass:NSArray.class]) for (NSDictionary *v in list) {
             if ([v[@"loader"][@"stable"] boolValue]) { loader = v[@"loader"][@"version"]; break; }
         }
-        if (!OXSafe(loader)) { OXAlert(self,error ?: @"Нет стабильного загрузчика для этой версии."); return; }
+        if (!OXSafe(loader)) { OXAlert(self,error ?: OXText(@"No stable loader for this version.")); return; }
         NSString *path = [NSString stringWithFormat:@"%@/%@/profile/json",index.absoluteString,loader];
         self.task = OXGet([NSURL URLWithString:path], nil, ^(NSDictionary *json,NSString *failure){
             if (!self.view.window) return;
             if (![json isKindOfClass:NSDictionary.class] || ![json[@"inheritsFrom"] isEqual:version] ||
                 !OXSafe(json[@"id"]) || ![json[@"id"] hasPrefix:@"fabric-loader-"] ||
-                ![json[@"libraries"] count]) { OXAlert(self,failure ?: @"Не удалось проверить профиль Fabric."); return; }
+                ![json[@"libraries"] count]) { OXAlert(self,failure ?: OXText(@"Fabric profile validation failed.")); return; }
             NSString *folder = [[OXGame() stringByAppendingPathComponent:@"versions"] stringByAppendingPathComponent:json[@"id"]];
             NSString *file = [folder stringByAppendingPathComponent:[json[@"id"] stringByAppendingPathExtension:@"json"]];
             NSError *err = nil;
@@ -238,7 +238,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     [table deselectRowAtIndexPath:ip animated:YES];
     NSDictionary *v = self.entries[ip.row]; NSString *identifier = v[@"id"];
     if (![v[@"type"] isEqual:@"release"] || OXJavaForVersion(identifier)<17) { [self selectID:identifier]; return; }
-    OXChooseItem(self,identifier,@[@"Vanilla",@"Установить Fabric"],^(NSUInteger i){
+    OXChooseItem(self,identifier,@[@"Vanilla",OXText(@"Install Fabric")],^(NSUInteger i){
         if (i==0) [self selectID:identifier]; else [self fabric:identifier];
     });
 }
@@ -259,7 +259,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 @implementation OXMods
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @"Моды";
+    self.title = OXText(@"Mods");
     NSString *identifier = PLProfiles.current.selectedProfile[@"lastVersionId"];
     NSString *game = [PLProfiles resolveKeyForCurrentProfile:@"gameDir"];
     if ([identifier hasPrefix:@"fabric-loader-"] && ([game isEqual:@"."] || OXSafe(game))) {
@@ -267,8 +267,8 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
         self.folder = [[OXGame() stringByAppendingPathComponent:game] stringByAppendingPathComponent:@"mods"];
     }
     self.query = [UISearchBar new]; self.query.delegate = self;
-    self.query.searchBarStyle = UISearchBarStyleMinimal; self.query.placeholder = @"Modrinth · название мода";
-    self.filter = [[UISegmentedControl alloc] initWithItems:@[@"Каталог Fabric",@"Установленные"]];
+    self.query.searchBarStyle = UISearchBarStyleMinimal; self.query.placeholder = OXText(@"Modrinth · mod name");
+    self.filter = [[UISegmentedControl alloc] initWithItems:@[OXText(@"Fabric catalog"),OXText(@"Installed")]];
     [self.filter addTarget:self action:@selector(refresh) forControlEvents:UIControlEventValueChanged];
     self.filter.selectedSegmentIndex = OXInt(@"ox.cacheOnly",0) ? 1 : 0;
     UIStackView *head = [[UIStackView alloc] initWithArrangedSubviews:@[self.query,self.filter]];
@@ -292,7 +292,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     [self.task cancel]; self.task = nil;
     self.items = @[];
     if (!self.version) {
-        [self status:@"Откройте «Версии» и выберите Fabric для релиза 1.17 или новее."];
+        [self status:OXText(@"Open Versions and choose Fabric for 1.17 or later.")];
         return;
     }
     self.title = [@"Fabric  /  " stringByAppendingString:self.version];
@@ -303,10 +303,10 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
                 (!self.query.text.length || [f localizedCaseInsensitiveContainsString:self.query.text])) [items addObject:f];
         }
         self.items = [items sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
-        [self status:items.count ? @"" : @"Нет установленных модов по этому запросу."];
+        [self status:items.count ? @"" : OXText(@"No installed mods match.")];
         return;
     }
-    [self status:@"Поиск на Modrinth…"];
+    [self status:OXText(@"Searching Modrinth…")];
     NSArray *facets = @[@[@"project_type:mod"],@[@"categories:fabric"],@[[@"versions:" stringByAppendingString:self.version]]];
     NSString *filters = [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:facets options:0 error:nil] encoding:NSUTF8StringEncoding];
     NSURLComponents *url = [NSURLComponents componentsWithString:@"https://api.modrinth.com/v2/search"];
@@ -316,7 +316,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
         if (self.installing) return;
         if (error && !json && self.task.state==NSURLSessionTaskStateRunning) return;
         self.items = [json isKindOfClass:NSDictionary.class] ? json[@"hits"] : @[];
-        [self status:error ?: (self.items.count ? @"" : @"Совпадений нет")];
+        [self status:error ?: (self.items.count ? @"" : OXText(@"No matches"))];
     });
 }
 - (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section {return self.items.count;}
@@ -327,7 +327,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     id obj = self.items[ip.row];
     BOOL local = [obj isKindOfClass:NSString.class];
     cell.textLabel.text = local ? obj : obj[@"title"];
-    cell.detailTextLabel.text = local ? ([obj hasSuffix:@".disabled"] ? @"Выключен" : @"Включён") : obj[@"description"];
+    cell.detailTextLabel.text = local ? ([obj hasSuffix:@".disabled"] ? OXText(@"Disabled") : OXText(@"Enabled")) : obj[@"description"];
     cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     return cell;
@@ -346,7 +346,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     id item = self.items[ip.row];
     if ([item isKindOfClass:NSString.class]) {
         BOOL disabled = [item hasSuffix:@".disabled"];
-        OXChooseItem(self,item,@[disabled ? @"Включить" : @"Выключить"],^(NSUInteger index){
+        OXChooseItem(self,item,@[disabled ? OXText(@"Enable") : OXText(@"Disable")],^(NSUInteger index){
             NSString *from = [self.folder stringByAppendingPathComponent:item];
             NSString *to = disabled ? from.stringByDeletingPathExtension : [from stringByAppendingPathExtension:@"disabled"];
             NSError *err = nil;
@@ -373,7 +373,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     [self.task cancel];
     self.installing=YES;
     self.filter.enabled=self.query.userInteractionEnabled=NO;
-    self.title=@"Проверка версии…";
+    self.title=OXText(@"Checking version…");
     [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@0];
     NSMutableArray *queue=[NSMutableArray array];
     for (NSString *project in projects) [queue addObject:@{@"project_id":project}];
@@ -382,11 +382,11 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 - (void)resolve:(NSMutableArray *)queue selected:(NSMutableDictionary *)selected files:(NSMutableArray *)files {
     if (!queue.count) {
         NSArray *names=[files valueForKey:@"filename"];
-        if ([NSSet setWithArray:names].count!=names.count) { [self finish:@"Конфликт имён JAR"]; return; }
+        if ([NSSet setWithArray:names].count!=names.count) { [self finish:OXText(@"Conflicting JAR names")]; return; }
         NSString *message=[names componentsJoinedByString:@"\n"];
-        UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Моды и обязательные библиотеки" message:message preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:^(UIAlertAction *a){ [self finish:nil]; }]];
-        [alert addAction:[UIAlertAction actionWithTitle:@"Установить" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+        UIAlertController *alert=[UIAlertController alertControllerWithTitle:OXText(@"Mods and required libraries") message:message preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:OXText(@"Cancel") style:UIAlertActionStyleCancel handler:^(UIAlertAction *a){ [self finish:nil]; }]];
+        [alert addAction:[UIAlertAction actionWithTitle:OXText(@"Install") style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
             NSURL *stage=[[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:NSUUID.UUID.UUIDString];
             NSError *error=nil;
             if (![NSFileManager.defaultManager createDirectoryAtURL:stage withIntermediateDirectories:NO attributes:nil error:&error]) {
@@ -406,7 +406,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     if (![project isKindOfClass:NSString.class]) project=nil;
     NSString *key=pin ?: project;
     if (!OXSafe(key) || [key rangeOfString:@"^[A-Za-z0-9_-]+$" options:NSRegularExpressionSearch].location==NSNotFound ||
-        selected.count>=64 || queue.count>128) { [self finish:@"Некорректная зависимость"]; return; }
+        selected.count>=64 || queue.count>128) { [self finish:OXText(@"Invalid dependency")]; return; }
     NSString *path=pin ? [@"version/" stringByAppendingString:pin] : [NSString stringWithFormat:@"project/%@/version",project];
     NSURLComponents *c=[NSURLComponents componentsWithString:[@"https://api.modrinth.com/v2/" stringByAppendingString:path]];
     if (!pin) c.queryItems=@[[NSURLQueryItem queryItemWithName:@"loaders" value:@"[\"fabric\"]"],
@@ -423,10 +423,10 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
             if (!choice || [row[@"version_type"] isEqual:@"release"]) choice=row;
             if ([row[@"version_type"] isEqual:@"release"]) break;
         }
-        if (!choice) { [self finish:[@"Нет совместимой версии Fabric · " stringByAppendingString:key]]; return; }
+        if (!choice) { [self finish:[OXText(@"No compatible Fabric release · ") stringByAppendingString:key]]; return; }
         NSString *pid=choice[@"project_id"];
         if (selected[pid]) {
-            if (pin && ![pin isEqual:selected[pid]]) { [self finish:@"Конфликт версий зависимостей"]; return; }
+            if (pin && ![pin isEqual:selected[pid]]) { [self finish:OXText(@"Dependency version conflict")]; return; }
             [self resolve:queue selected:selected files:files]; return;
         }
         selected[pid]=choice[@"id"];
@@ -440,12 +440,12 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
             ![file[@"size"] isKindOfClass:NSNumber.class] || [file[@"size"] longLongValue]<=0 ||
             [file[@"size"] longLongValue]>67108864 || ![digest isKindOfClass:NSString.class] || digest.length!=128 ||
             ![file[@"url"] isKindOfClass:NSString.class] || ![[NSURL URLWithString:file[@"url"]].host isEqual:@"cdn.modrinth.com"]) {
-            [self finish:@"Нет подходящего JAR до 64 МБ."]; return;
+            [self finish:OXText(@"No compatible JAR up to 64 MB.")]; return;
         }
         [files addObject:file];
-        if (![choice[@"dependencies"] isKindOfClass:NSArray.class]) { [self finish:@"Некорректная зависимость"]; return; }
+        if (![choice[@"dependencies"] isKindOfClass:NSArray.class]) { [self finish:OXText(@"Invalid dependency")]; return; }
         for (NSDictionary *child in choice[@"dependencies"]) {
-            if (![child isKindOfClass:NSDictionary.class]) { [self finish:@"Некорректная зависимость"]; return; }
+            if (![child isKindOfClass:NSDictionary.class]) { [self finish:OXText(@"Invalid dependency")]; return; }
             if ([child[@"dependency_type"] isEqual:@"required"]) [queue addObject:child];
         }
         [self resolve:queue selected:selected files:files];
@@ -459,7 +459,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
             NSError *err=nil;
             if (error || bytes.length!=[file[@"size"] unsignedLongLongValue] ||
                 ![bytes writeToURL:[self.stage URLByAppendingPathComponent:file[@"filename"]] options:NSDataWritingWithoutOverwriting error:&err]) {
-                [self finish:error ?: err.localizedDescription ?: @"Ошибка размера JAR."]; return;
+                [self finish:error ?: err.localizedDescription ?: OXText(@"JAR size mismatch.")]; return;
             }
             [self fetch:files index:i+1];
         });
@@ -467,7 +467,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     }
     [NSNotificationCenter.defaultCenter postNotificationName:@"OXModStage" object:@2];
     NSString *path=self.folder.stringByStandardizingPath;
-    if (![path.stringByResolvingSymlinksInPath isEqual:path]) { [self finish:@"Linked folders are unsupported"]; return; }
+    if (![path.stringByResolvingSymlinksInPath isEqual:path]) { [self finish:OXText(@"Linked folders are unsupported")]; return; }
     NSString *failure=[OXBackup snapshot:path.stringByDeletingLastPathComponent];
     if (failure) { [self finish:failure]; return; }
     NSFileManager *fm=NSFileManager.defaultManager;
@@ -487,7 +487,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
         [added addObject:dest];
     }
     if (failure) for (NSString *file in added) [fm removeItemAtPath:file error:nil];
-    [self finish:failure ? [@"Конфликт файлов · " stringByAppendingString:failure] : @"Установка завершена"];
+    [self finish:failure ? [OXText(@"File conflict · ") stringByAppendingString:failure] : OXText(@"Installation complete")];
 }
 @end
 
@@ -497,7 +497,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 @implementation OXInstances
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title=@"Мои инстансы";
+    self.title=OXText(@"My instances");
     self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(addInstance)];
     self.tableView.rowHeight=68;
     self.tableView.separatorStyle=UITableViewCellSeparatorStyleNone;
@@ -512,7 +512,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     NSError *error=nil;
     NSData *json=[NSJSONSerialization dataWithJSONObject:data options:0 error:&error];
     if (!json || ![json writeToFile:p.profilePath options:NSDataWritingAtomic error:&error])
-        return error.localizedDescription ?: @"Не удалось сохранить инстанс";
+        return error.localizedDescription ?: OXText(@"Cannot save instance");
     p.profileDict=data;
     return nil;
 }
@@ -520,18 +520,18 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     NSDictionary *profiles=PLProfiles.current.profiles;
     NSDictionary *item=profiles[name];
     NSString *folder=item[@"gameDir"] ?: @".";
-    if (!OXSafe(item[@"lastVersionId"]) || (![folder isEqual:@"."] && !OXSafe(folder))) return @"Некорректный профиль";
+    if (!OXSafe(item[@"lastVersionId"]) || (![folder isEqual:@"."] && !OXSafe(folder))) return OXText(@"Invalid profile");
     return [self commit:profiles selected:name];
 }
 - (NSString *)createNamed:(NSString *)name {
     PLProfiles *p=PLProfiles.current;
     name=[name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (!OXSafe(name) || name.length>32 || [name rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location!=NSNotFound)
-        return @"Введите имя до 32 символов без разделителей пути";
+        return OXText(@"Enter up to 32 characters without path separators");
     NSMutableDictionary *profiles=[p.profiles mutableCopy];
-    for (NSString *key in profiles) if ([key caseInsensitiveCompare:name]==NSOrderedSame) return @"Имя уже занято";
+    for (NSString *key in profiles) if ([key caseInsensitiveCompare:name]==NSOrderedSame) return OXText(@"Name already in use");
     NSString *version=p.selectedProfile[@"lastVersionId"];
-    if (!OXSafe(version)) return @"Сначала выберите версию";
+    if (!OXSafe(version)) return OXText(@"Select a version first");
     NSString *uid=NSUUID.UUID.UUIDString;
     NSString *folder=[@"ox-" stringByAppendingString:uid];
     NSString *path=[OXGame() stringByAppendingPathComponent:folder];
@@ -556,18 +556,18 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 - (void)addInstance {
     UIView *form=[[UIView alloc] initWithFrame:CGRectMake(0,0,self.tableView.bounds.size.width,64)];
     UITextField *field=[UITextField new]; field.tag=720;
-    field.placeholder=@"Имя инстанса"; field.textColor=UIColor.whiteColor;
+    field.placeholder=OXText(@"Instance name"); field.textColor=UIColor.whiteColor;
     field.backgroundColor=OXPanel(); field.layer.cornerRadius=14;
     field.leftView=[[UIView alloc] initWithFrame:CGRectMake(0,0,16,1)];
     field.leftViewMode=UITextFieldViewModeAlways;
     field.returnKeyType=UIReturnKeyDone;
     [field addTarget:self action:@selector(commitName) forControlEvents:UIControlEventEditingDidEndOnExit];
     UIButton *add=[UIButton buttonWithType:UIButtonTypeSystem];
-    [add setTitle:@"Создать" forState:0]; [add setTitleColor:UIColor.whiteColor forState:0];
+    [add setTitle:OXText(@"Create") forState:0]; [add setTitleColor:UIColor.whiteColor forState:0];
     [add addTarget:self action:@selector(commitName) forControlEvents:UIControlEventTouchUpInside];
     UIButton *cancel=[UIButton buttonWithType:UIButtonTypeSystem];
     [cancel setImage:[UIImage systemImageNamed:@"xmark"] forState:0];
-    cancel.accessibilityLabel=@"Отмена";
+    cancel.accessibilityLabel=OXText(@"Cancel");
     [cancel addTarget:self action:@selector(cancelName) forControlEvents:UIControlEventTouchUpInside];
     UIStackView *line=[[UIStackView alloc] initWithArrangedSubviews:@[field,add,cancel]];
     line.spacing=10; [form addSubview:line]; line.translatesAutoresizingMaskIntoConstraints=NO;
@@ -580,12 +580,12 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     ]];
     OXPaint(add,OXPrimary);
     self.tableView.tableHeaderView=form;
-    self.title=[@"Новый  /  " stringByAppendingString:PLProfiles.current.selectedProfile[@"lastVersionId"] ?: @""];
+    self.title=[OXText(@"New / ") stringByAppendingString:PLProfiles.current.selectedProfile[@"lastVersionId"] ?: @""];
     [self.tableView setContentOffset:CGPointMake(0,-self.tableView.adjustedContentInset.top) animated:NO];
     [field becomeFirstResponder];
 }
 - (void)cancelName {
-    [self.view endEditing:YES]; self.tableView.tableHeaderView=nil; self.title=@"Мои инстансы";
+    [self.view endEditing:YES]; self.tableView.tableHeaderView=nil; self.title=OXText(@"My instances");
 }
 - (void)commitName {
     UITextField *field=(id)[self.tableView.tableHeaderView viewWithTag:720];
@@ -604,7 +604,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     }
     NSString *name=self.names[ip.row];
     NSDictionary *item=PLProfiles.current.profiles[name];
-    cell.textLabel.text=[name isEqual:@"(Default)"]?@"Основной":name; cell.tintColor=OXAccent();
+    cell.textLabel.text=[name isEqual:@"(Default)"]?OXText(@"Default"):name; cell.tintColor=OXAccent();
     cell.detailTextLabel.text=item[@"lastVersionId"];
     cell.detailTextLabel.textColor=UIColor.secondaryLabelColor;
     cell.accessoryType=[name isEqual:PLProfiles.current.selectedProfileName]?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
@@ -617,7 +617,7 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 
 NSString *OXCommitProfile(NSDictionary *item) {
     PLProfiles *p=PLProfiles.current;
-    if (!p.selectedProfileName || !item) return @"Выберите инстанс";
+    if (!p.selectedProfileName || !item) return OXText(@"Select instance");
     NSMutableDictionary *all=[p.profiles mutableCopy];
     all[p.selectedProfileName]=[item mutableCopy];
     return [[OXInstances new] commit:all selected:p.selectedProfileName];
@@ -628,12 +628,12 @@ NSDictionary *OXManageFiles(NSDictionary *request, BOOL toggle) {
     BOOL packs=[kind isEqual:@"resourcepacks"] || [kind isEqual:@"shaderpacks"], worlds=[kind isEqual:@"saves"];
     NSString *folder=[PLProfiles resolveKeyForCurrentProfile:@"gameDir"];
     if ((!packs && !worlds && ![kind isEqual:@"mods"]) || (!OXSafe(folder) && ![folder isEqual:@"."]) || !getenv("GAME_DIR"))
-        return @{@"error":@"Invalid folder"};
+        return @{@"error":OXText(@"Invalid folder")};
     NSFileManager *fm=NSFileManager.defaultManager;
     NSString *root=OXGame().stringByResolvingSymlinksInPath;
     NSString *dir=[[root stringByAppendingPathComponent:folder] stringByStandardizingPath];
     NSString *path=[dir stringByAppendingPathComponent:kind];
-    if (![path.stringByResolvingSymlinksInPath isEqual:path]) return @{@"error":@"Linked folders are unsupported"};
+    if (![path.stringByResolvingSymlinksInPath isEqual:path]) return @{@"error":OXText(@"Linked folders are unsupported")};
     NSError *err=nil;
     NSMutableDictionary *items=[NSMutableDictionary dictionary];
     if ([fm fileExistsAtPath:path]) {
@@ -649,14 +649,14 @@ NSDictionary *OXManageFiles(NSDictionary *request, BOOL toggle) {
             BOOL off=[entry hasSuffix:@".disabled"];
             NSString *name=off ? entry.stringByDeletingPathExtension : entry;
             if (![name.lowercaseString hasSuffix:packs ? @".zip" : @".jar"]) continue;
-            if (items[name]) return @{@"error":[@"Conflicting files: " stringByAppendingString:name]};
+            if (items[name]) return @{@"error":[OXText(@"Conflicting files: ") stringByAppendingString:name]};
             items[name]=@(!off);
         }
         if (err) return @{@"error":err.localizedDescription};
     }
     if (!toggle) return @{@"files":items};
     NSString *file=request[@"file"];
-    if (worlds || !OXSafe(file) || !items[file]) return @{@"error":@"File changed. Reopen the library."};
+    if (worlds || !OXSafe(file) || !items[file]) return @{@"error":OXText(@"File changed. Reopen the library.")};
     BOOL enable=[request[@"enabled"] boolValue];
     if (enable==[items[file] boolValue]) return @{};
     NSString *on=[path stringByAppendingPathComponent:file], *off=[on stringByAppendingString:@".disabled"];

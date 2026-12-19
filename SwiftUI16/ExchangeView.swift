@@ -57,32 +57,32 @@ struct ExchangeView: View {
                     Text("ObsidianX · " + kind).bold()
                     if let image {
                         ShareLink(item: Image(uiImage: image), preview: SharePreview("ObsidianX", image: Image(uiImage: image))) {
-                            Label("Поделиться", systemImage: "square.and.arrow.up")
+                            Label(oxText("Share"), systemImage: "square.and.arrow.up")
                         }
                     }
-                    Button("Прочитать QR из файла") { picking = true }
+                    Button(oxText("Read QR from file")) { picking = true }
                     if let pending {
                         Text(String(decoding: pending.prefix(400), as: UTF8.self)).font(.caption2).lineLimit(6)
-                        Button("Принять данные") {
+                        Button(oxText("Accept data")) {
                             do { try receive(pending); dismiss() }
-                            catch { message = "Данные не прошли проверку" }
+                            catch { message = oxText("Data failed validation") }
                         }
                     }
                     Text(message).font(.caption)
-                    Button("Закрыть") { dismiss() }
+                    Button(oxText("Close")) { dismiss() }
                 }
             }.frame(maxWidth: .infinity)
         }.padding().buttonStyle(.bordered)
         .onAppear {
             let filter = CIFilter.qrCodeGenerator()
             guard let bytes = try? ExchangeCodec.convert(content, encode: true) else {
-                message = "Слишком много данных для QR. Используйте JSON."; return
+                message = oxText("Too much data for QR. Use JSON."); return
             }
             filter.message = Data((prefix + bytes.base64EncodedString()).utf8)
             filter.correctionLevel = "M"
             guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 6, y: 6)),
                   let cg = CIContext().createCGImage(output, from: output.extent.insetBy(dx: -24, dy: -24))
-            else { message = "Не удалось создать QR"; return }
+            else { message = oxText("Could not generate QR"); return }
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
             image = UIGraphicsImageRenderer(size: CGSize(width: CGFloat(cg.width), height: CGFloat(cg.height)), format: format).image { context in
@@ -99,7 +99,7 @@ struct ExchangeView: View {
                 do {
                     pending = try await Task.detached { try ExchangeCodec.scan(url, prefix: marker) }.value
                     message = ""
-                } catch { message = "Нужен QR ObsidianX этого типа" }
+                } catch { message = oxText("Choose an ObsidianX QR of this type") }
             }
         }
     }

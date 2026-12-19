@@ -34,22 +34,22 @@ struct ModsView: View {
         HStack(alignment: .top, spacing: 20) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Button { model.open(.instances) } label: { Label("Library", systemImage: "chevron.left").font(.headline) }
+                    Button { model.open(.instances) } label: { Label(oxText("Library"), systemImage: "chevron.left").font(.headline) }
                     Spacer()
-                    Button("Versions") { model.send("versions") }
+                    Button(oxText("Versions")) { model.send("versions") }
                     Button { model.send("instances") } label: { Image(systemName: "plus.circle.fill").font(.title2) }.disabled(streamer)
                 }
                 HStack {
-                    Button("Файлы и бэкапы") { tools = true }
+                    Button(oxText("Files and backups")) { tools = true }
                     Spacer()
                     if tab == 0 {
                         Button("QR") { sharing = true }.disabled(streamer)
                     }
-                    Menu("Diff") {
+                    Menu(oxText("Diff")) {
                         ForEach(model.instances.filter { $0.id != model.selectedID }) { other in
                             Button(other.name) {
                                 guard let a = model.directory(model.selectedID), let b = model.directory(other.id)
-                                else { model.error = "Папка недоступна"; return }
+                                else { model.error = oxText("Folder unavailable"); return }
                                 do {
                                     let result = try InstanceFiles.compare(a,b)
                                     candidates = []
@@ -62,7 +62,7 @@ struct ModsView: View {
                                         }
                                     }
                                     diff = "− " + model.current.version + "\n+ " + other.version + "\n\n" +
-                                        (result.isEmpty ? "Совпадают имена модов и паков" : result)
+                                        (result.isEmpty ? oxText("Mod and pack filenames match") : result)
                                 } catch { model.error = error.localizedDescription }
                             }
                         }
@@ -88,31 +88,31 @@ struct ModsView: View {
             }.frame(maxWidth: .infinity)
             VStack(spacing: 7) {
                 HStack {
-                    Text(tab == 2 ? "Saves & Worlds" : "Mod Manager").font(.headline)
+                    Text(tab == 2 ? oxText("Saves & Worlds") : oxText("Mod Manager")).font(.headline)
                     Spacer()
                     if tab == 0 && model.current.loader == "Fabric" {
-                        Button("Optimize") { model.send("catalog",["optimize":true]) }
+                        Button(oxText("Optimize")) { model.send("catalog",["optimize":true]) }
                         Button("Modrinth +") { model.send("catalog") }
                     }
                 }
-                Picker("Files", selection: $tab) {
-                    Text("Mods").tag(0)
-                    Text("Resource Packs").tag(1)
-                    Text("Worlds").tag(2)
+                Picker(oxText("Files"), selection: $tab) {
+                    Text(oxText("Mods")).tag(0)
+                    Text(oxText("Resource Packs")).tag(1)
+                    Text(oxText("Worlds")).tag(2)
                 }.pickerStyle(.segmented)
                 if tab == 1 {
-                    Text("Enable ZIP availability here, then select packs in Minecraft.")
+                    Text(oxText("Enable ZIP availability here, then select packs in Minecraft."))
                         .font(.caption2).foregroundColor(p.secondary)
                 }
-                TextField("Search", text: $query).padding(8).tile(p)
+                TextField(oxText("Search"), text: $query).padding(8).tile(p)
                 ScrollView {
                     LazyVStack(spacing: 4) {
                         let names = files.keys.sorted().filter { query.isEmpty || $0.localizedCaseInsensitiveContains(query) }
-                        if names.isEmpty { Text("No matching files in \(category)/").foregroundColor(p.secondary).padding() }
+                        if names.isEmpty { Text(oxText("No matching files in %@/", String(category))).foregroundColor(p.secondary).padding() }
                         ForEach(names, id: \.self) { file in
                             HStack {
                                 Image(systemName: tab == 2 ? "globe" : "shippingbox.fill").foregroundColor(p.accent)
-                                Text(streamer && tab == 2 ? "World" : file).lineLimit(1).truncationMode(.middle)
+                                Text(streamer && tab == 2 ? oxText("World") : file).lineLimit(1).truncationMode(.middle)
                                 Spacer()
                                 if tab != 2 {
                                     Toggle(file, isOn: Binding(get: { files[file] == true }, set: { value in
@@ -128,7 +128,7 @@ struct ModsView: View {
                     model.open(.play)
                     model.send("launch")
                 } label: {
-                    Text("Launch selected instance").bold().frame(maxWidth: .infinity)
+                    Text(oxText("Launch selected instance")).bold().frame(maxWidth: .infinity)
                         .padding(11).background(p.action).cornerRadius(8)
                 }.disabled(!model.ready || model.busy)
             }.frame(maxWidth: .infinity)
@@ -139,23 +139,23 @@ struct ModsView: View {
                 guard incoming.count <= 1024, incoming.keys.allSatisfy({ $0.utf8.count <= 255 && !$0.contains("/") }) else { throw StorageFailure.invalid }
                 let keys = Set(files.keys).union(incoming.keys).sorted()
                 let lines = keys.filter { files[$0] != incoming[$0] }.map { name in
-                    (incoming[name].map { $0 ? "+ " : "off " } ?? "− ") + name
+                    (incoming[name].map { $0 ? "+ " : oxText("off ") } ?? "− ") + name
                 }
                 candidates = []
                 DispatchQueue.main.asyncAfter(deadline: .now()+0.5) {
-                    diff = lines.isEmpty ? "Списки совпадают" : "QR · только сравнение\n" + lines.joined(separator: "\n")
+                    diff = lines.isEmpty ? oxText("Lists match") : oxText("QR · compare only\n") + lines.joined(separator: "\n")
                 }
             }
         }
         .sheet(isPresented: $tools) {
             if let root = model.directory(model.selectedID) { FilesView(model: model, root: root) }
-            else { Text("Папка недоступна") }
+            else { Text(oxText("Folder unavailable")) }
         }
         .sheet(isPresented: Binding(get: { diff != nil }, set: { if !$0 { diff = nil } })) {
             VStack {
-                Button("Закрыть") { diff = nil }.disabled(copying)
+                Button(oxText("Close")) { diff = nil }.disabled(copying)
                 if !candidates.isEmpty {
-                    Menu(copying ? "Копирование…" : "Скопировать JAR в текущую сборку с бэкапом") {
+                    Menu(copying ? oxText("Copying…") : oxText("Copy JAR into this instance with backup")) {
                         ForEach(candidates, id: \.self) { file in
                             Button(file.lastPathComponent) { transfer(file) }
                         }

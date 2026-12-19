@@ -40,7 +40,7 @@ struct ControlsEditorView: View {
             studio.labels = info["labels"] as? [String] ?? []
             studio.scale = max(0.5, min(2, (info["scale"] as? NSNumber)?.doubleValue ?? 1))
             if let data = info["pads"] as? Data { load(data, initial: true) }
-            else { model.error = "Не удалось прочитать раскладку." }
+            else { model.error = oxText("Could not read layout.") }
         }
         .sheet(isPresented: $sharing) {
             ExchangeView(kind: "layout", content: (try? LayoutDocument(studio.pads).data) ?? Data()) { bytes in
@@ -48,8 +48,8 @@ struct ControlsEditorView: View {
                 load(bytes, initial: false)
             }
         }
-        .confirmationDialog("Выйти без сохранения?", isPresented: $discard) {
-            Button("Выйти", role: .destructive) { model.open(.controls) }
+        .confirmationDialog(oxText("Discard changes?"), isPresented: $discard) {
+            Button(oxText("Exit"), role: .destructive) { model.open(.controls) }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.json, .image]) { result in
             do {
@@ -96,7 +96,7 @@ struct ControlsEditorView: View {
             if !initial { studio.mark() }
             studio.pads = pads
             studio.selection = [pads[min(6, pads.count - 1)].id]
-        } catch { model.error = "Проверьте JSON ObsidianX, число элементов и наличие кнопки Меню." }
+        } catch { model.error = oxText("Check the layout JSON, element count and Menu button.") }
     }
 
     private func save(export: Bool) {
@@ -110,7 +110,7 @@ struct ControlsEditorView: View {
             _ = try StudioPad.decode(doc.data, count: studio.labels.count)
             if export { document = doc; exporting = true; return }
             if model.send("save", ["pads": doc.data, "name": studio.owner]) { model.open(.controls) }
-        } catch { model.error = "Оставьте кнопку Меню и проверьте параметры раскладки." }
+        } catch { model.error = oxText("Keep a Menu button and check layout values.") }
     }
 
     private var toolbar: some View {
@@ -118,21 +118,21 @@ struct ControlsEditorView: View {
             Button {
                 if studio.history.isEmpty { model.open(.controls) } else { discard = true }
             } label: { Image(systemName: "chevron.left").padding(8) }
-            Text("Студия управления").font(.voxel(12,bold:true)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(oxText("Control Studio")).font(.uiText(12,bold:true)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             Button { studio.restore(false) } label: { Image(systemName: "arrow.uturn.backward") }.disabled(studio.history.isEmpty)
             Button { studio.restore(true) } label: { Image(systemName: "arrow.uturn.forward") }.disabled(studio.future.isEmpty)
-            Button(studio.snap ? "Сетка 12 pt" : "Свободно") { studio.snap.toggle() }.padding(7).tile(p, selected: studio.snap)
+            Button(studio.snap ? oxText("12 pt grid") : oxText("Free")) { studio.snap.toggle() }.padding(7).tile(p, selected: studio.snap)
             Button { studio.multi.toggle() } label: {
                 Image(systemName: "square.on.square").padding(7).tile(p, selected: studio.multi)
-            }.accessibilityLabel("Мультивыбор")
+            }.accessibilityLabel(oxText("Multi-select"))
             Menu {
-                Button(preview == nil ? "Обложка · нет снимков" : "Превью из скриншотов") { background = 0 }
-                Button("Только сетка") { background = 1 }
-                Button("Свой фон или импорт JSON") { picking = true }
-                Button("QR · раскладка") { sharing = true }
-                Button("Экспорт JSON") { save(export: true) }
-                Button("Очистить холст", role: .destructive) {
+                Button(preview == nil ? oxText("Cover · no screenshots") : oxText("Screenshot preview")) { background = 0 }
+                Button(oxText("Grid only")) { background = 1 }
+                Button(oxText("Wallpaper or JSON import")) { picking = true }
+                Button(oxText("Layout QR")) { sharing = true }
+                Button(oxText("Export JSON")) { save(export: true) }
+                Button(oxText("Clear canvas"), role: .destructive) {
                     studio.mark()
                     var menu = StudioPad(key: 19)
                     menu.x = 0.02; menu.y = 0.02; menu.size = 44
@@ -141,7 +141,7 @@ struct ControlsEditorView: View {
             } label: { Label("JSON", systemImage: "square.and.arrow.up") }
             Button { showPanel.toggle() } label: { Image(systemName: "sidebar.right") }
             Button { expanded.toggle() } label: { Image(systemName: "plus.circle") }
-            Button { save(export: false) } label: { Text("Сохранить").bold().padding(9).background(p.action).cornerRadius(7) }
+            Button { save(export: false) } label: { Text(oxText("Save")).bold().padding(9).background(p.action).cornerRadius(7) }
         }.padding(5).tile(p)
     }
 
@@ -158,13 +158,13 @@ struct ControlsEditorView: View {
                     pad.codes = [292,67]; pad.caption = "F3+C"
                     studio.add([pad])
                 }.padding(8).tile(p).disabled(studio.pads.count >= 40)
-                Button("+ Макрос") {
+                Button(oxText("+ Macro")) {
                     var pad = StudioPad(key: 0)
                     pad.codes = [87,32]; pad.sequence = true
                     studio.add([pad])
                 }.padding(8).tile(p).disabled(studio.pads.count >= 40)
-                Button("+ Хотбар") { studio.hotbar() }.padding(8).tile(p).disabled(studio.pads.count > 31)
-                Button("Свернуть") { expanded = false }.padding(8)
+                Button(oxText("+ Hotbar")) { studio.hotbar() }.padding(8).tile(p).disabled(studio.pads.count > 31)
+                Button(oxText("Collapse")) { expanded = false }.padding(8)
             }
         }.frame(height: 36)
     }

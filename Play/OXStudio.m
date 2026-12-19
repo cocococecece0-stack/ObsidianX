@@ -6,10 +6,10 @@
 #import "utils.h"
 
 static NSArray *OXKeys(void) {
-    return @[@[@"Прыжок",@32],@[@"Удар",@(-3)],@[@"Блок",@(-4)],@[@"Сесть",@340],
-        @[@"Бег",@341],@[@"Сумка",@69],@[@"Чат",@84],@[@"Выброс",@81],@[@"Смена",@70],
-        @[@"Камера",@294],@[@"F3",@292],@[@"Esc",@256],@[@"Ввод",@257],@[@"Клав.",@(-1)],
-        @[@"Мышь",@(-5)],@[@"↑",@87],@[@"←",@65],@[@"↓",@83],@[@"→",@68],@[@"Меню",@(-9)]];
+    return @[@[OXText(@"Jump"),@32],@[OXText(@"Attack"),@(-3)],@[OXText(@"Block"),@(-4)],@[OXText(@"Sneak"),@340],
+        @[OXText(@"Sprint"),@341],@[OXText(@"Inventory"),@69],@[OXText(@"Chat"),@84],@[OXText(@"Drop"),@81],@[OXText(@"Swap"),@70],
+        @[OXText(@"Camera"),@294],@[@"F3",@292],@[@"Esc",@256],@[OXText(@"Enter"),@257],@[OXText(@"Keys"),@(-1)],
+        @[OXText(@"Mouse"),@(-5)],@[@"↑",@87],@[@"←",@65],@[@"↓",@83],@[@"→",@68],@[OXText(@"Menu"),@(-9)]];
 }
 static NSDictionary *OXPad(NSInteger key, CGFloat x, CGFloat y, CGFloat size) {
     return @{@"key":@(key),@"x":@(x),@"y":@(y),@"size":@(size),@"alpha":@.78};
@@ -121,16 +121,16 @@ BOOL OXSwapSticks(void) { return OXBinding(@"swap")==1; }
 
 NSString *OXWritePads(NSData *json) {
     NSArray *pads=json ? [NSJSONSerialization JSONObjectWithData:json options:0 error:nil] : nil;
-    if (!OXValidPads(pads)) return @"Оставьте кнопку Меню. Допустимо до 40 кнопок.";
+    if (!OXValidPads(pads)) return OXText(@"Keep a Menu button. Up to 40 buttons.");
     PLProfiles *p=PLProfiles.current;
-    if (!p.selectedProfile || !p.selectedProfileName) return @"Выберите инстанс";
+    if (!p.selectedProfile || !p.selectedProfileName) return OXText(@"Select instance");
     NSString *name=[NSString stringWithFormat:@"OX-%@.json",NSUUID.UUID.UUIDString];
     NSString *path=OXLayoutPath(name);
     NSError *err=nil;
     NSFileManager *fm=NSFileManager.defaultManager;
     NSData *data=[NSJSONSerialization dataWithJSONObject:OXControls(pads) options:0 error:&err];
     if (!path || !data || ![fm createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&err] ||
-        ![data writeToFile:path options:NSDataWritingAtomic error:&err]) return err.localizedDescription ?: @"Ошибка записи";
+        ![data writeToFile:path options:NSDataWritingAtomic error:&err]) return err.localizedDescription ?: OXText(@"Write failed");
     NSMutableDictionary *copy=[p.selectedProfile mutableCopy];
     copy[@"oxPreviousControl"]=copy[@"defaultTouchCtrl"] ?: @"";
     copy[@"defaultTouchCtrl"]=name;
@@ -177,10 +177,10 @@ NSString *OXWritePads(NSData *json) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     OXStyle(self);
-    self.title = @"Студия";
+    self.title = OXText(@"Studio");
     self.navigationItem.titleView=nil;
     self.navigationItem.rightBarButtonItems = @[
-        [[UIBarButtonItem alloc] initWithTitle:@"Применить" style:UIBarButtonItemStyleDone target:self action:@selector(saveLayout)],
+        [[UIBarButtonItem alloc] initWithTitle:OXText(@"Apply") style:UIBarButtonItemStyleDone target:self action:@selector(saveLayout)],
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(add)],
         [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.up.left.and.arrow.down.right"] style:UIBarButtonItemStylePlain target:self action:@selector(focusCanvas)],
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemUndo target:self action:@selector(revert)]];
@@ -204,7 +204,7 @@ NSString *OXWritePads(NSData *json) {
     self.overlap.textAlignment=NSTextAlignmentCenter;
     self.overlap.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
     [self.inspector addSubview:self.overlap];
-    self.action = [self tool:@"Действие" at:0 action:@selector(assignKey)];
+    self.action = [self tool:OXText(@"Action") at:0 action:@selector(assignKey)];
     self.sizeText = [[UILabel alloc] initWithFrame:CGRectMake(6,47,190,20)];
     self.alphaText = [[UILabel alloc] initWithFrame:CGRectMake(6,106,190,20)];
     for (UILabel *label in @[self.sizeText,self.alphaText]) {
@@ -213,13 +213,13 @@ NSString *OXWritePads(NSData *json) {
     }
     self.scale = [self slider:68 low:32 high:150];
     self.opacity = [self slider:128 low:.25 high:1];
-    [self tool:self.snap?@"Сетка  ·  8 pt":@"Сетка  ·  свободно" at:183 action:@selector(toggleSnap:)];
-    [self tool:@"Отразить для левши" at:229 action:@selector(mirror)];
-    [self tool:@"Убрать кнопку" at:275 action:@selector(remove)];
-    [self tool:@"Начать заново" at:321 action:@selector(reset)];
-    [self tool:@"Вернуть прошлую" at:367 action:@selector(previous)];
-    [self tool:@"Увеличить все на 15 %" at:413 action:@selector(enlarge)];
-    [self tool:@"Уменьшить все на 15 %" at:459 action:@selector(shrink)];
+    [self tool:self.snap?OXText(@"Grid · 8 pt"):OXText(@"Grid · free") at:183 action:@selector(toggleSnap:)];
+    [self tool:OXText(@"Mirror for left hand") at:229 action:@selector(mirror)];
+    [self tool:OXText(@"Remove button") at:275 action:@selector(remove)];
+    [self tool:OXText(@"Start over") at:321 action:@selector(reset)];
+    [self tool:OXText(@"Restore previous") at:367 action:@selector(previous)];
+    [self tool:OXText(@"Enlarge all by 15%") at:413 action:@selector(enlarge)];
+    [self tool:OXText(@"Shrink all by 15%") at:459 action:@selector(shrink)];
     NSString *file = OXLayoutPath([PLProfiles resolveKeyForCurrentProfile:@"defaultTouchCtrl"]);
     NSDictionary *layout = file ? parseJSONFromFile(file) : nil;
     self.pads = [(OXValidPads(layout[@"oxPads"]) ? layout[@"oxPads"] : OXPadDefaults()) mutableCopy];
@@ -245,7 +245,7 @@ NSString *OXWritePads(NSData *json) {
 }
 - (void)focusCanvas {
     self.inspector.hidden=!self.inspector.hidden;
-    self.title=self.inspector.hidden?@"Масштаб":@"Студия";
+    self.title=self.inspector.hidden?OXText(@"Scale"):OXText(@"Studio");
     [self.view setNeedsLayout];
 }
 - (void)pinch:(UIPinchGestureRecognizer *)sender {
@@ -256,7 +256,7 @@ NSString *OXWritePads(NSData *json) {
 }
 - (void)toggleSnap:(UIButton *)b {
     self.snap=!self.snap; OXSet(@"ox.snap",self.snap);
-    [b setTitle:self.snap?@"Сетка  ·  8 pt":@"Сетка  ·  свободно" forState:0];
+    [b setTitle:self.snap?OXText(@"Grid · 8 pt"):OXText(@"Grid · free") forState:0];
 }
 - (void)checkpoint {
     if (self.undo.count==30) [self.undo removeObjectAtIndex:0];
@@ -308,7 +308,7 @@ NSString *OXWritePads(NSData *json) {
     for (UIView *v in self.canvas.subviews) if(v.tag==self.selected) selected=v.frame;
     NSInteger hits=0;
     for (UIView *v in self.canvas.subviews) if(v.tag!=self.selected && CGRectIntersectsRect(CGRectInset(selected,2,2),v.frame)) hits++;
-    self.overlap.text=hits?[NSString stringWithFormat:@"Пересечений  ·  %ld",(long)hits]:@"Свободное положение";
+    self.overlap.text=hits?[NSString stringWithFormat:OXText(@"Overlaps · %ld"),(long)hits]:OXText(@"Free position");
     self.overlap.textColor=hits?OXRGB(0xff997d):OXRGB(0x8ce2ce);
 }
 - (void)refresh {
@@ -316,7 +316,7 @@ NSString *OXWritePads(NSData *json) {
     self.scale.value = [p[@"size"] floatValue]; self.opacity.value = [p[@"alpha"] floatValue];
     [self.action setTitle:[OXKeys()[[p[@"key"] integerValue]][0] stringByAppendingString:@"   ⌄"] forState:0];
     self.sizeText.text = [NSString stringWithFormat:@"%.0f pt   ×   %.0f %%",self.scale.value,getPrefFloat(@"control.button_scale") ?: 100];
-    self.alphaText.text = [NSString stringWithFormat:@"Видимость   %.0f %%",self.opacity.value*100];
+    self.alphaText.text = [NSString stringWithFormat:OXText(@"Opacity %.0f %%"),self.opacity.value*100];
 }
 - (void)selectPad:(UIButton *)b { self.selected=b.tag; [self.canvas bringSubviewToFront:b]; [self refresh]; [self paint]; }
 - (void)move:(UIPanGestureRecognizer *)g {
@@ -358,13 +358,13 @@ NSString *OXWritePads(NSData *json) {
     [self paint];
 }
 - (void)notice:(NSString *)text {
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Управление" message:text preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:OXText(@"Controls") message:text preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
     [self presentViewController:a animated:YES completion:nil];
 }
 - (BOOL)protectedKey {
     if ([self.pads[self.selected][@"key"] integerValue]!=19) return NO;
-    [self notice:@"Кнопка меню нужна для выхода из игры. Её можно передвинуть."];
+    [self notice:OXText(@"Menu is needed to exit. You can move it.")];
     return YES;
 }
 - (void)remove {
@@ -372,9 +372,9 @@ NSString *OXWritePads(NSData *json) {
     [self checkpoint]; [self.pads removeObjectAtIndex:self.selected]; self.selected=0; [self build];
 }
 - (void)assignKey { if (![self protectedKey]) [self pick:NO]; }
-- (void)add { if (self.pads.count<40) [self pick:YES]; else [self notice:@"Достигнут лимит в 40 кнопок."]; }
+- (void)add { if (self.pads.count<40) [self pick:YES]; else [self notice:OXText(@"40 button limit reached.")]; }
 - (void)pick:(BOOL)add {
-    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"Действие" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:OXText(@"Action") message:nil preferredStyle:UIAlertControllerStyleActionSheet];
     for (NSInteger i=0;i<OXKeys().count-1;i++) {
         [menu addAction:[UIAlertAction actionWithTitle:OXKeys()[i][0] style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
             [self checkpoint];
@@ -383,7 +383,7 @@ NSString *OXWritePads(NSData *json) {
             [self build];
         }]];
     }
-    [menu addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
+    [menu addAction:[UIAlertAction actionWithTitle:OXText(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     menu.popoverPresentationController.sourceView=self.action;
     menu.popoverPresentationController.sourceRect=self.action.bounds;
     [self presentViewController:menu animated:YES completion:nil];
@@ -405,13 +405,13 @@ NSString *OXWritePads(NSData *json) {
 }
 - (void)previous {
     NSDictionary *p=PLProfiles.current.selectedProfile;
-    if (!OXLayoutPath(p[@"defaultTouchCtrl"])) { [self notice:@"Сейчас используется обычная раскладка."]; return; }
+    if (!OXLayoutPath(p[@"defaultTouchCtrl"])) { [self notice:OXText(@"Default layout in use.")]; return; }
     if ([self activate:p[@"oxPreviousControl"] previous:p[@"defaultTouchCtrl"]])
         [self.navigationController popViewControllerAnimated:YES];
 }
 - (void)saveLayout {
     NSMutableDictionary *p=PLProfiles.current.selectedProfile;
-    if (!p || !OXValidPads(self.pads)) { [self notice:@"Выберите игровой профиль и проверьте кнопки."]; return; }
+    if (!p || !OXValidPads(self.pads)) { [self notice:OXText(@"Select a profile and check the buttons.")]; return; }
     NSString *old=p[@"defaultTouchCtrl"];
     NSString *name=[NSString stringWithFormat:@"OX-%@.json",NSUUID.UUID.UUIDString];
     NSString *path=OXLayoutPath(name);
@@ -419,7 +419,7 @@ NSString *OXWritePads(NSData *json) {
     NSDictionary *doc=OXControls(self.pads);
     NSData *data=[NSJSONSerialization dataWithJSONObject:doc options:0 error:&err];
     if (!path || !data || ![NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&err] ||
-        ![data writeToFile:path options:NSDataWritingAtomic error:&err]) { [self notice:err.localizedDescription ?: @"Не удалось сохранить."]; return; }
+        ![data writeToFile:path options:NSDataWritingAtomic error:&err]) { [self notice:err.localizedDescription ?: OXText(@"Could not save.")]; return; }
     if ([self activate:name previous:old]) [self.navigationController popViewControllerAnimated:YES];
 }
 @end

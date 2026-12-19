@@ -28,23 +28,23 @@ struct ControlInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 if let item = studio.current {
-                    Text(studio.selection.count > 1 ? "Выбрано · \(studio.selection.count)" : item.name(studio.labels)).bold()
+                    Text(studio.selection.count > 1 ? oxText("Selected · %@", String(studio.selection.count)) : item.name(studio.labels)).bold()
                     Menu {
                         ForEach(PadShape.allCases, id: \.self) { shape in
                             Button(shape.title) { studio.mark(); studio.change { $0.shape = shape } }
                         }
                     } label: { Label(item.kind.title, systemImage: "square.on.circle") }
-                    slider("Ширина, pt", item.size, 32...240) { $0.size = $1 }
+                    slider(oxText("Width, pt"), item.size, 32...240) { $0.size = $1 }
                     if item.kind == .rectangle {
-                        slider("Высота, pt", item.h, 32...240) { $0.height = $1 }
+                        slider(oxText("Height, pt"), item.h, 32...240) { $0.height = $1 }
                     }
-                    slider("Видимость, %", item.alpha * 100, 0...100) { $0.alpha = $1 / 100 }
-                    slider("Поворот, °", item.degrees, -180...180) { $0.angle = $1 }
-                    Toggle("Вибрация", isOn: Binding(get: { item.haptic ?? true }, set: { flag in
+                    slider(oxText("Opacity, %"), item.alpha * 100, 0...100) { $0.alpha = $1 / 100 }
+                    slider(oxText("Rotation, °"), item.degrees, -180...180) { $0.angle = $1 }
+                    Toggle(oxText("Haptics"), isOn: Binding(get: { item.haptic ?? true }, set: { flag in
                         studio.mark(); studio.change { $0.haptic = flag }
                     }))
                     if studio.selection.count == 1 {
-                        Menu("Назначить действие") {
+                        Menu(oxText("Assign action")) {
                             ForEach(studio.labels.indices, id: \.self) { key in
                                 Button(studio.labels[key]) {
                                     studio.mark()
@@ -52,7 +52,7 @@ struct ControlInspector: View {
                                 }
                             }
                         }
-                        tool("Подпись и макрос") {
+                        tool(oxText("Label and macro")) {
                             invalid = false
                             caption = item.caption ?? ""
                             codes = (item.codes ?? []).map { String($0) }.joined(separator: " ")
@@ -60,25 +60,25 @@ struct ControlInspector: View {
                             editing = true
                         }
                     }
-                    tool("Дублировать") { studio.duplicate() }
+                    tool(oxText("Duplicate")) { studio.duplicate() }
                         .disabled(studio.pads.count + studio.selection.count > 40)
                     if studio.selection.count > 1 {
-                        tool("Создать кластер") {
+                        tool(oxText("Create cluster")) {
                             let id = UUID()
                             studio.mark(); studio.change { $0.group = id }
                         }
                     }
-                    tool("Разгруппировать") { studio.mark(); studio.change { $0.group = nil } }
-                    tool("На передний план") { studio.moveLayer(front: true) }
-                    tool("На задний план") { studio.moveLayer(front: false) }
-                    tool("Удалить выбранное") {
+                    tool(oxText("Ungroup")) { studio.mark(); studio.change { $0.group = nil } }
+                    tool(oxText("Bring to front")) { studio.moveLayer(front: true) }
+                    tool(oxText("Send to back")) { studio.moveLayer(front: false) }
+                    tool(oxText("Delete selection")) {
                         studio.mark()
                         let ids = studio.selection
                         studio.pads.removeAll { ids.contains($0.id) }
                         studio.selection.removeAll()
                     }.disabled(!studio.pads.contains { $0.isMenu && !studio.selection.contains($0.id) })
                 }
-                tool("Отразить для левши") {
+                tool(oxText("Mirror for left hand")) {
                     studio.mark()
                     studio.pads = studio.pads.map { pad in
                         var result = pad
@@ -87,7 +87,7 @@ struct ControlInspector: View {
                         return result
                     }
                 }
-                Text("Слои · \(studio.pads.count)/40").bold()
+                Text(oxText("Layers · %@/40", String(studio.pads.count))).bold()
                 ForEach(studio.pads.reversed()) { pad in
                     Button { studio.select(pad) } label: {
                         Label(pad.name(studio.labels), systemImage: studio.selection.contains(pad.id) ? "checkmark.circle.fill" : "circle")
@@ -99,16 +99,16 @@ struct ControlInspector: View {
         .sheet(isPresented: $editing) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Действие кнопки").font(.headline)
-                    TextField("Подпись", text: $caption).textFieldStyle(.roundedBorder)
-                    TextField("Коды GLFW через пробел", text: $codes).textFieldStyle(.roundedBorder)
-                    Text("До 4 клавиш. Например, 87 32 для W и пробела. Пустое поле возвращает основное действие.")
-                    Picker("Режим", selection: $sequence) {
-                        Text("Одновременно").tag(false)
-                        Text("По очереди").tag(true)
+                    Text(oxText("Button action")).font(.headline)
+                    TextField(oxText("Label"), text: $caption).textFieldStyle(.roundedBorder)
+                    TextField(oxText("Space-separated GLFW codes"), text: $codes).textFieldStyle(.roundedBorder)
+                    Text(oxText("Up to 4 keys. Use 87 32 for W and space. Leave empty to restore the primary action."))
+                    Picker(oxText("Mode"), selection: $sequence) {
+                        Text(oxText("Together")).tag(false)
+                        Text(oxText("In sequence")).tag(true)
                     }.pickerStyle(.segmented)
-                    if invalid { Text("Проверьте коды (32–348) и длину подписи (до 32).").foregroundColor(p.pink) }
-                    Button("Применить") {
+                    if invalid { Text(oxText("Check key codes (32–348) and label length (up to 32).")).foregroundColor(p.pink) }
+                    Button(oxText("Apply")) {
                         let tokens = codes.split(whereSeparator: { $0.isWhitespace })
                         let keys = tokens.compactMap { Int($0) }
                         guard caption.utf16.count <= 32, keys.count == tokens.count, keys.count <= 4,

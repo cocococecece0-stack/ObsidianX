@@ -27,7 +27,7 @@ static inline void OXStyle(UIViewController *vc) {
     a.backgroundColor = OXRail();
     UIButton *back=[UIButton buttonWithType:UIButtonTypeSystem];
     [back setImage:[UIImage systemImageNamed:@"arrow.left"] forState:0];
-    [back setTitle:@"  Назад" forState:0];
+    [back setTitle:OXText(@"  Back") forState:0];
     back.titleLabel.font=[UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
     __weak UINavigationController *nav=vc.navigationController;
     if (@available(iOS 14.0,*)) {

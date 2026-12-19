@@ -243,7 +243,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             REQUIRE(getPrefBool(@"ox.cacheOnly") && getPrefBool(@"ox.compact"));
             [nav popViewControllerAnimated:NO];
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{
-                REQUIRE([[home status][@"status"] containsString:@"Cache only"]);
+                REQUIRE([[home status][@"status"] containsString:[NSBundle.mainBundle localizedStringForKey:@" · Cache only" value:nil table:@"OXPlay"]]);
                 [self capture:@"Compact.png"];
                 [home performAction:@"versions" data:@{}];
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{

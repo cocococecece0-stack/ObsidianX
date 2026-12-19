@@ -33,6 +33,12 @@ jobs:
           mkdir -p Test.app screens
           cp engine/Natives/resources/OX*.png engine/Natives/resources/Monocraft* Test.app/
           cp PlayUI/Info.plist Test.app/
+          for lang in en ru; do
+            src="SwiftUI16/Resources/$lang.lproj/Localizable.strings"
+            plutil -lint "$src"
+            mkdir -p Test.app/"$lang.lproj"
+            cp "$src" Test.app/"$lang.lproj/OXPlay.strings"
+          done
           sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
           xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -target "$(uname -m)-apple-ios17.0-simulator" -sdk "$sdk" -whole-module-optimization -emit-object SwiftUI16/*.swift LiveActivity/Shared/*.swift PlayUI/StateTests.swift -o Shell.o
           xcrun --sdk iphonesimulator clang Shell.o -framework SwiftUI -L"$(dirname "$(xcrun -f swiftc)")/../lib/swift/iphonesimulator" -L"$sdk/usr/lib/swift" -Wl,-rpath,/usr/lib/swift -target "$(uname -m)-apple-ios17.0-simulator" \

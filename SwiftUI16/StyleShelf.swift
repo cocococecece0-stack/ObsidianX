@@ -59,14 +59,14 @@ struct StyleShelf:View {
     @State private var hex = ""
     @State private var editing = false
     let presets:[ThemePreset] = [.purple,.amethyst,.crimson,.space]
-    let names = ["Obsidian Purple","Ender Amethyst","Nether Crimson","Deep Space"]
+    let names = [oxText("Obsidian Purple"),oxText("Ender Amethyst"),oxText("Nether Crimson"),oxText("Deep Space")]
     var p:OXPalette { theme.palette }
     var body:some View {
         VStack(alignment:.leading,spacing:9) {
             ShelfHeader(.theme) {
-                ShelfButton(name:"Icon · JSON · QR",icon:"square.and.arrow.up",p:p) { model.detail = .preferences }
+                ShelfButton(name:oxText("Icon · JSON · QR"),icon:"square.and.arrow.up",p:p) { model.detail = .preferences }
             }
-            Text("Color Presets").font(.voxel(12,bold:true))
+            Text(oxText("Color Presets")).font(.uiText(12,bold:true))
             HStack(spacing:10) {
                 ForEach(presets.indices,id:\.self) { i in
                     Button { theme.preset = presets[i] } label: {
@@ -77,7 +77,7 @@ struct StyleShelf:View {
                                 .overlay(alignment:.topTrailing) {
                                     if active { Image(systemName:"checkmark.circle.fill").font(.body).padding(5) }
                                 }
-                            Text(names[i]).font(.voxel(10))
+                            Text(names[i]).font(.uiText(10))
                         }.padding(6).frame(maxWidth:.infinity).shelf(p,active)
                     }
                 }
@@ -85,7 +85,7 @@ struct StyleShelf:View {
             VStack(spacing:9) {
                 HStack(spacing:22) {
                     HStack {
-                        Text("Accent Color")
+                        Text(oxText("Accent Color"))
                         Spacer()
                         Button {
                             hex = String(format:"#%06X",p.colors[3])
@@ -97,25 +97,25 @@ struct StyleShelf:View {
                             }.padding(6).tile(p)
                         }
                     }
-                    Picker("Background Blur",selection:$blur) {
-                        Text("Off").tag(0.0)
-                        Text("Light").tag(35.0)
-                        Text("Regular").tag(75.0)
+                    Picker(oxText("Background Blur"),selection:$blur) {
+                        Text(oxText("Off")).tag(0.0)
+                        Text(oxText("Light")).tag(35.0)
+                        Text(oxText("Regular")).tag(75.0)
                     }.pickerStyle(.segmented).disabled(!enabled)
                     .onAppear { blur = blur <= 0 ? 0 : blur < 55 ? 35 : 75 }
                 }
                 HStack(spacing:22) {
-                    ShelfSlider(title:"Glow Intensity",value:$glow)
-                    ShelfSlider(title:"Corner Radius",value:$radius,range:0...24,suffix:"px")
+                    ShelfSlider(title:oxText("Glow Intensity"),value:$glow)
+                    ShelfSlider(title:oxText("Corner Radius"),value:$radius,range:0...24,suffix:"px")
                 }
             }.padding(12).shelf(p)
             HStack {
-                Toggle("Custom Wallpaper",isOn:Binding(get:{enabled},set:{ value in
+                Toggle(oxText("Custom Wallpaper"),isOn:Binding(get:{enabled},set:{ value in
                     if value && !FileManager.default.fileExists(atPath:Wallpaper.file.path) { importing = true }
                     else { enabled = value }
                 })).frame(width:168)
                 Spacer()
-                ShelfButton(name:"Upload Wallpaper",icon:"square.and.arrow.up",p:p,primary:true) { importing = true }
+                ShelfButton(name:oxText("Upload Wallpaper"),icon:"square.and.arrow.up",p:p,primary:true) { importing = true }
             }.padding(10).shelf(p)
         }
         .fileImporter(isPresented:$importing,allowedContentTypes:[.image]) { result in
@@ -130,15 +130,15 @@ struct StyleShelf:View {
                 } catch { model.error = error.localizedDescription }
             }
         }
-        .alert("Accent Color",isPresented:$editing) {
+        .alert(oxText("Accent Color"),isPresented:$editing) {
             TextField("#RRGGBB",text:$hex).autocorrectionDisabled()
-            Button("Cancel",role:.cancel) {}
-            Button("Apply") {
+            Button(oxText("Cancel"),role:.cancel) {}
+            Button(oxText("Apply")) {
                 do {
                     var json = try JSONDecoder().decode([String:String].self,from:Data(theme.source.utf8))
                     json["accent"] = hex
                     try theme.install(JSONEncoder().encode(json))
-                } catch { model.error = "Enter #RRGGBB" }
+                } catch { model.error = oxText("Enter #RRGGBB") }
             }
         }
     }

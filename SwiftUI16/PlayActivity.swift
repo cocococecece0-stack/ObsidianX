@@ -11,7 +11,7 @@ final class DownloadDisplay {
         observer = NotificationCenter.default.addObserver(forName: Notification.Name("OXModStage"), object: nil, queue: .main) { [weak self] event in
             guard let self, let stage = event.object as? Int else { return }
             self.installing = stage >= 0
-            let phases = ["Поиск версии", "Загрузка JAR", "Бэкап и установка"]
+            let phases = [oxText("Finding version"), oxText("Downloading JAR"), oxText("Backup and installation")]
             let title = phases.indices.contains(stage) ? phases[stage] : ""
             self.refresh(["busy": self.installing, "mod": title, "progress": Double(stage)/3])
         }
@@ -36,7 +36,7 @@ final class DownloadDisplay {
         let percent = Int(fraction * 100)
         guard percent != last else { return }
         last = percent
-        let state = LauncherActivity.ContentState(detail: data["mod"] as? String ?? "Загрузка файлов", progress: fraction,
+        let state = LauncherActivity.ContentState(detail: data["mod"] as? String ?? oxText("Downloading files"), progress: fraction,
                                                   jit: data["jit"] as? String ?? "—")
         let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(180))
         if let active {
