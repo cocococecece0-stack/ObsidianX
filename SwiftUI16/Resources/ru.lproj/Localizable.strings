@@ -660,3 +660,6 @@
 "Taps pass through unless dragging is enabled." = "При выключенном перетаскивании нажатия проходят сквозь плашку.";
 "Fabric optimization" = "Оптимизация Fabric";
 "Install modpack in a new instance?" = "Установить сборку в новый инстанс?";
+"Chat command" = "Команда чата";
+"Interface language" = "Язык интерфейса";
+"Name · 3–16 (A–Z, 0–9, _)" = "Ник · 3–16 (A–Z, 0–9, _)";

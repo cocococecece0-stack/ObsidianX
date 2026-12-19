@@ -14,7 +14,7 @@ struct ModsView: View {
     @State private var tab = 0
     @State private var query = ""
     @State private var files = [String:Bool]()
-    private var category: String { ["mods","resourcepacks","saves"][tab] }
+    private var category: String { ["mods","resourcepacks","shaderpacks"][tab] }
 
     private func transfer(_ file: URL) {
         guard !copying, !model.busy, let root = model.directory(model.selectedID) else { return }
@@ -91,21 +91,20 @@ struct ModsView: View {
             }.frame(maxWidth: .infinity)
             VStack(spacing: 7) {
                 HStack {
-                    Text(tab == 2 ? oxText("Saves & Worlds") : oxText("Mod Manager")).font(.headline)
+                    Text(oxText("Mod Manager")).font(.headline)
                     Spacer()
-                    if tab == 1 { Button("Modrinth") { findPacks = true } }
+                    if tab > 0 { Button("Modrinth") { findPacks = true } }
                     if tab == 0 && model.current.loader != "Vanilla" {
                         Button(oxText("Trial launch")) { model.send("launch",["trial":true]) }
-                        if model.current.loader == "Fabric" { Button(oxText("Optimize")) { model.send("catalog",["optimize":true]) } }
-                        Button("Modrinth +") { model.send("catalog") }
+                        Button("Modrinth") { model.catalogQuery = query; model.send("catalog") }
                     }
                 }
                 Picker(oxText("Files"), selection: $tab) {
                     Text(oxText("Mods")).tag(0)
                     Text(oxText("Resource Packs")).tag(1)
-                    Text(oxText("Worlds")).tag(2)
+                    Text(oxText("Shaders")).tag(2)
                 }.pickerStyle(.segmented)
-                if tab == 1 {
+                if tab > 0 {
                     Text(oxText("Enable ZIP availability here, then select packs in Minecraft."))
                         .font(.caption2).foregroundColor(p.secondary)
                 }
@@ -116,10 +115,10 @@ struct ModsView: View {
                         if names.isEmpty { Text(oxText("No matching files in %@/", String(category))).foregroundColor(p.secondary).padding() }
                         ForEach(names, id: \.self) { file in
                             HStack {
-                                Image(systemName: tab == 2 ? "globe" : "shippingbox.fill").foregroundColor(p.accent)
-                                Text(streamer && tab == 2 ? oxText("World") : file).lineLimit(1).truncationMode(.middle)
+                                Image(systemName: tab == 2 ? "sun.max.fill" : "shippingbox.fill").foregroundColor(p.accent)
+                                Text(file).lineLimit(1).truncationMode(.middle)
                                 Spacer()
-                                if tab != 2 {
+                                Group {
                                     Toggle(file, isOn: Binding(get: { files[file] == true }, set: { value in
                                         if model.send("toggle", ["kind": category, "file": file,
                                                                   "enabled": value, "name": model.selectedID]) { reload() }
@@ -139,7 +138,7 @@ struct ModsView: View {
             }.frame(maxWidth: .infinity)
         }.padding(15).font(.system(size: 13)).buttonStyle(.plain)
         .sheet(isPresented:$findPacks,onDismiss:{reload()}) {
-            if let root = model.directory(model.selectedID) { PackSearch(root:root,target:model.current,folder:"resourcepacks",initial:query) }
+            if let root = model.directory(model.selectedID) { PackSearch(root:root,target:model.current,folder:category,initial:query) }
         }
         .sheet(isPresented:$maintenance,onDismiss:{reload();model.reloadMods()}) {
             if let root = model.directory(model.selectedID) { ModMaintenance(root:root,target:model.current) }
@@ -175,7 +174,7 @@ struct ModsView: View {
                 ScrollView { Text(diff ?? "").font(.system(.caption, design: .monospaced)).textSelection(.enabled) }
             }.padding().interactiveDismissDisabled(copying)
         }
-        .onAppear { tab = model.route == .worlds ? 2 : 0; reload() }
+        .onAppear { reload() }
         .onChange(of: tab) { _ in query = ""; reload() }
         .onChange(of: model.selectedID) { _ in reload() }
         .onChange(of: model.instances.map(\.version)) { _ in reload() }

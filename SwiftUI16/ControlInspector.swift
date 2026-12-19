@@ -11,8 +11,13 @@ struct ControlInspector: View {
     @State private var caption = ""
     @State private var codes = ""
     @State private var sequence = false
+    @State private var isChat = false
+    private func setMode(_ chatMode:Bool) {
+        isChat = chatMode
+        if chatMode { codes = "";sequence = false } else { command = "" }
+    }
     private var chat:String { command.trimmingCharacters(in:.whitespaces) }
-    private var badChat:Bool { !chat.isEmpty && (studio.current?.key == 19 || !StudioPad.validCommand(chat)) }
+    private var badChat:Bool { isChat && (chat.isEmpty || studio.current?.key == 19 || !StudioPad.validCommand(chat)) }
     private var keys:[Int]? { StudioPad.macroKeys(command:chat,codes:codes) }
     private func outline(_ failed:Bool) -> some View {
         RoundedRectangle(cornerRadius:6).stroke(failed ? p.pink : Color.clear,lineWidth:1).allowsHitTesting(false)
@@ -56,19 +61,22 @@ struct ControlInspector: View {
                         studio.mark(); studio.change { $0.haptic = flag }
                     }))
                     if studio.selection.count == 1 {
-                        Menu(oxText("Assign action")) {
+                        Menu {
                             ForEach(studio.labels.indices, id: \.self) { key in
                                 Button(studio.labels[key]) {
                                     studio.mark()
                                     studio.change { $0.key = key; $0.codes = nil; $0.caption = nil; $0.sequence = nil; $0.command = nil }
                                 }
                             }
+                        } label: {
+                            Text(oxText("Assign action")).lineLimit(1).minimumScaleFactor(0.65).frame(maxWidth:.infinity).padding(6).tile(p)
                         }
                         tool(oxText("Label and macro")) {
                             command = item.command ?? ""; icon = item.icon ?? ""; tint = item.tint ?? 0; cooldown = item.cooldown ?? 1
                             caption = item.caption ?? ""
                             codes = (item.codes ?? []).map { String($0) }.joined(separator: " ")
                             sequence = item.sequence == true
+                            setMode(!command.isEmpty)
                             editing = true
                         }
                     }
@@ -112,6 +120,24 @@ struct ControlInspector: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(oxText("Button action")).font(.headline)
+                    Picker(oxText("Mode"),selection:Binding(get:{isChat},set:setMode)) {
+                        Text(oxText("Keys")).tag(false)
+                        Text(oxText("Chat command")).tag(true)
+                    }.pickerStyle(.segmented)
+                    if isChat {
+                    TextField("/rtp · /home · /spawn · /back · /tp Steve",text:$command)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder).overlay(outline(badChat))
+                    validation(badChat,studio.current?.key == 19 ? "Menu cannot send commands" : "Use /rtp, /home, /spawn, /back, /help or /tp Name")
+                    Stepper(oxText("Command cooldown")+" · "+String(format:"%.1f s",cooldown),value:$cooldown,in:0.5...60,step:0.5)
+                    } else {
+                    TextField(oxText("Space-separated GLFW codes"), text: $codes).textFieldStyle(.roundedBorder).overlay(outline(keys == nil))
+                    validation(keys == nil,"Key codes must be 32–348, up to four")
+                    Text(oxText("Up to 4 keys. Use 87 32 for W and space. Leave empty to restore the primary action."))
+                    Picker(oxText("Mode"), selection: $sequence) {
+                        Text(oxText("Together")).tag(false)
+                        Text(oxText("In sequence")).tag(true)
+                    }.pickerStyle(.segmented)
+                    }
                     TextField(oxText("Label"), text: $caption).textFieldStyle(.roundedBorder).overlay(outline(caption.utf16.count > 32))
                     validation(caption.utf16.count > 32,"Label exceeds 32 characters")
                     Picker(oxText("Icon"),selection:$icon) {
@@ -123,19 +149,13 @@ struct ControlInspector: View {
                             Button { tint = i } label: { Circle().fill([p.ink,p.accent,p.pink,p.end][i]).frame(width:32,height:32).overlay { if tint == i { Image(systemName:"checkmark").foregroundColor(p.text) } } }
                         }
                     }
-                    TextField("/rtp · /home · /spawn · /back · /tp Steve",text:$command)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder).overlay(outline(badChat))
-                    validation(badChat,studio.current?.key == 19 ? "Menu cannot send commands" : "Use /rtp, /home, /spawn, /back, /help or /tp Name")
-                    Stepper(oxText("Command cooldown")+" · "+String(format:"%.1f s",cooldown),value:$cooldown,in:0.5...60,step:0.5)
-                    if !chat.hasPrefix("/") {
-                    TextField(oxText("Space-separated GLFW codes"), text: $codes).textFieldStyle(.roundedBorder).overlay(outline(keys == nil))
-                    validation(keys == nil,"Key codes must be 32–348, up to four")
-                    Text(oxText("Up to 4 keys. Use 87 32 for W and space. Leave empty to restore the primary action."))
-                    Picker(oxText("Mode"), selection: $sequence) {
-                        Text(oxText("Together")).tag(false)
-                        Text(oxText("In sequence")).tag(true)
-                    }.pickerStyle(.segmented)
-                    }
+                }.padding()
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge:.bottom,spacing:0) {
+                HStack {
+                    Button(oxText("Cancel")) { editing = false }
+                    Spacer()
                     Button(oxText("Apply")) {
                         guard !badChat,caption.utf16.count <= 32,let keys else { return }
                         studio.mark()
@@ -148,8 +168,18 @@ struct ControlInspector: View {
                         }
                         editing = false
                     }.buttonStyle(.borderedProminent).disabled(badChat || caption.utf16.count > 32 || keys == nil)
-                }.padding()
+                }.padding(.horizontal).padding(.vertical,6).background(p.background)
             }
         }
+        #if targetEnvironment(simulator)
+        .onReceive(NotificationCenter.default.publisher(for:Notification.Name("OXInspect"))) { note in
+            guard let mode = note.object as? String else { return }
+            if mode == "close" { editing = false; return }
+            if let pad = studio.pads.first(where:{ !$0.isMenu }) { studio.select(pad) }
+            setMode(mode == "chat")
+            if isChat { command = "/rtp" } else { codes = "87 32" }
+            editing = true
+        }
+        #endif
     }
 }

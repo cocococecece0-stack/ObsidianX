@@ -5,7 +5,13 @@
 #import "OXEngine.h"
 
 static inline NSString *OXText(NSString *key) {
-    return [NSBundle.mainBundle localizedStringForKey:key value:key table:@"OXPlay"];
+    NSString *code=[NSUserDefaults.standardUserDefaults stringForKey:@"ox.ui.language"];
+    NSBundle *bundle=NSBundle.mainBundle;
+    if (code && [@[@"en",@"ru",@"uk"] containsObject:code]) {
+        NSString *path=[bundle pathForResource:code ofType:@"lproj"];
+        if (path) bundle=[NSBundle bundleWithPath:path] ?: bundle;
+    }
+    return [bundle localizedStringForKey:key value:key table:@"OXPlay"];
 }
 static inline NSInteger OXInt(NSString *key, NSInteger fallback) {
     id n = [NSUserDefaults.standardUserDefaults objectForKey:key];
@@ -14,10 +20,13 @@ static inline NSInteger OXInt(NSString *key, NSInteger fallback) {
 static inline int OXRenderScale(int configured) {
     return OXRenderPercent(NSProcessInfo.processInfo.physicalMemory>>20,configured,OXInt(@"ox.manualScale",0));
 }
+static inline int OXTargetFPS(void) {
+    return OXDefaultFPS((int)OXInt(@"ox.power",0),(int)OXInt(@"ox.video.fps",0),NSProcessInfo.processInfo.physicalMemory>>20);
+}
 static inline void OXSetDrawPolicy(void) {
     struct utsname device={0};
     uname(&device);
-    if (OXSafeDraw(device.machine,(int)OXInt(@"ox.power",0))) setenv("OX_A13_DRAW_ELEMENTS","1",1);
+    if (OXSafeDraw(device.machine)) setenv("OX_A13_DRAW_ELEMENTS","1",1);
     else unsetenv("OX_A13_DRAW_ELEMENTS");
 }
 static inline NSString *OXBuildLabel(void) {

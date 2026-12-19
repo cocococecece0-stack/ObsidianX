@@ -181,11 +181,22 @@ final class ThemeManager: ObservableObject {
 }
 
 func oxText(_ key:String, _ value:String? = nil) -> String {
-    let message = Bundle.main.localizedString(forKey:key,value:key,table:"OXPlay")
+    let code = UserDefaults.standard.string(forKey:"ox.ui.language") ?? ""
+    var bundle = Bundle.main
+    if ["en","ru","uk"].contains(code),let path = bundle.path(forResource:code,ofType:"lproj") {
+        bundle = Bundle(path:path) ?? bundle
+    }
+    let message = bundle.localizedString(forKey:key,value:key,table:"OXPlay")
     guard let value else { return message }
     return message.replacingOccurrences(of:"%@",with:value)
 }
 
 extension GameInstance {
-    var displayName: String { name == "(Default)" ? oxText("Default") : name }
+    var displayName: String {
+        if name == "(Default)" { return oxText("Default") }
+        if name == "OX "+version || (name.hasPrefix(String(version.prefix(20))+" · ") && name.suffix(8).allSatisfy({ $0.isHexDigit })) {
+            return loader+" "+release
+        }
+        return name
+    }
 }

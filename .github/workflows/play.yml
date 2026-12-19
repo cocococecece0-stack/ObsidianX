@@ -72,7 +72,7 @@ jobs:
           set -euo pipefail
           app=engine/artifacts/Payload/ObsidianX.app
           cp SwiftUI16/Resources/Monocraft* "$app/"
-          for lang in en ru; do
+          for lang in en ru uk; do
             src="SwiftUI16/Resources/$lang.lproj/Localizable.strings"
             plutil -lint "$src"
             mkdir -p "$app"/"$lang.lproj"
@@ -80,7 +80,7 @@ jobs:
           done
           mkdir -p "$app/PlugIns"
           ditto "$RUNNER_TEMP/Widget/ObsidianLive.appex" "$app/PlugIns/ObsidianLive.appex"
-          for lang in en ru; do
+          for lang in en ru uk; do
             mkdir -p "$app/PlugIns/ObsidianLive.appex/$lang.lproj"
             cp "$app/$lang.lproj/OXPlay.strings" "$app/PlugIns/ObsidianLive.appex/$lang.lproj/OXPlay.strings"
           done

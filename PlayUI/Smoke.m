@@ -67,8 +67,19 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
 @implementation Smoke
 - (void)capturePages:(NSArray *)pages home:(LauncherNewsViewController *)home index:(NSUInteger)i finished:(dispatch_block_t)done {
     if (i == pages.count) { done(); return; }
-    [home.shell show:pages[i]];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(i == 3 ? 1200 : 600)*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+    NSString *page=pages[i];
+    if ([page hasPrefix:@"inspect:"]) {
+        [NSNotificationCenter.defaultCenter postNotificationName:@"OXInspect" object:[page substringFromIndex:8]];
+    } else if ([page hasPrefix:@"skin:"]) {
+        [NSNotificationCenter.defaultCenter postNotificationName:@"OXSkinPreview" object:[page substringFromIndex:5]];
+    } else if ([page isEqual:@"profile"]) OXNew(home);
+    else if ([page isEqual:@"dismiss"]) [home dismissViewControllerAnimated:NO completion:nil];
+    else if ([page isEqual:@"uk"]) {
+        [NSUserDefaults.standardUserDefaults setObject:@"uk" forKey:@"ox.ui.language"];
+        REQUIRE([OXText(@"Settings") isEqual:@"Налаштування"]);
+    } else if ([page isEqual:@"system"]) [NSUserDefaults.standardUserDefaults removeObjectForKey:@"ox.ui.language"];
+    else [home.shell show:page];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(i == 3 || i>=11 ? 1400 : 850)*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
         [self capture:[NSString stringWithFormat:@"Swift%lu.png",(unsigned long)i]];
         [self capturePages:pages home:home index:i+1 finished:done];
     });
@@ -223,7 +234,7 @@ static NSString *output(void) { return [NSHomeDirectory() stringByAppendingPathC
             REQUIRE(OXCreateLevelFixture([folder stringByAppendingPathComponent:@"level.dat"].fileSystemRepresentation, [world hasPrefix:@"Creative"] ? 1 : 0)==0);
             REQUIRE([NSFileManager.defaultManager copyItemAtPath:[NSBundle.mainBundle pathForResource:@"OXUIBlock1" ofType:@"png"] toPath:[folder stringByAppendingPathComponent:@"icon.png"] error:nil]);
         }
-        NSArray *pages=@[@"Instances & Versions",@"Mods & Packs",@"Controls & Layout",@"Saves & Worlds",@"Custom Theme",@"Settings",@"Play",@"Studio",@"Play",@"Workshop",@"Play"];
+        NSArray *pages=@[@"Instances & Versions",@"Mods & Packs",@"Controls & Layout",@"Saves & Worlds",@"Custom Theme",@"Settings",@"Play",@"Studio",@"Play",@"Workshop",@"Play",@"Studio",@"inspect:keys",@"inspect:chat",@"inspect:close",@"Play",@"skin:open",@"skin:close",@"profile",@"dismiss",@"Settings",@"uk",@"system",@"Play"];
         [self capturePages:pages home:home index:0 finished:^{
         [home performAction:@"advanced" data:@{}];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,NSEC_PER_SEC),dispatch_get_main_queue(),^{

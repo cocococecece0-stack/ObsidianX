@@ -6,10 +6,9 @@
 int main(int argc, char **argv) {
     @autoreleasepool {
         CHECK(argc == 2);
-        CHECK(OXRenderPercent(4096,100,false)==85 && OXRenderPercent(3072,75,false)==75);
+        CHECK(OXRenderPercent(4096,100,false)==75 && OXRenderPercent(3072,75,false)==75);
         CHECK(OXRenderPercent(4096,100,true)==100 && OXRenderPercent(6144,100,false)==100);
-        CHECK(OXSafeDraw("iPhone12,3",0) && OXSafeDraw("iPhone12,3",1));
-        CHECK(!OXSafeDraw("iPhone12,3",2) && !OXSafeDraw("iPhone13,3",0));
+        CHECK(OXSafeDraw("iPhone12,3") && OXSafeDraw("iPhone12,8") && !OXSafeDraw("iPhone13,3"));
         CHECK(OXApplyLight(true,false) && !OXApplyLight(true,true));
         CHECK([OXSampleHeader() componentsSeparatedByString:@","].count==17);
         CHECK(OXRepositories([NSURL URLWithString:@"https://maven.fabricmc.net/net/fabricmc/a.jar"]).count==3);
@@ -28,8 +27,10 @@ int main(int argc, char **argv) {
         CHECK(OXPlan(3000,6,0).cpus==2 && OXPlan(5800,6,0).cpus==4);
         CHECK(OXPlan(8192,6,2).cpus==2 && OXPlan(8192,6,2).chunkWorkers==1);
         OXResources small=OXPlan(3769,6,0);
-        CHECK(OXFrameLimit(1,0,0)==60 && OXFrameLimit(0,2,0)==0);
-        CHECK(OXFrameLimit(1,2,45)==45 && OXFrameLimit(1,1,45)==60 && OXFrameLimit(2,3,30)==30);
+        CHECK(OXDefaultFPS(1,260,4096)==45 && OXDefaultFPS(0,0,4096)==60);
+        CHECK(OXDefaultFPS(2,260,4096)==60 && OXDefaultFPS(2,0,6144)==120);
+        CHECK(OXDefaultFPS(0,35,4096)==35 && OXFrameLimit(35,2,45)==35);
+        CHECK(OXFrameLimit(60,2,45)==45 && OXFrameLimit(45,1,30)==45 && OXFrameLimit(120,3,30)==30);
         CHECK(OXProfileHeap(small,512,4096,2)==1024 && OXProfileHeap(small,512,1400,2)==752);
         CHECK([OXDiagnosis(@"OutOfMemoryError")[@"cause"] isEqual:@"memory"]);
         CHECK([OXDiagnosis(@"UnsupportedClassVersionError")[@"cause"] isEqual:@"java"]);

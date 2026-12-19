@@ -65,6 +65,20 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     [task resume]; return task;
 }
 
+static NSString *OXAvailableName(NSDictionary *profiles, NSString *version) {
+    NSArray<NSString *> *parts=[version componentsSeparatedByString:@"-"];
+    NSString *base=[@"Vanilla " stringByAppendingString:version];
+    if ([version hasPrefix:@"fabric-loader-"] || [version hasPrefix:@"quilt-loader-"]) {
+        base=[NSString stringWithFormat:@"%@ %@",[version hasPrefix:@"fabric"] ? @"Fabric" : @"Quilt",parts.lastObject];
+    } else if ([version hasPrefix:@"neoforge-"]) {
+        NSArray *v=[parts.lastObject componentsSeparatedByString:@"."];
+        if (v.count>=2) base=[NSString stringWithFormat:@"NeoForge 1.%@%@",v[0],[v[1] isEqual:@"0"] ? @"" : [@"." stringByAppendingString:v[1]]];
+    } else if ([version containsString:@"-forge-"]) base=[@"Forge " stringByAppendingString:parts.firstObject];
+    NSString *name=base;
+    for (int i=2;profiles[name];i++) name=[NSString stringWithFormat:@"%@ (%d)",base,i];
+    return name;
+}
+
 @interface OXCatalog () <UISearchBarDelegate>
 @property(nonatomic,strong) NSArray *entries;
 @property(nonatomic,strong) UISearchBar *query;
@@ -187,12 +201,14 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
 - (void)selectID:(NSString *)identifier {
     PLProfiles *p = PLProfiles.current;
     NSMutableDictionary *profiles = [p.profiles mutableCopy] ?: [NSMutableDictionary new];
-    NSString *name = [@"OX " stringByAppendingString:identifier];
-    if (profiles[name] && ![profiles[name][@"lastVersionId"] isEqual:identifier]) {
-        OXAlert(self,OXText(@"Profile already exists.")); return;
+    NSString *folder = [@"ox-" stringByAppendingString:identifier];
+    NSString *name = OXAvailableName(profiles,identifier);
+    for (NSString *key in profiles) {
+        if (![profiles[key][@"gameDir"] isEqual:folder]) continue;
+        if (![profiles[key][@"lastVersionId"] isEqual:identifier]) { OXAlert(self,OXText(@"Profile already exists.")); return; }
+        name=key; break;
     }
     if (!profiles[name]) {
-        NSString *folder = [@"ox-" stringByAppendingString:identifier];
         if (![NSFileManager.defaultManager createDirectoryAtPath:[OXGame() stringByAppendingPathComponent:folder] withIntermediateDirectories:YES attributes:nil error:nil]) {
             OXAlert(self,OXText(@"Cannot create instance folder.")); return;
         }
@@ -276,8 +292,8 @@ static NSURLSessionDataTask *OXGet(NSURL *url, NSString *hash, void (^callback)(
     NSString *path=[OXGame().stringByResolvingSymlinksInPath stringByAppendingPathComponent:folder];
     BOOL directory=NO;
     if (![path isEqual:path.stringByResolvingSymlinksInPath] || ![NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&directory] || !directory) return OXText(@"Invalid profile");
-    NSString *name=[NSString stringWithFormat:@"%@ · %@",[version substringToIndex:MIN(20,version.length)],[uid substringToIndex:8]];
     NSMutableDictionary *profiles=[PLProfiles.current.profiles mutableCopy];
+    NSString *name=OXAvailableName(profiles,version);
     if (!profiles || profiles[name]) return OXText(@"Name already in use");
     profiles[name]=[@{@"name":name,@"lastVersionId":version,@"gameDir":folder,@"oxID":uid} mutableCopy];
     return [self commit:profiles selected:name];

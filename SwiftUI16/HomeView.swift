@@ -54,6 +54,9 @@ struct HomeView: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .background { LauncherBackdrop(p: p,visible:model.route == .play && !model.busy && !model.launching).ignoresSafeArea(.all) }
+        #if targetEnvironment(simulator)
+        .onReceive(NotificationCenter.default.publisher(for:Notification.Name("OXSkinPreview"))) { skins = ($0.object as? String) == "open" }
+        #endif
         .sheet(isPresented:$skins) {
             if let root = model.directory(model.selectedID) { SkinStudioView(root:root,gameRoot:(model.call("instances",["root":true])["path"] as? String).map { URL(fileURLWithPath:$0) },release:model.current.release) }
         }
@@ -131,7 +134,7 @@ struct HomeView: View {
                 Button(oxText("Browse versions")) { model.send("versions") }
                 ForEach(model.instances) { game in
                     Button { model.select(game.id) } label: {
-                        if game.id == model.selectedID { Label(title(for: game), systemImage: "checkmark") }
+                        if game.id == model.current.id { Label(title(for: game), systemImage: "checkmark") }
                         else { Text(title(for: game)) }
                     }
                 }
@@ -182,13 +185,19 @@ struct HomeView: View {
                     let recent = UserDefaults.standard.stringArray(forKey: "ox.history") ?? []
                     let items = recent.compactMap { id in model.instances.first { $0.id == id } }
                     if items.isEmpty { Text(oxText("No sessions yet")) }
-                    ForEach(items) { game in Button(title(for: game)) { model.select(game.id) } }
+                    ForEach(items) { game in
+                        Button { model.select(game.id) } label: {
+                            if game.id == model.current.id { Label(title(for:game),systemImage:"checkmark") }
+                            else { Text(title(for:game)) }
+                        }
+                    }
                 }
             }
+            ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(model.instances) { game in
-                        let active = game.id == model.selectedID
+                        let active = game.id == model.current.id
                         Button { model.select(game.id) } label: {
                             VStack(spacing: 7) {
                                 HStack(spacing: 4) {
@@ -209,10 +218,13 @@ struct HomeView: View {
                                 .frame(width: 115, height: 64)
                                 .background(p.accent.opacity(active ? 0.16 : 0))
                                 .tile(p, selected: active)
-                        }.accessibilityAddTraits(active ? .isSelected : [])
+                        }.id(game.id).accessibilityAddTraits(active ? .isSelected : [])
                     }
                 }
             }.frame(height: 64)
+            .onAppear { proxy.scrollTo(model.current.id,anchor:.center) }
+            .onChange(of:model.current.id) { proxy.scrollTo($0,anchor:.center) }
+            }
         }
     }
 

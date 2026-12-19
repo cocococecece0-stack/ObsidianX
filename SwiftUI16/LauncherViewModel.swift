@@ -4,6 +4,7 @@ typealias CoreCall = (String, NSDictionary) -> NSDictionary
 
 final class LauncherViewModel: ObservableObject {
     @Published var trialReport = false
+    var catalogQuery = ""
     @Published var workshop:WorkshopMode?
     @Published var route = LauncherRoute.play
     @Published var detail: Detail?

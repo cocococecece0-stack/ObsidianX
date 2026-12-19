@@ -33,7 +33,7 @@ jobs:
           mkdir -p Test.app screens
           cp engine/Natives/resources/OX*.png engine/Natives/resources/Monocraft* Test.app/
           cp PlayUI/Info.plist Test.app/
-          for lang in en ru; do
+          for lang in en ru uk; do
             src="SwiftUI16/Resources/$lang.lproj/Localizable.strings"
             plutil -lint "$src"
             mkdir -p Test.app/"$lang.lproj"

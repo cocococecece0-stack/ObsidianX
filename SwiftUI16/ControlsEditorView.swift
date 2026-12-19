@@ -25,7 +25,7 @@ struct ControlsEditorView: View {
                 ControlCanvas(studio: studio, p: p, background: backdrop)
                 if showPanel {
                     ControlInspector(studio: studio, p: p)
-                        .frame(width: min(210, UIScreen.main.bounds.width * 0.28))
+                        .frame(width: min(232, UIScreen.main.bounds.width * 0.31))
                 }
             }
             if expanded { tray }

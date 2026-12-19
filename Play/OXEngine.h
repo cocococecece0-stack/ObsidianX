@@ -6,11 +6,11 @@
 #include <string.h>
 
 static inline int OXRenderPercent(uint64_t memoryMiB,int configured,bool manual) {
-    if (!manual && configured==100 && memoryMiB>0 && memoryMiB<=4096) return 85;
+    if (!manual && configured==100 && memoryMiB>0 && memoryMiB<=4096) return 75;
     return configured;
 }
-static inline bool OXSafeDraw(const char *model,int power) {
-    return (power==0 || power==1) && model && (!strcmp(model,"iPhone12,1") ||
+static inline bool OXSafeDraw(const char *model) {
+    return model && (!strcmp(model,"iPhone12,1") ||
         !strcmp(model,"iPhone12,3") || !strcmp(model,"iPhone12,5") || !strcmp(model,"iPhone12,8"));
 }
 
@@ -41,9 +41,12 @@ static inline int OXAutoHeap(OXResources plan, int requested, uint64_t available
 static inline int OXProfileHeap(OXResources plan,int requested,uint64_t available,int power) {
     return OXAutoHeap(plan,power == 2 ? plan.maxHeapMiB : requested,available);
 }
-static inline int OXFrameLimit(int power,int heat,int cap) {
-    if (heat >= 2 && (cap == 30 || cap == 45)) return cap;
-    return power == 1 ? 60 : 0;
+static inline int OXDefaultFPS(int power, int requested, uint64_t memoryMiB) {
+    int ceiling = power==1 ? 45 : power==0 || memoryMiB<=4096 ? 60 : 120;
+    return requested>=10 && requested<ceiling ? requested : ceiling;
+}
+static inline int OXFrameLimit(int target,int heat,int cap) {
+    return heat>=2 && (cap==30 || cap==45) && cap<target ? cap : target;
 }
 
 typedef struct { double x,y,w,h; } OXRect;

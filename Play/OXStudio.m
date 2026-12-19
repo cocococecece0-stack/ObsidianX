@@ -61,7 +61,18 @@ static NSDictionary *OXControls(NSArray *pads) {
         while (keys.count<4) [keys addObject:@0];
         if (p[@"codes"] || p[@"command"]) code=0;
         NSString *title=p[@"caption"];
-        if (!title.length) title=p[@"codes"] ? [p[@"codes"] componentsJoinedByString:sequence ? @"→" : @"+"] : action[0];
+        if (!title.length && [p[@"codes"] count]) {
+            NSMutableArray *names=[NSMutableArray array];
+            for (NSNumber *code in p[@"codes"]) {
+                int n=code.intValue;
+                NSString *label=(@{@32:OXText(@"Space"),@256:@"Esc",@257:@"Enter",@258:@"Tab",@340:@"Shift",@341:@"Ctrl",@342:@"Alt"})[code];
+                if ((n>=65 && n<=90)||(n>=48 && n<=57)) label=[NSString stringWithFormat:@"%c",n];
+                if (n>=290 && n<=314) label=[NSString stringWithFormat:@"F%d",n-289];
+                [names addObject:label ?: [NSString stringWithFormat:@"Key %d",n]];
+            }
+            title=[names componentsJoinedByString:sequence ? @"→" : @"+"];
+        }
+        if (!title.length) title=action[0];
         if (p[@"command"] && ![p[@"caption"] length]) title=p[@"command"];
         if ([p[@"icon"] length]) title=(p[@"command"] || [p[@"caption"] length]) ? [NSString stringWithFormat:@"%@ %@",p[@"icon"],title] : p[@"icon"];
         NSString *shape=p[@"shape"] ?: @"rounded";

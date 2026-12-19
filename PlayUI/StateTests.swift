@@ -7,6 +7,9 @@ public func checkLauncherState() -> Int32 {
         guard DirectServer.valid("[::1]:25565"), DirectServer.valid("play.example.org"),
               !DirectServer.valid("host:65536"), !DirectServer.valid("test/path"),
               !DirectServer.valid("example.org\n--demo") else { return 1 }
+        guard StudioPad.keyTitle(87) == "W", StudioPad.keyTitle(32) == oxText("Space"),
+              GameInstance(name:"OX fabric-loader-0.20.1-1.20.5",version:"fabric-loader-0.20.1-1.20.5").displayName == "Fabric 1.20.5"
+        else { return 151 }
         let launcher = LauncherViewModel.mock()
         launcher.toggleMod("Lithium.jar", enabled: true)
         guard launcher.mods.contains(where: { $0.filename == "Lithium.jar" && $0.enabled }) else { return 2 }

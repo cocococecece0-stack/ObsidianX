@@ -27,6 +27,22 @@ struct JVMEditor: View {
     }
 }
 
+struct LauncherLanguagePicker:View {
+    @AppStorage("ox.ui.language") private var code = ""
+    var body:some View {
+        HStack {
+            Text(oxText("Interface language"))
+            Spacer()
+            Menu {
+                Button(oxText("System")) { code = "" }
+                ForEach(["ru","en","uk"],id:\.self) { value in
+                    Button(value.uppercased()) { code = value }
+                }
+            } label: { Label(code.isEmpty ? oxText("System") : code.uppercased(),systemImage:"globe").padding(5) }
+        }
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var model: LauncherModel
     @ObservedObject var theme: ThemeManager
@@ -35,6 +51,7 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment:.leading,spacing:12) {
                 Button(oxText("Back")) { model.open(.theme) }
+            LauncherLanguagePicker()
             ThemeTools(theme: theme)
             Menu(oxText("App icon")) {
                 Button("ObsidianX") { icon(nil) }

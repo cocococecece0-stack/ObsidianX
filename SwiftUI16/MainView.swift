@@ -7,6 +7,7 @@ struct MainView: View {
     @ObservedObject var theme: ThemeManager
     private var p: OXPalette { theme.palette }
 
+    @AppStorage("ox.ui.language") private var languageCode = ""
     @AppStorage("ox.splash") private var splash = true
     @State private var missing:[String:String] = [:]
     @State private var pickingJar = false
@@ -20,6 +21,8 @@ struct MainView: View {
             case nil: HomeView(model: model, theme: theme)
             }
         }
+        .id(languageCode)
+        .environment(\.locale,languageCode.isEmpty ? Locale.autoupdatingCurrent : Locale(identifier:languageCode))
         .disabled(model.working || model.preparing)
         .overlay { if model.working { ProgressView().padding().tile(p) } }
         .foregroundColor(p.text)

@@ -16,7 +16,7 @@ static double OXCPU(void) {
 }
 static atomic_int oxHz, oxLimit;
 static int OXCap(NSInteger heat) {
-    return OXFrameLimit((int)OXInt(@"ox.power",0),(int)heat,(int)OXInt(@"ox.thermalFPS",0));
+    return OXFrameLimit(OXTargetFPS(),(int)heat,(int)OXInt(@"ox.thermalFPS",0));
 }
 void OXDidSwap(void) {
     static _Thread_local OXPacer pacer;

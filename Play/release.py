@@ -95,8 +95,7 @@ def integrate(edit):
         [options setKey:@"ao" value:OXInt(@"ox.ao",0) ? @"true" : @"false"];
     }
     NSUserDefaults *prefs = NSUserDefaults.standardUserDefaults;
-    NSInteger fps = [prefs integerForKey:@"ox.video.fps"];
-    if (fps >= 10 && fps <= 260) [options setKey:@"maxFps" value:@(fps).stringValue];
+    [options setKey:@"maxFps" value:@(OXTargetFPS()).stringValue];
     NSNumber *master = [prefs objectForKey:@"ox.video.volume"];
     if (master && master.doubleValue >= 0 && master.doubleValue <= 100)
         [options setKey:@"soundCategory_master" value:@(master.doubleValue/100.0).stringValue];

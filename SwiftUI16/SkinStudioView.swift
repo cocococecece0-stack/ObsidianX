@@ -9,6 +9,8 @@ struct SkinStudioView:View {
     let release:String
     @State private var defaults = [Bool:UIImage]()
     @Environment(\.dismiss) private var dismiss
+    @State private var loaded = Set<Bool>()
+    @State private var preview3D = false
     @State private var skin:UIImage?
     @State private var cape:UIImage?
     @State private var slim = false
@@ -110,27 +112,58 @@ struct SkinStudioView:View {
         }
         assign(rendered)
     }
+    private func pill(_ title:String,_ icon:String) -> some View {
+        HStack(spacing:4) { Image(systemName:icon); Text(oxText(title)) }
+            .font(.system(size:12,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.72)
+            .padding(.horizontal,8).frame(minHeight:34).background(Color.primary.opacity(0.1),in:Capsule())
+    }
+    private func flat(_ image:UIImage,back:Bool) -> UIImage {
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        return UIGraphicsImageRenderer(size:CGSize(width:16,height:32),format:format).image { c in
+            c.cgContext.interpolationQuality = .none
+            func draw(_ u:Int,_ v:Int,_ w:Int,_ h:Int,_ x:Int,_ y:Int) {
+                guard let crop = image.cgImage?.cropping(to:CGRect(x:u,y:v,width:w,height:h)) else { return }
+                UIImage(cgImage:crop).draw(at:CGPoint(x:x,y:y))
+            }
+            draw(back ? 24 : 8,8,8,8,4,0)
+            draw(back ? 32 : 20,20,8,12,4,8)
+            let w = slim ? 3 : 4, shift = back ? w+4 : 0
+            draw(44+shift,20,w,12,back ? 12 : 4-w,8)
+            draw(36+shift,52,w,12,back ? 4-w : 12,8)
+            draw(back ? 12 : 4,20,4,12,back ? 8 : 4,20)
+            draw(back ? 28 : 20,52,4,12,back ? 4 : 8,20)
+        }
+    }
     var body:some View {
         HStack {
             VStack {
                 HStack { Button(oxText("Back")) { dismiss() };Text(oxText("Skin studio")).bold() }
-                SceneView(scene:scene,pointOfView:scene.rootNode.childNode(withName:"camera",recursively:false),options:[.allowsCameraControl],preferredFramesPerSecond:30)
+                if let activeSkin, skin == nil && !loaded.contains(slim) && !preview3D {
+                    HStack {
+                        ForEach([false,true],id:\.self) { back in
+                            Image(uiImage:flat(activeSkin,back:back)).interpolation(.none).resizable().scaledToFit()
+                        }
+                    }.frame(maxHeight:.infinity)
+                    Button("3D") { preview3D = true }
+                } else {
+                    SceneView(scene:scene,pointOfView:scene.rootNode.childNode(withName:"camera",recursively:false),options:[.allowsCameraControl],preferredFramesPerSecond:30)
+                }
                 Picker("",selection:$slim) { Text("Steve").tag(false);Text("Alex").tag(true) }.pickerStyle(.segmented)
             }
             ScrollView {
                 VStack(spacing:10) {
                     Picker("",selection:$editingCape) { Text(oxText("Skin")).tag(false);Text(oxText("Cape")).tag(true) }.pickerStyle(.segmented)
-                    HStack {
-                        Button(oxText("Import")) { picking = true }
-                        Menu(oxText("Library")) {
+                    HStack(spacing:5) {
+                        Button { picking = true } label: { pill("Import","square.and.arrow.down") }
+                        Menu {
                             ForEach(files.filter{$0.lastPathComponent.hasPrefix(editingCape ? "cape-" : "skin-")},id:\.self) { url in
                                 Button(url.lastPathComponent) {
                                     do { assign(try decode(url,cape:editingCape)) } catch { issue = error.localizedDescription }
                                 }
                             }
-                        }
-                        Button(oxText("Link to instance")) { bind() }.disabled(activeSkin == nil)
-                    }.buttonStyle(.bordered)
+                        } label: { pill("Library","books.vertical") }
+                        Button { bind() } label: { pill("Link to instance","link") }.disabled(activeSkin == nil)
+                    }.buttonStyle(.plain).menuIndicator(.hidden)
                     Text(issue.isEmpty ? oxText("Local preview only · no account upload") : issue).font(.caption)
                     if let image {
                         HStack {
@@ -144,7 +177,7 @@ struct SkinStudioView:View {
                         }.aspectRatio(image.size.width/image.size.height,contentMode:.fit)
                     }
                 }
-            }.frame(maxWidth:370)
+            }.frame(maxWidth:400)
         }.padding().onAppear {
             defaults = [false:Self.starter(false),true:Self.starter(true)]
             skin = try? decode(local.appendingPathComponent("skin.png"),cape:false)
@@ -157,7 +190,7 @@ struct SkinStudioView:View {
             let textures = await Task.detached(priority:.utility) { Self.clientSkins(gameRoot,version) }.value
             guard !Task.isCancelled else { return }
             for (key,data) in textures {
-                if let texture = try? Self.texture(data,cape:false) { defaults[key] = texture }
+                if let texture = try? Self.texture(data,cape:false) { defaults[key] = texture; loaded.insert(key) }
             }
             if skin == nil { rebuild() }
         }.onChange(of:slim) { _ in rebuild() }

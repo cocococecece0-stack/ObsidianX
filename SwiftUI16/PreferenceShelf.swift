@@ -24,8 +24,10 @@ struct PreferenceShelf:View {
             Spacer(minLength:0)
         }.padding(.horizontal,12).padding(.vertical,8).frame(maxWidth:.infinity,maxHeight:.infinity).shelf(p)
     }
+    private var fpsLimit:Double { power == 1 ? 45 : (power == 2 && (ProcessInfo.processInfo.physicalMemory >> 20) > 4096 ? 120 : 60) }
     var general:some View {
         section(oxText("General"),"slider.horizontal.3") {
+            LauncherLanguagePicker()
             HStack {
                 Text(oxText("Game language"))
                 Spacer()
@@ -88,7 +90,7 @@ struct PreferenceShelf:View {
                     }
                 } label: { Text((model.renderers[model.renderer] ?? model.renderer)+" ▾").padding(4).tile(p) }
             }
-            ShelfSlider(title:oxText("Max FPS"),value:Binding(get:{fps == 0 ? 120 : fps},set:{fps = $0}),range:10...260,suffix:"",automatic:fps == 0)
+            ShelfSlider(title:oxText("Max FPS"),value:Binding(get:{fps == 0 ? fpsLimit : min(fpsLimit,max(10,fps))},set:{fps = $0}),range:10...fpsLimit,suffix:"",automatic:false)
             Toggle(oxText("FPS Overlay"),isOn:model.flag("hud",\.fpsOverlay))
             Text(oxText("Thermal FPS limit"))
             Picker(oxText("Thermal FPS limit"),selection:$cap) {
@@ -144,6 +146,7 @@ struct PreferenceShelf:View {
         .alert(oxText("Reset launcher preferences?"),isPresented:$confirmation) {
             Button(oxText("Cancel"),role:.cancel) {}
             Button(oxText("Reset"),role:.destructive) {
+                UserDefaults.standard.removeObject(forKey:"ox.ui.language")
                 power = 0; cap = 0; fps = 0; volume = -1; language = ""; checks = false
                 theme.preset = .purple
                 for key in ["ox.wallpaper","ox.radius","ox.blur","ox.glow"] { UserDefaults.standard.removeObject(forKey:key) }

@@ -660,3 +660,6 @@
 "Taps pass through unless dragging is enabled." = "Taps pass through unless dragging is enabled.";
 "Fabric optimization" = "Fabric optimization";
 "Install modpack in a new instance?" = "Install modpack in a new instance?";
+"Chat command" = "Chat command";
+"Interface language" = "Interface language";
+"Name · 3–16 (A–Z, 0–9, _)" = "Name · 3–16 (A–Z, 0–9, _)";

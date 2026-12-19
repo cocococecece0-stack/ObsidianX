@@ -214,9 +214,6 @@ struct PackWorkshop:View {
                     if fresh && !packsQuery {
                         Button(oxText("Build selection")) { run { try await build(results.prefix(weight.limit).map(\.id)) } }.disabled(results.isEmpty)
                     }
-                    if loader == "Fabric" {
-                        Button(oxText("Optimize")) { run { try await build(["sodium","lithium","ferrite-core"]) } }.buttonStyle(.borderedProminent)
-                    }
                 }
                 .padding(.top,7)
                 ForEach(results) { item in
@@ -256,7 +253,12 @@ struct PackWorkshop:View {
                 Button { dismiss() } label: {
                     Label(oxText("Back"),systemImage:"chevron.left").frame(minHeight:28)
                 }
-                Spacer();Text(oxText(mode == .optimize ? "Fabric optimization" : mode.rawValue)).font(.brandPixel(15,bold:true));Spacer()
+                Spacer();Text(oxText(fresh ? mode.rawValue : "Mods")).font(.brandPixel(15,bold:true));Spacer()
+                if loader == "Fabric" && mode != .migrate {
+                    Menu {
+                        Button(oxText("Fabric optimization")) { run { try await build(["sodium","lithium","ferrite-core"]) } }
+                    } label: { Image(systemName:"ellipsis.circle").padding(5) }
+                }
                 if !fresh { Text(game+" · "+loader).font(.caption.monospacedDigit()).foregroundColor(p.secondary) }
                 if running { ProgressView() }
             }
@@ -282,7 +284,11 @@ struct PackWorkshop:View {
         .onAppear {
             game = model.current.release
             if !fresh { loader = model.current.loader }
-            if mode == .optimize { run { try await build(["sodium","lithium","ferrite-core"]) } }
+            if mode == .browse {
+                query = model.catalogQuery
+                model.catalogQuery = ""
+                if !query.isEmpty { run { results = try await provider.search(query,kind:"mod");if results.isEmpty { message = oxText("No matches") } } }
+            }
         }
         .confirmationDialog(oxText("Install modpack in a new instance?"),isPresented:Binding(get:{packHit != nil},set:{if !$0 { packHit = nil }}),titleVisibility:.visible,presenting:packHit) { hit in
             Button(oxText("New Instance")) { run {

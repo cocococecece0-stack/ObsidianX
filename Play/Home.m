@@ -76,11 +76,11 @@ static void OXNew(UIViewController *vc) {
         OXMessage(vc, OXText(@"Wait for the download to finish."));
         return;
     }
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:OXText(@"Local player")
-        message:OXText(@"Enter a new or saved name. Use 3–16 Latin letters, digits or underscores.")
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:OXText(@"Local profiles")
+        message:nil
         preferredStyle:UIAlertControllerStyleAlert];
     [a addTextFieldWithConfigurationHandler:^(UITextField *field) {
-        field.placeholder = OXText(@"Name");
+        field.placeholder = OXText(@"Name · 3–16 (A–Z, 0–9, _)");
         field.autocapitalizationType = UITextAutocapitalizationTypeNone;
         field.autocorrectionType = UITextAutocorrectionTypeNo;
         field.keyboardType = UIKeyboardTypeASCIICapable;

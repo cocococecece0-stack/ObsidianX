@@ -83,12 +83,18 @@ struct StudioPad: Codable, Identifiable, Equatable {
         return pads
     }
 
+    static func keyTitle(_ code:Int) -> String {
+        if (65...90).contains(code) || (48...57).contains(code) { return String(UnicodeScalar(code)!) }
+        if (290...314).contains(code) { return "F"+String(code-289) }
+        return [32:oxText("Space"),256:"Esc",257:"Enter",258:"Tab",340:"Shift",341:"Ctrl",342:"Alt"][code] ?? "Key "+String(code)
+    }
+
     func name(_ names: [String]) -> String {
         let prefix = (icon ?? "").isEmpty ? "" : (icon ?? "")+" "
         if let caption, !caption.isEmpty { return prefix+caption }
         if let command { return prefix+command }
         if !prefix.isEmpty { return prefix }
-        if let codes { return codes.map { String($0) }.joined(separator: sequence == true ? "→" : "+") }
+        if let codes { return codes.map(Self.keyTitle).joined(separator: sequence == true ? "→" : "+") }
         return names.indices.contains(key) ? names[key] : "?"
     }
 }
