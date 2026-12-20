@@ -232,6 +232,7 @@ struct PackShelf: View {
     @ObservedObject var model:LauncherModel
     let p:OXPalette
     @State var tab = 0
+    @AppStorage("ox.streamer") private var hideNames = false
     @State var picking = false
     @State var files = [String:Bool]()
     @State var search = ""
@@ -292,8 +293,8 @@ struct PackShelf: View {
                     LazyVStack(spacing:6) {
                         let names = files.keys.sorted().filter { search.isEmpty || $0.localizedCaseInsensitiveContains(search) }
                         if tab < 0 {
-                            ForEach(model.instances.filter { search.isEmpty || $0.displayName.localizedCaseInsensitiveContains(search) }) { game in
-                                Button { model.select(game.id) } label: { HStack { Text(game.displayName);Spacer();Text(game.release+" · "+game.loader);Text(oxText("Installed")) }.padding(10).tile(p) }.buttonStyle(OXPress())
+                            ForEach(model.instances.filter { search.isEmpty || (hideNames ? $0.release : $0.displayName).localizedCaseInsensitiveContains(search) }) { game in
+                                Button { model.select(game.id) } label: { HStack { Text(hideNames ? oxText("Private") : game.displayName);Spacer();Text(game.release+" · "+game.loader);Text(oxText("Installed")) }.padding(10).tile(p) }.buttonStyle(OXPress())
                             }
                         } else if names.isEmpty {
                             Text(oxText("No matching files in %@/", String(category))).foregroundColor(p.secondary).padding(.top,44)

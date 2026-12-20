@@ -70,7 +70,6 @@ struct HomeView: View {
         model.open(item)
     }
 
-    // TODO: connect to Amethyst/Obj-C launcher core — publish download activity here.
     private func launch() { model.send("launch",["stop":model.busy]) }
 
     private var sidebar: some View {
@@ -165,8 +164,8 @@ struct HomeView: View {
     private var play: some View {
         Button(action: launch) {
             VStack(spacing: 1) {
-                Text(model.busy ? oxText(model.launching ? "Launching…" : "Stop")+" · "+String(Int(model.fraction*100))+"%" : oxText("PLAY")).font(model.busy ? .uiText(20,bold:true) : .brandPixel(20,bold:true))
-                Text(streamer ? (model.busy ? oxText("Launching…") : "ObsidianX") : model.status)
+                Text(model.busy ? oxText(model.launching ? "Launching…" : "Stop") : oxText("PLAY")).font(model.busy ? .uiText(20,bold:true) : .brandPixel(20,bold:true))
+                Text(model.busy ? oxText("Downloading…")+" "+String(Int(model.fraction*100))+"%" : (streamer ? "ObsidianX" : model.status))
                     .font(.system(size: 10))
             }
             .frame(maxWidth: .infinity).frame(height: model.compact ? 42 : 52)

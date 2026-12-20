@@ -22,6 +22,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private data class NetworkEntry(val title:String,val host:String,val tags:List<String>,val offline:Boolean=false)
+private val formatting=Regex("§[0-9a-fk-orx]",RegexOption.IGNORE_CASE)
 private val modes=listOf("Anarchy","Mini-games","PvP","BedWars","Murder","SkyBlock")
 private val defaults=listOf(
     NetworkEntry("Hypixel","mc.hypixel.net",modes.drop(1)),
@@ -76,7 +77,8 @@ private val defaults=listOf(
                         if(badge!=null && !c.privacy) Image(badge.asImageBitmap(),null,Modifier.size(32.dp)) else Glyph("bolt",21,palette.accent)
                         Column(Modifier.weight(1f)){
                             Label(if(c.privacy)s("Servers") else e.title,13,bold=true)
-                            Label(if(result!=null) (if(c.privacy)"" else result.version.take(32))+" · "+result.online+"/"+result.max+" · "+result.ping+" ms"
+                            Label(if(result!=null) (if(c.privacy)"" else result.version.replace(formatting,"").trim().take(32)+" · ")+result.online+
+                                (if(result.max>0 && result.max>=result.online) "/"+result.max else "")+" · "+result.ping+" ms"
                                 else s(if(c.cache)"Cache only" else if(results.containsKey(e.host))"Offline" else "Checking…"),10,muted)
                         }
                         if(e.offline)Label(s("Offline accounts"),10,palette.accent)

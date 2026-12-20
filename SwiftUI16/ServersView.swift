@@ -83,6 +83,10 @@ private struct NetworkCard:View {
     @Binding var online:[UUID:Int]
     let visible:Bool
     @StateObject private var probe = ServerProbe()
+    private var count:String {
+        guard let players = probe.server?.players else { return "—" }
+        return players.max >= players.online && players.max > 0 ? "\(players.online) / \(players.max)" : String(players.online)
+    }
     var body:some View {
         VStack {
             if visible {
@@ -92,8 +96,8 @@ private struct NetworkCard:View {
                     VStack(alignment:.leading) {
                         Text(hidden ? oxText("Servers") : item.name).bold()
                         HStack {
-                            if !hidden,let server = probe.server { Text(server.version.name).lineLimit(1) }
-                            if !cache { Text(probe.server?.count ?? "—") }
+                            if !hidden,let server = probe.server { Text(server.version.name.replacingOccurrences(of:"§[0-9a-fk-orx]",with:"",options:[.regularExpression,.caseInsensitive])).lineLimit(1) }
+                            if !cache { Text(count) }
                             Text(cache ? oxText("Cache only") : probe.status)
                         }.monospacedDigit().foregroundColor(p.secondary)
                     }

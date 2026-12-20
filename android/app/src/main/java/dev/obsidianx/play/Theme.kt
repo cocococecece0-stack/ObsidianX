@@ -139,7 +139,10 @@ val LocalStrings=staticCompositionLocalOf<Strings>{error("No language")}
             Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(Color.White.copy(alpha=.22f)))
         }
         Column(Modifier.padding(horizontal=9.dp),horizontalAlignment=Alignment.CenterHorizontally){
-            Crossfade(title,label="action"){Label(it+if(percent==null) "" else " $percent%",if(large)18 else 10,bold=true)}
+            Crossfade(title,label="action"){
+                val caption=it+if(percent==null) "" else " $percent%"
+                if(large && percent==null) Title(caption,20) else Label(caption,if(large)16 else 10,bold=true)
+            }
             if(large) Label(LocalGame.current.loader+" · "+LocalConfig.current.renderer.name+" · "+s("Preview build"),10)
         }
     }
