@@ -93,7 +93,7 @@ jobs:
         if: inputs.testClient || contains(github.event.head_commit.message, '[game-test]')
         run: |
           set -euo pipefail
-          trap 'adb shell run-as dev.obsidianx.play cat files/bridge-test/logs/obsidian.log | grep -v s_glBindAttribLocation | tail -90 || true; adb shell run-as dev.obsidianx.play cat files/bridge-test/logs/latest.log | tail -45 || true; adb logcat -d -s AndroidRuntime:E libc:F | tail -25 || true; adb shell am force-stop dev.obsidianx.play' EXIT
+          trap 'adb shell run-as dev.obsidianx.play cat files/bridge-test/logs/obsidian.log | grep -v s_glBindAttribLocation | tail -90 || true; adb shell run-as dev.obsidianx.play cat files/bridge-test/logs/latest.log | tail -45 || true; adb logcat -b crash -d | tail -60 || true; adb shell am force-stop dev.obsidianx.play' EXIT
           adb logcat -c
           timeout 900 adb shell am instrument -w -e client yes dev.obsidianx.play.test/dev.obsidianx.play.BridgeTest | tee build/game.log
           grep -q OX-FABRIC-PASS build/game.log
@@ -101,8 +101,9 @@ jobs:
       - name: Exercise Compose screens
         if: always() && !cancelled()
         run: |
+          adb shell pm clear dev.obsidianx.play
           adb shell am start -W -n dev.obsidianx.play/.MainActivity
-          sleep 8
+          sleep 10
           python3 smoke_compose.py
       - uses: actions/upload-artifact@v7
         if: always()

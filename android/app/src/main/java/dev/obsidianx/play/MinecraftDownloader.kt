@@ -53,6 +53,13 @@ internal object MinecraftMetadata {
             if(parts.size<3 || parts[0]=="org.lwjgl" || parts.drop(3).any{it.startsWith("natives-")} || !allows(l,arch)) continue
             val key=parts.take(2).joinToString(":")+":"+parts.drop(3).joinToString(":")
             if(key in unique) continue
+            // Both sides of JNA must match the Android libjnidispatch.so ABI (6.1.6).
+            if(parts[0]=="net.java.dev.jna" && parts[1] in setOf("jna","jna-platform")){
+                val path="net/java/dev/jna/"+parts[1]+"/5.13.0/"+parts[1]+"-5.13.0.jar"
+                val sha=if(parts[1]=="jna")"1200e7ebeedbe0d10062093f32925a912020e747" else "88e9a306715e9379f3122415ef4ae759a352640d"
+                unique[key]=Artifact("libraries/"+path,"https://libraries.minecraft.net/"+path,sha)
+                continue
+            }
             val a=l.optJSONObject("downloads")?.optJSONObject("artifact")
             if(a==null && l.has("downloads")) continue
             val path=a?.getString("path") ?: (parts[0].replace('.','/')+"/"+parts[1]+"/"+parts[2]+"/"+parts.drop(1).joinToString("-")+".jar")

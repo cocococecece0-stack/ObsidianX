@@ -45,7 +45,10 @@ def seed_debug_emulator():
         return adb("shell", "run-as", package, *args)
 
     root = "files/instances/"
-    instance = str(uuid.UUID(shell("ls", root).decode().strip()))
+    listing = shell("ls", "-1", root).decode()
+    ids = re.findall(r"(?m)^[a-f0-9-]{36}$", listing.replace("\r", ""))
+    assert ids, listing
+    instance = next(i for i in ids if json.loads(shell("cat", root+i+"/instance.json"))["loader"] == "Fabric")
     base = root + instance
     for name in ["Creative", "Survival"]:
         folder = root + str(uuid.uuid4())

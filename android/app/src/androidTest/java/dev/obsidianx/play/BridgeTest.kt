@@ -14,7 +14,7 @@ class BridgeTest:Instrumentation() {
     }
 
     private fun testFabric(app:LauncherApp,dir:File){
-        val cfg=Config(renderer=Renderer.LTW,heap=1152,scale=70)
+        val cfg=Config(renderer=Renderer.GL4ES,heap=1152,scale=70)
         val spec=Instance("test","test","1.20.5","Fabric")
         val plan=app.engine.plan(app.filesDir,cfg,spec,4096,null).copy(directory=dir)
         val latest=File(dir,"logs/latest.log")
@@ -22,8 +22,12 @@ class BridgeTest:Instrumentation() {
         kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
             app.engine.launch(plan,cfg)
         }
-        repeat(180){
+        repeat(180){ tick->
             Thread.sleep(1000)
+            if(tick>15 && tick%5==0){
+                val am=app.getSystemService(android.app.ActivityManager::class.java)
+                check(am.runningAppProcesses.orEmpty().any{it.processName==app.packageName+":game"}){"Game exited"}
+            }
             val stdout=File(dir,"logs/obsidian.log").readText()
             if("Exception in thread" in stdout || "Minecraft has crashed" in stdout || "JVM exit " in stdout)
                 error("Client stopped")

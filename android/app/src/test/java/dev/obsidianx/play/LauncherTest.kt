@@ -62,6 +62,12 @@ class LauncherTest {
         assertTrue(jars.last().path.endsWith("linux-1.jar"))
         assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d","abc".byteInputStream().digest("SHA-1"))
     }
+    @Test fun jnaNativeAbi(){
+        val doc=JSONObject("""{"libraries":[{"name":"net.java.dev.jna:jna:5.14.0"},{"name":"net.java.dev.jna:jna-platform:5.14.0"}]}""")
+        val jars=MinecraftMetadata.libs(doc,null,"aarch64")
+        assertEquals(2,jars.size)
+        assertTrue(jars.all{it.path.endsWith("-5.13.0.jar") && it.sha.length==40})
+    }
     @Test fun argsAndClasspath(){
         val root=java.io.File("build/test").absoluteFile
         val engine=GameLauncherEngine()
