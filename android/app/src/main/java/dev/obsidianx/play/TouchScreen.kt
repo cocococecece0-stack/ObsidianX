@@ -52,7 +52,7 @@ import android.view.InputDevice
                     Label(if(p.chat!=null)"/" else Keys.names(p.keys,s("Space")),9)
                 }
             } else {
-                val devices=InputDevice.getDeviceIds().mapNotNull{InputDevice.getDevice(it)}.filter{
+                val devices=InputDevice.getDeviceIds().asList().mapNotNull{InputDevice.getDevice(it)}.filter{
                     !it.isVirtual && if(tab==1) it.supportsSource(InputDevice.SOURCE_GAMEPAD) || it.supportsSource(InputDevice.SOURCE_JOYSTICK)
                     else it.keyboardType==InputDevice.KEYBOARD_TYPE_ALPHABETIC || it.supportsSource(InputDevice.SOURCE_MOUSE)
                 }
