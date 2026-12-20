@@ -80,7 +80,7 @@ jobs:
       - name: Exercise dashboard under Android instrumentation
         run: |
           cp -r source/Android Android
-          bash Android/qa/screens.sh
+          bash android/qa/screens.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:

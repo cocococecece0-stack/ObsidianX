@@ -1,71 +1,37 @@
-name: ObsidianX Android
+name: ObsidianX Android Compose
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['Android/src/**','Android/AndroidManifest.xml','Android/smoke.py','Android/build.sh', '.github/workflows/android.yml', 'Play/Sunset.png', 'Play/Mark.png', 'Play/Eclipse.png']
+    paths: ['android/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml']
 permissions:
   contents: read
 jobs:
-  smoke:
+  compose:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
-    env:
-      ANDROID_AVD_HOME: /home/runner/.android/avd
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Compile native Android project
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Verify translations and install SDK
         run: |
-          set -euo pipefail
-          mkdir shots
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
-          bash Android/build.sh
-          cp test.apk ObsidianX-Android-0.2.apk
-          sha256sum ObsidianX-Android-0.2.apk > ObsidianX-Android-0.2.apk.sha256
+          python3 sync.py
+          git diff --exit-code -- app/src/main/res
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0"
+      - run: ./gradlew testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v7
         with:
-          name: Native-Android
-          path: ObsidianX-Android-0.2.apk*
-      - name: Create Google APIs device
-        run: |
-          set -euo pipefail
-          sudo chmod 666 /dev/kvm
-          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          timeout 240 sdkmanager "system-images;android-32;google_apis;x86_64" >/dev/null
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd -n ox -k 'system-images;android-32;google_apis;x86_64' --device pixel_5
-      - name: Boot device, launch game library and render screenshots
-        run: |
-          set -euo pipefail
-          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          if [[ ! -f "$ANDROID_AVD_HOME/ox.ini" ]]; then
-            dir=$(find "$HOME" -name 'ox.ini' -print -quit)
-            test -n "$dir"
-            export ANDROID_AVD_HOME=$(dirname "$dir")
-          fi
-          emulator -list-avds
-          adb start-server
-          emulator -avd ox -no-metrics -no-snapshot-save -no-snapshot-load -no-skin -cores 2 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > /tmp/emulator.log 2>&1 &
-          trap 'tail -15 /tmp/emulator.log; timeout 10 adb logcat -d -s AndroidRuntime:E | tail -30 || true' EXIT
-          sleep 5
-          tail -15 /tmp/emulator.log
-          timeout 120 adb wait-for-device
-          for i in {1..120}; do
-            if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
-            sleep 2
-          done
-          adb shell input keyevent 82
-          adb shell getprop ro.product.cpu.abilist
-          timeout 100 adb install --no-streaming -r test.apk
-          pkg=dev.obsidianx.mobile
-          adb shell settings put secure immersive_mode_confirmations confirmed
-          adb shell am start -W -n "$pkg/.Home"
-          python3 Android/smoke.py
-          adb shell pidof "$pkg"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: Android-UI
-          path: shots/
+          name: ObsidianX-Compose-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

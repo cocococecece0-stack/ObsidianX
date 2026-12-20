@@ -11,7 +11,7 @@ cat > qa/AndroidManifest.xml <<EOF
   <application android:label="OX tests"/>
 </manifest>
 EOF
-javac -encoding UTF-8 --release 8 -cp "$sdk" -d qa/classes Android/qa/ScreenTest.java
+javac -encoding UTF-8 --release 8 -cp "$sdk" -d qa/classes android/qa/ScreenTest.java
 d8 --min-api 26 --lib "$sdk" --output qa/dex qa/classes/dev/obsidianx/screens/*.class
 aapt2 link -I "$sdk" --manifest qa/AndroidManifest.xml -o qa/test.apk
 zip -qj qa/test.apk qa/dex/classes.dex

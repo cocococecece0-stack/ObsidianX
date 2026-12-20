@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['Play/Shard.png','Android/runtime/**','Android/src/**','.github/workflows/android-play.yml']
+    paths: ['Play/Shard.png','android/runtime/**','android/src/**','.github/workflows/android-play.yml']
 permissions:
   contents: read
 jobs:
@@ -29,7 +29,7 @@ jobs:
         working-directory: android-engine
         run: |
           set -euo pipefail
-          python3 ../Android/runtime/attach.py
+          python3 ../android/runtime/attach.py
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
           curl -fLsS --retry 3 https://github.com/bbqsrc/cargo-ndk/releases/download/v4.1.2/cargo-ndk-x86_64-unknown-linux-gnu-v4.1.2.tgz | tar xz -C "$HOME/.cargo/bin" --strip-components=1
           chmod +x "$HOME/.cargo/bin"/cargo-ndk*

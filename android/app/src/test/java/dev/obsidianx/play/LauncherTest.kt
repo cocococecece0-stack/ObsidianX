@@ -1,0 +1,48 @@
+package dev.obsidianx.play
+
+import org.junit.Test
+import org.junit.Assert.*
+import org.json.*
+import org.xbill.DNS.*
+
+class LauncherTest {
+    @Test fun dedup() {
+        val plain=Hit("Hangar","Fast Forge","fast","",downloads=1000)
+        val newer=Hit("CurseForge","Fast","fast","",verified=true,digest="a",date=20)
+        val old=newer.copy(source="Modrinth",date=10,digest="b",downloads=99)
+        assertEquals(listOf(newer),Catalog.merge(listOf(plain,old,newer)))
+        assertEquals(1,Catalog.merge(listOf(newer,newer.copy(name="Another",slug="alt"))).size)
+        assertEquals(2,Catalog.merge(listOf(plain,old,plain.copy(name="Other",slug="other"))).size)
+    }
+    @Test fun ftb(){
+        val h=Catalog.ftb(JSONObject("""{"id":100,"name":"FTB","versions":[{"targets":[{"name":"forge","version":"40"},{"name":"minecraft","version":"1.18.2"}]}]}"""))
+        assertEquals("1.18.2",h.version)
+        assertTrue(h.link.endsWith("/100"))
+    }
+    @Test fun atl(){
+        val page=JSONObject("""{"data":[{"safeName":"MoonQuest","name":"Moon Quest","versions":[{"minecraft":"1.6.4","published":3},{"minecraft":"1.5","published":1}]}]}""")
+        assertEquals("1.6.4",Catalog.atl(page,"moonquest").single().version)
+        assertTrue(Catalog.atl(page,"test").isEmpty())
+    }
+    @Test fun spiget(){
+        val p=Catalog.spiget(JSONArray("""[{"name":"LuckPerms","id":28140,"testedVersions":["1.19","1.20"]}]""")).single()
+        assertEquals("Spigot",p.source)
+        assertEquals("1.20",p.version)
+        assertFalse(p.verified)
+    }
+    @Test fun keys(){
+        assertEquals("W + Пробел",Keys.names("87 32","Пробел"))
+        assertFalse(Keys.valid("87 -3"))
+        assertTrue(Keys.valid("87+32"))
+    }
+    @Test fun srv(){
+        val q=ServerStatus.query("example.org")
+        assertEquals("_minecraft._tcp.example.org.",q.question.name.toString())
+        val r=Message(q.header.id)
+        r.addRecord(q.question,Section.QUESTION)
+        for(p in listOf(2,1)) r.addRecord(SRVRecord(q.question.name,DClass.IN,60,p,10,25400+p,Name.fromString("game.example.org.")),Section.ANSWER)
+        assertEquals(Address("game.example.org",25401),ServerStatus.resolve(q,Message(r.toWire())))
+        assertFalse(ServerStatus.parse("example.org:25490").srv)
+        assertTrue(ServerStatus.parse("example.org").srv)
+    }
+}

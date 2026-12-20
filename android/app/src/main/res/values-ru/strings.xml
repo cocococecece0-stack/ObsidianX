@@ -1,0 +1,678 @@
+<resources>
+    <string name="ox_d16afd8a7e062ef0" formatted="false">"\nУстанавливайте файлы только из надёжных источников."</string>
+    <string name="ox_ac754b26516a6464" formatted="false">"  Назад"</string>
+    <string name="ox_0411939cb2d73598" formatted="false">" · %u мс"</string>
+    <string name="ox_8c009890dd4e1a0b" formatted="false">" · Только кэш"</string>
+    <string name="ox_9f40386430495efc" formatted="false">" · Мёртвая зона"</string>
+    <string name="ox_7661b2ed2d13460b" formatted="false">"%@  ·  JVM %d  /  фон %d. Применится после перезапуска."</string>
+    <string name="ox_f8483ae852d4a10d" formatted="false">"+ Хотбар"</string>
+    <string name="ox_ddc905f858ea7413" formatted="false">"+ Макрос"</string>
+    <string name="ox_88a94d5036b355e0" formatted="false">"100 % соответствует одному ядру."</string>
+    <string name="ox_45b38767d174bfce" formatted="false">"Сетка 12 pt"</string>
+    <string name="ox_9bb73dd75768dbff" formatted="false">"Достигнут лимит в 40 кнопок."</string>
+    <string name="ox_4efca0d10c5feb8e" formatted="false">"О проекте"</string>
+    <string name="ox_0bebe58b168715dc" formatted="false">"Акцент"</string>
+    <string name="ox_2426c33ea192a34d" formatted="false">"Принять данные"</string>
+    <string name="ox_64cff1319d2fd2cb" formatted="false">"Действие"</string>
+    <string name="ox_30fe112504a7d06e" formatted="false">"Активная сборка изменилась."</string>
+    <string name="ox_65b52e8c6521a21d" formatted="false">"В избранное"</string>
+    <string name="ox_9c74d08316658468" formatted="false">"Сначала добавьте новые моды"</string>
+    <string name="ox_b890ed1286d7cc84" formatted="false">"Адреса скрыты в режиме стримера"</string>
+    <string name="ox_9a3c16424750cbde" formatted="false">"Приключения"</string>
+    <string name="ox_a52ace420f2175d0" formatted="false">"Все"</string>
+    <string name="ox_167ccaf831ad7382" formatted="false">"Всё в одном"</string>
+    <string name="ox_980709dd86c50fcc" formatted="false">"Все игроки"</string>
+    <string name="ox_8550a78eac6771fa" formatted="false">"Выделено ОЗУ"</string>
+    <string name="ox_44bb0e5fb3702293" formatted="false">"Живой фон"</string>
+    <string name="ox_12b9b4fa98370be2" formatted="false">"Аметист"</string>
+    <string name="ox_b7ffbf4b231039f5" formatted="false">"Нужна общая группа приложений"</string>
+    <string name="ox_56244b12a99280f9" formatted="false">"Иконка приложения"</string>
+    <string name="ox_745f0d42a9156c23" formatted="false">"Применяется при следующем запуске с лёгкой графикой."</string>
+    <string name="ox_31e392d1c0378bec" formatted="false">"Применить"</string>
+    <string name="ox_ac7d2763db6282ea" formatted="false">"Применить выбранные обновления"</string>
+    <string name="ox_837cfbc630adbf8c" formatted="false">"Применить к сборке"</string>
+    <string name="ox_66f4804ee23ddc09" formatted="false">"Архив"</string>
+    <string name="ox_3b0063b13ca8803a" formatted="false">"Сохранить копию и удалить файл? Мод сможет создать его заново при запуске."</string>
+    <string name="ox_3dd3a14a3f05e03e" formatted="false">"Кэш ресурсов"</string>
+    <string name="ox_043c7ae32103fcab" formatted="false">"Назначить действие"</string>
+    <string name="ox_4cd548f3cc29cf9c" formatted="false">"Удар"</string>
+    <string name="ox_2e794ca5e3b0725e" formatted="false">"Автор   /   Telegram"</string>
+    <string name="ox_0286249762f7c943" formatted="false">"Авто"</string>
+    <string name="ox_419f60c1ba64e9e0" formatted="false">"Автоподбор ОЗУ"</string>
+    <string name="ox_6fd44befc9ea517d" formatted="false">"Авто по памяти"</string>
+    <string name="ox_7bc52d7dfaf31def" formatted="false">"Авто на 4 ГБ — один рабочий поток чанков. Не меняет режим «Стандарт JVM»."</string>
+    <string name="ox_6286ab7ca44d907c" formatted="false">"Авто · "</string>
+    <string name="ox_8c5729389ca074b9" formatted="false">"Авто ▾"</string>
+    <string name="ox_bbb356b1cbec6051" formatted="false">"Автокопия"</string>
+    <string name="ox_6dec0d219786e542" formatted="false">"Автоподбор памяти"</string>
+    <string name="ox_e2a0dd8c011f87ff" formatted="false">"Если игра отдаёт кадры быстрее экрана, пропускает лишнюю работу между кадрами."</string>
+    <string name="ox_76900f1bfd16c8d4" formatted="false">"Назад"</string>
+    <string name="ox_50e1dd8050cbe639" formatted="false">"Создать копию и починить мир"</string>
+    <string name="ox_c21c38d1cc8bda35" formatted="false">"Размытие фона"</string>
+    <string name="ox_bc51147d52aba178" formatted="false">"Резервное копирование…"</string>
+    <string name="ox_838557924a5cdfb2" formatted="false">"Копия"</string>
+    <string name="ox_b31aa16ad1bad9a8" formatted="false">"Бэкап и установка"</string>
+    <string name="ox_3a899523f36b38bc" formatted="false">"Резервная копия не создана. "</string>
+    <string name="ox_3334fee2c77fef82" formatted="false">"Копии"</string>
+    <string name="ox_5386ea5db81c8579" formatted="false">"Баланс"</string>
+    <string name="ox_c694accbc742f499" formatted="false">"До запуска · 3 копии · Внешний экспорт без автоудаления"</string>
+    <string name="ox_93775f4b2dd0b082" formatted="false">"Смешивание биомов"</string>
+    <string name="ox_211d0bb8cf4f5b52" formatted="false">"Блок"</string>
+    <string name="ox_520cdb7e46095a83" formatted="false">"На передний план"</string>
+    <string name="ox_3227aa9666253f7a" formatted="false">"Каталог"</string>
+    <string name="ox_dd82ce354085fe0c" formatted="false">"Найти моды"</string>
+    <string name="ox_c05105a39e38ab01" formatted="false">"Каталог версий"</string>
+    <string name="ox_d31de1a5c5c8ba2a" formatted="false">"Браузер"</string>
+    <string name="ox_0322d86707e0f759" formatted="false">"Превышен лимит сборки"</string>
+    <string name="ox_f8c3e30b06b80e85" formatted="false">"Собрать подборку"</string>
+    <string name="ox_9f77b2a834ce2132" formatted="false">"Вес сборки"</string>
+    <string name="ox_3f4607aa5c05146e" formatted="false">"Мастерская сборок"</string>
+    <string name="ox_12b7748fdc7e676a" formatted="false">"Видимость кнопок"</string>
+    <string name="ox_814b4699825078d3" formatted="false">"Действие кнопки"</string>
+    <string name="ox_01612db1063d29be" formatted="false">"Цвет кнопки"</string>
+    <string name="ox_4a2121a2320f4c07" formatted="false">"Схема кнопок"</string>
+    <string name="ox_66ce83cf4f0d5c48" formatted="false">"Размер кнопок"</string>
+    <string name="ox_089ac3e692401b20" formatted="false">"Оценка CPU по группам потоков. Имена не сохраняются."</string>
+    <string name="ox_30178ce9f5fd5eb2" formatted="false">"Только из кэша"</string>
+    <string name="ox_58a2786d6c547bac" formatted="false">"Включён режим «Только из кэша». Онлайн-каталог отключён."</string>
+    <string name="ox_03494b0d1f803522" formatted="false">"Камера"</string>
+    <string name="ox_19766ed6ccb2f4a3" formatted="false">"Отмена"</string>
+    <string name="ox_ab4fc54ad60e2d53" formatted="false">"Не удалось создать папку инстанса."</string>
+    <string name="ox_00cfb4ab66857da9" formatted="false">"Не удалось сохранить инстанс"</string>
+    <string name="ox_4f646b9c50e71c30" formatted="false">"Плащ"</string>
+    <string name="ox_94bf0986bfab3940" formatted="false">"Сменить Java"</string>
+    <string name="ox_e41ff795370781a5" formatted="false">"Сменить рендерер"</string>
+    <string name="ox_8bd72eca8bb5a033" formatted="false">"Изменение отключит автоматический подбор."</string>
+    <string name="ox_460b3a7da007b7af" formatted="false">"Чат"</string>
+    <string name="ox_2d5630e1aca9156d" formatted="false">"Команда чата"</string>
+    <string name="ox_b3864cf8c6d98aca" formatted="false">"Проверьте Java, память, рендерер и аргументы JVM."</string>
+    <string name="ox_a9da1e7cdddecb08" formatted="false">"Проверить SHA-512"</string>
+    <string name="ox_122bb0b9c3114175" formatted="false">"Проверить TCP и показать QR"</string>
+    <string name="ox_9cf48d303ad12f0f" formatted="false">"TCP каждые 30 с на главной"</string>
+    <string name="ox_c277a52aa079120c" formatted="false">"Проверьте адрес, порт и список избранного."</string>
+    <string name="ox_c9efa032ea4f277f" formatted="false">"Проверьте папку, формат и размер файла. Ссылки не поддерживаются."</string>
+    <string name="ox_9ed79ee9b2129b5d" formatted="false">"Проверять обновления"</string>
+    <string name="ox_57dec8862df57dba" formatted="false">"Проверьте четыре HEX-цвета"</string>
+    <string name="ox_3504a4e48d466976" formatted="false">"Проверьте коды (32–348) и длину подписи (до 32)."</string>
+    <string name="ox_135a57559d6636bb" formatted="false">"Проверить level.dat"</string>
+    <string name="ox_7ff0135b6394d00f" formatted="false">"Проверить сервер"</string>
+    <string name="ox_4ce2840822230c0b" formatted="false">"Проверьте адрес сервера и порт."</string>
+    <string name="ox_4c456343a962fe2c" formatted="false">"Проверить сервер и показать QR"</string>
+    <string name="ox_616d98cacf1a93bb" formatted="false">"Проверьте JSON ObsidianX, число элементов и наличие кнопки Меню."</string>
+    <string name="ox_adc18138374b90fb" formatted="false">"Проверка TCP…"</string>
+    <string name="ox_f4be961895203926" formatted="false">"Проверка версий…"</string>
+    <string name="ox_f40c36dd4a2cda41" formatted="false">"Проверка версии…"</string>
+    <string name="ox_ec963ffc911b8401" formatted="false">"Проверка…"</string>
+    <string name="ox_e3a1ad2b9913aa79" formatted="false">"Не совпадает контрольная сумма"</string>
+    <string name="ox_83f01ff08fc2e242" formatted="false">"Выберите релиз 1.20–1.21.x или соответствующий Fabric."</string>
+    <string name="ox_6edc6b7699c9428f" formatted="false">"Выберите загрузчик модов."</string>
+    <string name="ox_0d6e9534e2b7ef19" formatted="false">"Сначала выберите игрока."</string>
+    <string name="ox_025ff779a9c20fbd" formatted="false">"Нужен QR ObsidianX этого типа"</string>
+    <string name="ox_0376767c5a710cd0" formatted="false">"Выбрать игрока"</string>
+    <string name="ox_70428a34013f9c2f" formatted="false">"Выберите версию"</string>
+    <string name="ox_d5a805b179ed8e85" formatted="false">"Потоки чанков · 0 авто"</string>
+    <string name="ox_b93d3bcecff5d749" formatted="false">"Круг"</string>
+    <string name="ox_ae25d6481fc1741f" formatted="false">"Классика"</string>
+    <string name="ox_f938c3286fd72925" formatted="false">"Очистить"</string>
+    <string name="ox_63f2e6f56d59f8dc" formatted="false">"Очистить кэш"</string>
+    <string name="ox_e26207bab58b6279" formatted="false">"Очистить холст"</string>
+    <string name="ox_7d9eb7acb13e2462" formatted="false">"Закрыть"</string>
+    <string name="ox_87b6e10abc149aed" formatted="false">"Облачный экспорт"</string>
+    <string name="ox_be6eb1fc3b05bf9d" formatted="false">"Свернуть"</string>
+    <string name="ox_39562aacc6d54a16" formatted="false">"Цветовые темы"</string>
+    <string name="ox_713166971d730f81" formatted="false">"Команда"</string>
+    <string name="ox_a714303333339113" formatted="false">"Задержка команды"</string>
+    <string name="ox_294e43842c762b04" formatted="false">"Компактный запуск"</string>
+    <string name="ox_04c72ef3388c185b" formatted="false">"Совместимо"</string>
+    <string name="ox_007ca017e4de24e9" formatted="false">"Конфиги"</string>
+    <string name="ox_2c3df3d1770b5ec9" formatted="false">"Конфликт имён JAR"</string>
+    <string name="ox_d4da1000a451797d" formatted="false">"Конфликт файлов · "</string>
+    <string name="ox_1a2303ede07493ac" formatted="false">"Войти"</string>
+    <string name="ox_0897ef28f4b9d8a4" formatted="false">"Консоль"</string>
+    <string name="ox_a03009b40b8af496" formatted="false">"Студия управления"</string>
+    <string name="ox_7fd27a9997f6d7cb" formatted="false">"Профиль управления"</string>
+    <string name="ox_799c269135742a36" formatted="false">"Управление"</string>
+    <string name="ox_6348cc35fddf1e7b" formatted="false">"Управление"</string>
+    <string name="ox_0b0fd31e2478cff0" formatted="false">"Холодный"</string>
+    <string name="ox_8d525e5f158b9afe" formatted="false">"Скопировано"</string>
+    <string name="ox_e21f935f11d7e966" formatted="false">"Копия"</string>
+    <string name="ox_8ca4f3c9d5470bde" formatted="false">"Скопировать JAR в текущую сборку с бэкапом"</string>
+    <string name="ox_9a01feecae675f2f" formatted="false">"Скопировать команду"</string>
+    <string name="ox_d250fad8b1a28a6f" formatted="false">"Копирование…"</string>
+    <string name="ox_e1cf327107b50c95" formatted="false">"Радиус углов"</string>
+    <string name="ox_9d7aa65724e0b8bf" formatted="false">"Не удалось создать QR"</string>
+    <string name="ox_ff552273d3bc3ba2" formatted="false">"Не удалось прочитать раскладку."</string>
+    <string name="ox_4ff8fa1bce038c4e" formatted="false">"Не удалось сохранить."</string>
+    <string name="ox_e82c7d39491de3d3" formatted="false">"Обложка · нет снимков"</string>
+    <string name="ox_3f8d88db585d15e7" formatted="false">"Обложки"</string>
+    <string name="ox_bc3cc9f2d86d22be" formatted="false">"Сбои за 7 дней"</string>
+    <string name="ox_4759498ac2a719c6" formatted="false">"Создать"</string>
+    <string name="ox_da64b6fbe565a616" formatted="false">"Создать кластер"</string>
+    <string name="ox_61d30d997d13f63d" formatted="false">"Создать профиль"</string>
+    <string name="ox_2c7e63313045bbdf" formatted="false">"Творческий"</string>
+    <string name="ox_133f94844291880f" formatted="false">"Багряный"</string>
+    <string name="ox_427dd2969bd140be" formatted="false">"Критический"</string>
+    <string name="ox_f7dcee364b48607e" formatted="false">"Критический нагрев"</string>
+    <string name="ox_f0917a277de51072" formatted="false">"Эта сборка · первый кадр / пик ОЗУ по замерам"</string>
+    <string name="ox_649147060aa06d99" formatted="false">"Сначала будет создана копия текущих файлов."</string>
+    <string name="ox_536d8c038995a354" formatted="false">"Скорость курсора"</string>
+    <string name="ox_258e5b359cdd7d64" formatted="false">"Оформление"</string>
+    <string name="ox_76ec1e0195dfc672" formatted="false">"Свои обои"</string>
+    <string name="ox_14fdc0f6c77f7978" formatted="false">"ПОДРОБНЕЕ"</string>
+    <string name="ox_b6c0a4a6ebe349a0" formatted="false">"Данные не прошли проверку"</string>
+    <string name="ox_b7ff9a294a262a70" formatted="false">"Глубокий багряный"</string>
+    <string name="ox_36355fb3d7a9705d" formatted="false">"Космос"</string>
+    <string name="ox_21b111cbfe6e8fca" formatted="false">"По умолчанию"</string>
+    <string name="ox_8be2752f122b7232" formatted="false">"Сейчас используется обычная раскладка."</string>
+    <string name="ox_e2d0a54968ead24e" formatted="false">"Удалить"</string>
+    <string name="ox_ba80b318c95bac56" formatted="false">"Удалить выбранное"</string>
+    <string name="ox_2bc1351c5cb7b37f" formatted="false">"Конфликт зависимостей"</string>
+    <string name="ox_8138f7e887c95ae8" formatted="false">"Конфликт версий зависимостей"</string>
+    <string name="ox_5956c872fdfcce30" formatted="false">"Детали скрыты в режиме стримера"</string>
+    <string name="ox_268f14bbfe119c1e" formatted="false">"Диагностика"</string>
+    <string name="ox_8c39fe00f1c9a232" formatted="false">"Диагностика и профиль"</string>
+    <string name="ox_1169a41674de2dd6" formatted="false">"Диагностика · очищенный журнал"</string>
+    <string name="ox_7ecf46284588f3fa" formatted="false">"Сравнить"</string>
+    <string name="ox_a17bf93a4fb37179" formatted="false">"Сравнение и файлы"</string>
+    <string name="ox_e04a85d19375348c" formatted="false">"Сравнение и QR"</string>
+    <string name="ox_17bc335140e0e185" formatted="false">"Другой протокол"</string>
+    <string name="ox_63c07b2d72a8745c" formatted="false">"Подключение"</string>
+    <string name="ox_b7e3e4aa4257b9a1" formatted="false">"Выключить"</string>
+    <string name="ox_91c787a1204d81e7" formatted="false">"Отключить "</string>
+    <string name="ox_8d5ee93ba412ff9e" formatted="false">"Отключите режим кэша и проверьте источник."</string>
+    <string name="ox_75081b593d15cf6e" formatted="false">"Выключен"</string>
+    <string name="ox_85bcf41666a53691" formatted="false">"Выйти без сохранения?"</string>
+    <string name="ox_91f5bb488730fb33" formatted="false">"Синхронизация с экраном"</string>
+    <string name="ox_11a6767d5674c7e4" formatted="false">"Готово"</string>
+    <string name="ox_7df979352b850451" formatted="false">"Загрузка %.0f%%"</string>
+    <string name="ox_4183b6d2922edb69" formatted="false">"Загрузка Fabric…"</string>
+    <string name="ox_60bce4159d7a55d5" formatted="false">"Загрузка JAR"</string>
+    <string name="ox_8bfed0bd213a7146" formatted="false">"Загрузка файлов"</string>
+    <string name="ox_9769efebbd3a28a3" formatted="false">"Перетаскивание плашки FPS"</string>
+    <string name="ox_6d62e08377d0768e" formatted="false">"Перетащите, чтобы изменить положение"</string>
+    <string name="ox_c8af9ae37a48273f" formatted="false">"Выброс"</string>
+    <string name="ox_02cdaabfca805d6a" formatted="false">"Дублировать"</string>
+    <string name="ox_ee8545d32f6863b6" formatted="false">"Дубликаты JAR"</string>
+    <string name="ox_12a158612fa82e8b" formatted="false">"Дубликат мода"</string>
+    <string name="ox_de24e677d5541604" formatted="false">"Затмение"</string>
+    <string name="ox_6b609d9fa071727b" formatted="false">"Редактор"</string>
+    <string name="ox_ca1fd4548524cb2e" formatted="false">"Папка пуста"</string>
+    <string name="ox_bd785fa4c5ce0363" formatted="false">"Список пока пуст. Проверьте подключение и фильтры."</string>
+    <string name="ox_5342e09f2729fbc6" formatted="false">"Включить"</string>
+    <string name="ox_353966704b4ff001" formatted="false">"Включите ZIP здесь, затем выберите пакеты в игре."</string>
+    <string name="ox_2ee45191ff543063" formatted="false">"Включить сеть и загрузить"</string>
+    <string name="ox_92c1cdfdf4cb9cf6" formatted="false">"Включён"</string>
+    <string name="ox_e156529bc6a81f67" formatted="false">"Аметист Края"</string>
+    <string name="ox_708595cf62a20036" formatted="false">"Игровая основа и лицензия"</string>
+    <string name="ox_0a75ddd4a2eb6946" formatted="false">"Увеличить все на 15 %"</string>
+    <string name="ox_dc8659db6d416dc3" formatted="false">"Ввод"</string>
+    <string name="ox_ec3cf1487a3833c9" formatted="false">"Введите #RRGGBB"</string>
+    <string name="ox_1ef57d39f796f5b6" formatted="false">"Введите имя узла, IPv4 или [IPv6]. Допустим порт от 1 до 65535."</string>
+    <string name="ox_b8c160653806663d" formatted="false">"Введите новый или сохранённый ник. От 3 до 16 латинских букв, цифр или знаков _."</string>
+    <string name="ox_7395ef49789ec56a" formatted="false">"Введите имя до 32 символов без разделителей пути"</string>
+    <string name="ox_f4350952127bfbdb" formatted="false">"Дальность существ, %"</string>
+    <string name="ox_686eee3c6cd5045f" formatted="false">"Ластик"</string>
+    <string name="ox_cb702378f31507ef" formatted="false">"Ошибки"</string>
+    <string name="ox_e4b8220a6cf2f82e" formatted="false">"Ошибки и последние 120 замеров. Перед отправкой откроется просмотр."</string>
+    <string name="ox_d17d84a604994b72" formatted="false">"Выйти"</string>
+    <string name="ox_811bcd9021fe6235" formatted="false">"Расширенная плашка"</string>
+    <string name="ox_3dc9f569422dcfda" formatted="false">"Экспериментально"</string>
+    <string name="ox_3664895579f0a7e6" formatted="false">"Экспорт"</string>
+    <string name="ox_ff25653ee9e47f2a" formatted="false">"Экспорт JSON"</string>
+    <string name="ox_665699c7e3bd894a" formatted="false">"F3+C обновляет XYZ и направление. Без отправки касание копирует команду. Отправка требует чата на T и поддерживает /spawn, /home, /help и /tp Ник."</string>
+    <string name="ox_f387550919ab5b9f" formatted="false">"F3+C обновляет XYZ. Нажатие копирует команду или отправляет через T. Доступны /rtp, /home, /spawn, /back, /help, /tp Ник."</string>
+    <string name="ox_a37126633c214fae" formatted="false">"Плашка FPS"</string>
+    <string name="ox_780e83df12916ccb" formatted="false">"Плашка FPS и нагрева"</string>
+    <string name="ox_ebf8e6bce697e9cc" formatted="false">"Каталог Fabric"</string>
+    <string name="ox_09e654b913386af1" formatted="false">"Оптимизация Fabric"</string>
+    <string name="ox_e0d5dcd2594bac8c" formatted="false">"Не удалось проверить профиль Fabric."</string>
+    <string name="ox_3cada0face13d4d9" formatted="false">"Простая графика, минимум частиц. Применяется при запуске."</string>
+    <string name="ox_f69c34c2fc4b9667" formatted="false">"Любимый сервер"</string>
+    <string name="ox_3add550c43ee2ab1" formatted="false">"Файл занят или повреждён. Данные сохранены, выберите другой ник."</string>
+    <string name="ox_d468dd5c208376cd" formatted="false">"Файл изменился на диске. Откройте его заново."</string>
+    <string name="ox_f46fdbfb41b54ce7" formatted="false">"Файл изменился. Откройте библиотеку заново."</string>
+    <string name="ox_3d52ead66eca8ad5" formatted="false">"Конфликт файлов · "</string>
+    <string name="ox_abc7e9892806b047" formatted="false">"Файлы"</string>
+    <string name="ox_50a0f8b2776c832d" formatted="false">"Файлы и бэкапы"</string>
+    <string name="ox_638e249f4a15ebb8" formatted="false">"Фильтр"</string>
+    <string name="ox_9a1b6255cffa5e1b" formatted="false">"Найти версию"</string>
+    <string name="ox_74d3a07fa3cfba14" formatted="false">"Поиск версии"</string>
+    <string name="ox_5aa7335f046b7af2" formatted="false">"Завершить установку загрузчика"</string>
+    <string name="ox_74ccd43303847f26" formatted="false">"Папка"</string>
+    <string name="ox_71ed1c8c11c5fad6" formatted="false">"Нет доступа к папке"</string>
+    <string name="ox_72a50ac9b558862a" formatted="false">"Папка недоступна"</string>
+    <string name="ox_f411a1fb62758b4c" formatted="false">"Свободно"</string>
+    <string name="ox_0500d785dbc4cfc5" formatted="false">"Свободное положение"</string>
+    <string name="ox_acad3e69f2965463" formatted="false">"Ожидание событий GLFW"</string>
+    <string name="ox_bddb175159fd2d57" formatted="false">"Как в игре"</string>
+    <string name="ox_233497505603ce2f" formatted="false">"Язык игры"</string>
+    <string name="ox_8da7edfe7189432c" formatted="false">"Геймпад"</string>
+    <string name="ox_c910d474dcd724bf" formatted="false">"Общие"</string>
+    <string name="ox_3a0b9abd2876be29" formatted="false">"Свечение"</string>
+    <string name="ox_9cebc5e82e4f26f0" formatted="false">"Зелёный — норма, жёлтый — тепло, оранжевый — горячо, красный — предупреждение. Плашку можно двигать."</string>
+    <string name="ox_e2829a5778766541" formatted="false">"Только сетка"</string>
+    <string name="ox_d9a37b315651ccae" formatted="false">"Сетка  ·  8 pt"</string>
+    <string name="ox_5dc679a6294da33b" formatted="false">"Сетка  ·  свободно"</string>
+    <string name="ox_682877a4272280d1" formatted="false">"Защита от свайпа снизу"</string>
+    <string name="ox_8dd65d0952ed144c" formatted="false">"Меню"</string>
+    <string name="ox_9cd0a1a1e58efe19" formatted="false">"Гироскоп"</string>
+    <string name="ox_13fa403e4e34376f" formatted="false">"Гироскоп, %"</string>
+    <string name="ox_1dda578b5c856603" formatted="false">"Вибрация"</string>
+    <string name="ox_fd4705a30cb44582" formatted="false">"Вибрация"</string>
+    <string name="ox_ee2556352ebb644b" formatted="false">"Нагрев"</string>
+    <string name="ox_b0f201962a915811" formatted="false">"Тяжёлая · шейдеры"</string>
+    <string name="ox_9c093b1c617bd088" formatted="false">"Высота, pt"</string>
+    <string name="ox_ddcc1ac4a5385c95" formatted="false">"Шестиугольник"</string>
+    <string name="ox_f40a6bd969ef74eb" formatted="false">"Скрыто в режиме стримера"</string>
+    <string name="ox_81dff1f07578c211" formatted="false">"Прятать кнопки с геймпадом"</string>
+    <string name="ox_9e7656ce566a3351" formatted="false">"Скрывать с геймпадом"</string>
+    <string name="ox_0e76960093379060" formatted="false">"История"</string>
+    <string name="ox_0ec53894d0324077" formatted="false">"Горячий"</string>
+    <string name="ox_5a2c31c08529703e" formatted="false">"Жесты панели предметов"</string>
+    <string name="ox_a35abcd6dac9a2e5" formatted="false">"Значок"</string>
+    <string name="ox_948b8cacc79406ac" formatted="false">"Иконка · JSON · QR"</string>
+    <string name="ox_2cff9baabf56ca00" formatted="false">"Импорт"</string>
+    <string name="ox_43b72f74f1afb7a9" formatted="false">"Импорт (.jar)"</string>
+    <string name="ox_ba97da12793f0d59" formatted="false">"Импорт (.zip)"</string>
+    <string name="ox_ad4cc4db0aabd8b0" formatted="false">"Импорт мира"</string>
+    <string name="ox_49031ff6c7d02e81" formatted="false">"Импортировать в выбранную сборку?"</string>
+    <string name="ox_c9146139c9d3cbf2" formatted="false">"Импорт JAR с проверкой"</string>
+    <string name="ox_5352aa26d53cd38f" formatted="false">"По очереди"</string>
+    <string name="ox_b1fb87b7b08ea5ab" formatted="false">"Мини-окно в игре"</string>
+    <string name="ox_42db641287449911" formatted="false">"С раскладкой"</string>
+    <string name="ox_24ddebf203277996" formatted="false">"Несовместимая версия Java"</string>
+    <string name="ox_92a0a865c3acf1b8" formatted="false">"Несовместимый проект или зависимость"</string>
+    <string name="ox_1a2e5104bb7a7f01" formatted="false">"Ввод"</string>
+    <string name="ox_569ca49f4aaf7846" formatted="false">"Установить"</string>
+    <string name="ox_b5c14eccd6442f53" formatted="false">"Установить Fabric"</string>
+    <string name="ox_d7c0f1331f662035" formatted="false">"Установить сборку в новый инстанс?"</string>
+    <string name="ox_a30c552d48fe3fd4" formatted="false">"Устанавливайте архивы и JAR только из доверенных источников."</string>
+    <string name="ox_2cee7aafedf4fea6" formatted="false">"Установка завершена"</string>
+    <string name="ox_f8b32f4e92bd84ce" formatted="false">"Установленные"</string>
+    <string name="ox_8048ed19846eb9ff" formatted="false">"Сборка "</string>
+    <string name="ox_30ab43dd7ef9c71b" formatted="false">"Сборка %@"</string>
+    <string name="ox_ffa5befb047bda64" formatted="false">"Сборка изменилась"</string>
+    <string name="ox_78d31d2be59b29f1" formatted="false">"Недоступна папка инстанса"</string>
+    <string name="ox_0bf3adab0777d9f7" formatted="false">"Имя инстанса"</string>
+    <string name="ox_aa8c181ac3381dcd" formatted="false">"Сборки"</string>
+    <string name="ox_9b267b420264ae8b" formatted="false">"Сборки и версии"</string>
+    <string name="ox_8027f432a7fb7c27" formatted="false">"Язык интерфейса"</string>
+    <string name="ox_ed599c8dea4c8c3f" formatted="false">"Недопустимая последовательность Unicode"</string>
+    <string name="ox_0a099ab27cb511a7" formatted="false">"Некорректная зависимость"</string>
+    <string name="ox_1b61d6cd11acf1f0" formatted="false">"Неверная папка"</string>
+    <string name="ox_4b9bdb7001987471" formatted="false">"Ошибка раскладки"</string>
+    <string name="ox_04cb88df16cc6a23" formatted="false">"Проверьте команду, подпись и коды клавиш"</string>
+    <string name="ox_b9569afa07016e57" formatted="false">"Ошибка TOML или неподдерживаемая конструкция"</string>
+    <string name="ox_f48e372cc3ae5e58" formatted="false">"Некорректный профиль"</string>
+    <string name="ox_12d11c68c80145c5" formatted="false">"Неверный ответ сервера."</string>
+    <string name="ox_758f487fe8e9fcc5" formatted="false">"Сумка"</string>
+    <string name="ox_00eb9432b2f17ce0" formatted="false">"Инверсия оси X"</string>
+    <string name="ox_9ea22d9740ace9e3" formatted="false">"Острова"</string>
+    <string name="ox_bf75e4148c73854b" formatted="false">"Ошибка размера JAR."</string>
+    <string name="ox_bb1746641c6795c2" formatted="false">"JIT активен"</string>
+    <string name="ox_bc5fe8d13a83854b" formatted="false">"Нужен JIT"</string>
+    <string name="ox_cd0c63bfe654ab41" formatted="false">"JSON скопирован"</string>
+    <string name="ox_875ff9aec75bab9f" formatted="false">"Аргументы JVM"</string>
+    <string name="ox_e398e1c37d738c96" formatted="false">"Аргументы JVM"</string>
+    <string name="ox_e89c874ecf677a2a" formatted="false">"Стандарт JVM"</string>
+    <string name="ox_ade542ee0715c473" formatted="false">"Стандарт JVM · фоновые задачи без дополнительного ограничения"</string>
+    <string name="ox_6cc7d3ed009dd8ce" formatted="false">"Java · Авто"</string>
+    <string name="ox_1a25fc29055267ae" formatted="false">"Среда Java"</string>
+    <string name="ox_1313d5b746b6a8b6" formatted="false">"Память Java, МиБ"</string>
+    <string name="ox_5e4b076857f627dc" formatted="false">"Параллелизм Java"</string>
+    <string name="ox_75565cde8bb86e77" formatted="false">"Недостаточно памяти Java"</string>
+    <string name="ox_9ee0ca3e24d60ea0" formatted="false">"Прыжок"</string>
+    <string name="ox_2a5439fab11b2f92" formatted="false">"Оставьте кнопку Меню и проверьте параметры раскладки."</string>
+    <string name="ox_69a9b1a40afb0f00" formatted="false">"Оставьте кнопку Меню. Допустимо до 40 кнопок."</string>
+    <string name="ox_d03d9584286764ad" formatted="false">"Введите до четырёх кодов от 32 до 348"</string>
+    <string name="ox_1d7128327c6ff5e1" formatted="false">"Клавиши"</string>
+    <string name="ox_a6ff4ed2aef148fb" formatted="false">"Клавиатура и мышь"</string>
+    <string name="ox_f0d66a79c138e951" formatted="false">"Клав."</string>
+    <string name="ox_0e66373f45dcf3dd" formatted="false">"Подпись"</string>
+    <string name="ox_1630a6d56be489d9" formatted="false">"Подпись и макрос"</string>
+    <string name="ox_14e9f0c33b73c89b" formatted="false">"Подпись длиннее 32 символов"</string>
+    <string name="ox_ab80540d98d27456" formatted="false">"Крупно"</string>
+    <string name="ox_f3cef8a81918d41f" formatted="false">"Крупные кнопки"</string>
+    <string name="ox_932010b55b8591bf" formatted="false">"Последняя сборка"</string>
+    <string name="ox_63abe4ec7c6cc5c7" formatted="false">"Последний вход"</string>
+    <string name="ox_73b6e48a1b552d11" formatted="false">"Позже"</string>
+    <string name="ox_6f887049b6af1bc9" formatted="false">"Последние записи · все сборки"</string>
+    <string name="ox_5570b6b830bb5e0d" formatted="false">"Всё равно запустить"</string>
+    <string name="ox_0de27a44df8beb68" formatted="false">"Запустить последнюю сборку"</string>
+    <string name="ox_02a3fda8c8b651dd" formatted="false">"Запустить сборку"</string>
+    <string name="ox_c126349f1e80053c" formatted="false">"Заставка при входе"</string>
+    <string name="ox_a6f90e03c4f22007" formatted="false">"Запуск…"</string>
+    <string name="ox_1fb70db9c30badee" formatted="false">"Слои · %@/40"</string>
+    <string name="ox_6fbcffed7f590c10" formatted="false">"QR · раскладка"</string>
+    <string name="ox_3ed4cf7564bbb9cd" formatted="false">"Раскладка не применена"</string>
+    <string name="ox_cb116054f56984dd" formatted="false">"Старое меню / Ввод"</string>
+    <string name="ox_2ddbf5fe043d4192" formatted="false">"Даёт процессору отдыхать между событиями. Сравните плавность после перезапуска игры."</string>
+    <string name="ox_dc20b3d5d2cddf82" formatted="false">"Библиотека"</string>
+    <string name="ox_eecb4a4c85097ae1" formatted="false">"Не удалось загрузить библиотеку"</string>
+    <string name="ox_0f76612084a51acf" formatted="false">"Библиотека восстановлена"</string>
+    <string name="ox_dbcd5e7bb7a0f538" formatted="false">"Лёгкое"</string>
+    <string name="ox_2c6fb5f3677ebbc1" formatted="false">"Лёгкая графика (по выбору)"</string>
+    <string name="ox_f0015f839ce5da9b" formatted="false">"Лёгкая · 4 ГБ"</string>
+    <string name="ox_fcdc7c33c89c5cca" formatted="false">"Привязать раскладку"</string>
+    <string name="ox_d65b15c589d21899" formatted="false">"Привязать к сборке"</string>
+    <string name="ox_581575a99bf5944b" formatted="false">"Ссылки на папки не поддерживаются"</string>
+    <string name="ox_ca20ba416bf31af4" formatted="false">"Списки совпадают"</string>
+    <string name="ox_b72f1b605b360944" formatted="false">"Текущая активность"</string>
+    <string name="ox_1891670ede526c86" formatted="false">"Загрузчик"</string>
+    <string name="ox_1eaed64bcbe4070e" formatted="false">"После установки загрузчика перезапустите лаунчер."</string>
+    <string name="ox_2b206b5368f55f2d" formatted="false">"Нет подходящего загрузчика"</string>
+    <string name="ox_8c31e6e7223097e2" formatted="false">"Локальный"</string>
+    <string name="ox_7e81211f7306f48a" formatted="false">"Локальные заметки"</string>
+    <string name="ox_e605d87eeb970cd7" formatted="false">"Локальный игрок"</string>
+    <string name="ox_fd7eb6f9371ede9f" formatted="false">"Локальное превью · без загрузки в аккаунт"</string>
+    <string name="ox_24677ae61500b3e6" formatted="false">"Локальный профиль"</string>
+    <string name="ox_3b1acc33dbeac518" formatted="false">"Локальные профили"</string>
+    <string name="ox_ea2100dc89ae9fe2" formatted="false">"Журналы"</string>
+    <string name="ox_a5f230c977a2fb0d" formatted="false">"Удержание, мс"</string>
+    <string name="ox_ddfb2474dc895fc4" formatted="false">"Самый длинный интервал между кадрами за последнюю секунду."</string>
+    <string name="ox_12fceb49a96c2eda" formatted="false">"Мало ОЗУ"</string>
+    <string name="ox_a41bee61f97337ca" formatted="false">"Включите ZIP здесь и активируйте в игре."</string>
+    <string name="ox_b0b9fe24ffa96291" formatted="false">"Вручную"</string>
+    <string name="ox_bb5f521f564b7a0f" formatted="false">"Метка XYZ вручную"</string>
+    <string name="ox_fe4273fcf7164cc3" formatted="false">"Ручной лимит применяется только при выключенном автоподборе."</string>
+    <string name="ox_648e0be9062d7d8c" formatted="false">"Предел FPS"</string>
+    <string name="ox_66c9ab177708cbc6" formatted="false">"Максимум"</string>
+    <string name="ox_8e588cd187741f1c" formatted="false">"Средняя"</string>
+    <string name="ox_247ac451863f1ed5" formatted="false">"Память и нагрев на главной"</string>
+    <string name="ox_99af6606ff9d6cd5" formatted="false">"Меню"</string>
+    <string name="ox_16354e9c0bbc9eac" formatted="false">"Кнопка меню не может отправлять команды"</string>
+    <string name="ox_68872e444d1cf843" formatted="false">"Кнопка меню нужна для выхода из игры. Её можно передвинуть."</string>
+    <string name="ox_4d37d8dee5d23794" formatted="false">"Есть метаданные"</string>
+    <string name="ox_451a901deedb2adb" formatted="false">"Диагностика Metal"</string>
+    <string name="ox_649e54d1121a5379" formatted="false">"Перенести моды на другую версию"</string>
+    <string name="ox_d46256b836aea5f6" formatted="false">"Minecraft 1.20–1.21.x · Введите адрес и при необходимости порт. Для серверов с авторизацией нужна подходящая учётная запись."</string>
+    <string name="ox_02b04454b89d5a44" formatted="false">"Отразить для левши"</string>
+    <string name="ox_5915d1e15e283f09" formatted="false">"Не хватает зависимости"</string>
+    <string name="ox_6bb635bd0d71179b" formatted="false">"Нет сборки"</string>
+    <string name="ox_dfc5e81f3f788858" formatted="false">"Без ru_ru.json"</string>
+    <string name="ox_acdcd9f4aa64f9c6" formatted="false">"Нет доверенной контрольной суммы"</string>
+    <string name="ox_c7242114cf32a963" formatted="false">"Моды"</string>
+    <string name="ox_71c52255f295d773" formatted="false">"Совпадают имена модов и паков"</string>
+    <string name="ox_911b5c8461a1f3b1" formatted="false">"Контрольная сумма мода не совпала."</string>
+    <string name="ox_34f09759cb251b2e" formatted="false">"Конфликт модов"</string>
+    <string name="ox_588ddd63873653b3" formatted="false">"С модами"</string>
+    <string name="ox_5e23ec6a300dc60a" formatted="false">"Режим"</string>
+    <string name="ox_fa8a67ceb25166b9" formatted="false">"Сборки"</string>
+    <string name="ox_662e29491c8ad6b9" formatted="false">"Modrinth · название мода"</string>
+    <string name="ox_6e58b577a084052a" formatted="false">"Моды"</string>
+    <string name="ox_9c98e1710ed18b01" formatted="false">"Моды и пакеты"</string>
+    <string name="ox_6bfb0ca809cf67f6" formatted="false">"Моды и обязательные библиотеки"</string>
+    <string name="ox_d47d7cb0e4f8fd2b" formatted="false">"Ещё"</string>
+    <string name="ox_0e9b3aa04e8a8308" formatted="false">"Горы"</string>
+    <string name="ox_55c1520824a84d75" formatted="false">"Мышь"</string>
+    <string name="ox_6928a95547a820b6" formatted="false">"Мышь %@"</string>
+    <string name="ox_ad3199bd0c814157" formatted="false">"Жесты мыши"</string>
+    <string name="ox_8a4eecffce875ad3" formatted="false">"Переместить %@ в корзину?"</string>
+    <string name="ox_9adcdf33dce13da7" formatted="false">"В корзину"</string>
+    <string name="ox_53798e648660e95f" formatted="false">"Перемещено в корзину"</string>
+    <string name="ox_e9f589e95e58f0cb" formatted="false">"Мультивыбор"</string>
+    <string name="ox_a21df9e71d397e06" formatted="false">"Общий множитель поверх размеров в редакторе."</string>
+    <string name="ox_29a9c32da9f19312" formatted="false">"Мои инстансы"</string>
+    <string name="ox_dcd1d5223f73b3a9" formatted="false">"Ник"</string>
+    <string name="ox_a022ad9098ecabad" formatted="false">"Имя уже занято"</string>
+    <string name="ox_7cf2093aa918ef97" formatted="false">"Этот ник уже сохранён с другим регистром. Выберите его из списка."</string>
+    <string name="ox_2255c1be8e0ec928" formatted="false">"Ник · 3–16 (A–Z, 0–9, _)"</string>
+    <string name="ox_89a381e457cef8c7" formatted="false">"Багровый ад"</string>
+    <string name="ox_35c832b9ba9f34be" formatted="false">"Новый  /  "</string>
+    <string name="ox_edbf7a79adf3b08d" formatted="false">"Новая сборка"</string>
+    <string name="ox_504cd331b4581c84" formatted="false">"Новости и ярлыки"</string>
+    <string name="ox_8bd39b31e5a90880" formatted="false">"Нет записей CSV"</string>
+    <string name="ox_5a06ed18ca737f60" formatted="false">"В пакете нет русского перевода"</string>
+    <string name="ox_7dede7adfc7aea3a" formatted="false">"Нет копий"</string>
+    <string name="ox_97a824c038a0d811" formatted="false">"Нет совместимой версии Fabric · "</string>
+    <string name="ox_50020a3d4a58cf62" formatted="false">"Нет подходящего JAR до 64 МБ."</string>
+    <string name="ox_cd8ae5fd4137b24a" formatted="false">"Совместимые моды не найдены"</string>
+    <string name="ox_9c7d2d30c01dd633" formatted="false">"Нет сохранённых замеров игры.\n"</string>
+    <string name="ox_5236ef400099f8b7" formatted="false">"Нет установленных модов по этому запросу."</string>
+    <string name="ox_b8147082446ceb21" formatted="false">"Нет сборки"</string>
+    <string name="ox_2df01a03ff43400b" formatted="false">"Совпадений нет"</string>
+    <string name="ox_a69945a2288c1149" formatted="false">"Ничего не найдено. Измените запрос."</string>
+    <string name="ox_15c518869181156d" formatted="false">"Нет файлов в %@/"</string>
+    <string name="ox_290f71f421a922ee" formatted="false">"Сборок не найдено"</string>
+    <string name="ox_f502267deff4108d" formatted="false">"Пока нет запусков"</string>
+    <string name="ox_a1c2e3420d89236c" formatted="false">"Нет стабильного загрузчика для этой версии."</string>
+    <string name="ox_b5b1b688744e15f9" formatted="false">"Обновления не найдены"</string>
+    <string name="ox_bf2aa337ba6da262" formatted="false">"На устройстве пока нет загруженных версий."</string>
+    <string name="ox_73f0a477803a36e8" formatted="false">"Аварийные выходы за 7 дней"</string>
+    <string name="ox_a7248eeb45eb1ce2" formatted="false">"Норма"</string>
+    <string name="ox_f9883efed0a0f269" formatted="false">"Не перенесены или пропущены"</string>
+    <string name="ox_84252475006215d6" formatted="false">"Чёрный фон OLED"</string>
+    <string name="ox_49de94589903fbe6" formatted="false">"Обсидиан"</string>
+    <string name="ox_ca7981b46ecf2c17" formatted="false">"Выкл"</string>
+    <string name="ox_43e2434368e1820a" formatted="false">"Выключено — iOS скрывает полоску при бездействии. Включено — приоритет игре у нижнего и правого края, полоска может остаться."</string>
+    <string name="ox_a1794783aab72d20" formatted="false">"Нет соединения"</string>
+    <string name="ox_26a5ba6f432a7334" formatted="false">"Локальный профиль"</string>
+    <string name="ox_01f2274032106941" formatted="false">"Архивы миров старше недели"</string>
+    <string name="ox_130011756125313c" formatted="false">"Вкл"</string>
+    <string name="ox_d822e6257a23a940" formatted="false">"На устройстве"</string>
+    <string name="ox_dcafe898a46c1f0a" formatted="false">"Один замер в секунду в папке приложения. Включите перед запуском."</string>
+    <string name="ox_91ead889e785187b" formatted="false">"Удаляются только незавершённые загрузки и архивные журналы старше недели."</string>
+    <string name="ox_d9fa5cff0ab79a1f" formatted="false">"На экране"</string>
+    <string name="ox_9e2399dba809ab26" formatted="false">"Видимость   %.0f %%"</string>
+    <string name="ox_039ecafb38ac7e72" formatted="false">"Видимость, %"</string>
+    <string name="ox_7f5c8fbb294f344e" formatted="false">"Откройте «Версии» и выберите Fabric для релиза 1.17 или новее."</string>
+    <string name="ox_f698263c1286ae4f" formatted="false">"Открытый код  ·  GPLv3"</string>
+    <string name="ox_aa5f530acb509a35" formatted="false">"Оптимизация"</string>
+    <string name="ox_507e3ef9fdc0de8e" formatted="false">"Перегрев"</string>
+    <string name="ox_0c5a577422750a00" formatted="false">"Пересечений  ·  %ld"</string>
+    <string name="ox_824a28f47bd8a6d9" formatted="false">"Загрузка CPU на плашке"</string>
+    <string name="ox_f26b0780291038b5" formatted="false">"Фон плашки"</string>
+    <string name="ox_f53a7ab988e2f462" formatted="false">"ИГРАТЬ"</string>
+    <string name="ox_1881fef50ae22fff" formatted="false">"Не удалось проверить или скачать файлы сборки"</string>
+    <string name="ox_50d0cceb2f7a1090" formatted="false">"Цвет"</string>
+    <string name="ox_756c162c6b698dae" formatted="false">"Пиковая задержка кадра"</string>
+    <string name="ox_442aded87a55aa8c" formatted="false">"Производительность"</string>
+    <string name="ox_ec35b8de8fd81a96" formatted="false">"Графики"</string>
+    <string name="ox_1fe72d66f1667c86" formatted="false">"Выберите загрузчик для поиска модов"</string>
+    <string name="ox_436e61016e26fcb7" formatted="false">"Играть"</string>
+    <string name="ox_64aee8c6cbd026d9" formatted="false">"Игрок"</string>
+    <string name="ox_980092fe97a77ebe" formatted="false">"Дождитесь списка версий."</string>
+    <string name="ox_72e9a59f5a1d6289" formatted="false">"Порт"</string>
+    <string name="ox_d7f9f7bf0e6481b5" formatted="false">"Положение сброшено"</string>
+    <string name="ox_c67fbd719aa22956" formatted="false">"Расставьте кнопки для выбранного инстанса, измените размеры и видимость."</string>
+    <string name="ox_848e96567d6b48d5" formatted="false">"Режим"</string>
+    <string name="ox_2578bb924c4f9843" formatted="false">"Точные касания"</string>
+    <string name="ox_c959b726c8fe2809" formatted="false">"Превью · Java "</string>
+    <string name="ox_c63eb6720c6e8849" formatted="false">"Скрыто"</string>
+    <string name="ox_d696a35bdd1883da" formatted="false">"Профиль"</string>
+    <string name="ox_6895f60c460b0394" formatted="false">"Уже есть профиль с этим именем."</string>
+    <string name="ox_e69d08d1423530ab" formatted="false">"Профиль применён"</string>
+    <string name="ox_338dd076726a8b89" formatted="false">"Протокол совместим"</string>
+    <string name="ox_65aa71f1ad4e2ad2" formatted="false">"PvP / Макс FPS"</string>
+    <string name="ox_3e37affb8f8f9c61" formatted="false">"QR · только сравнение\n"</string>
+    <string name="ox_11560806dad792e2" formatted="false">"Красота / Шейдеры"</string>
+    <string name="ox_9f49fadb6a863305" formatted="false">"Быстро"</string>
+    <string name="ox_c4e6cd63cfbd91e4" formatted="false">"Быстрая команда"</string>
+    <string name="ox_201112c8ef03d370" formatted="false">"Панель быстрых команд"</string>
+    <string name="ox_bf4b0c03c646add9" formatted="false">"ОЗУ"</string>
+    <string name="ox_d989479af0dfd862" formatted="false">"ОЗУ · Авто"</string>
+    <string name="ox_063f075c6190dde8" formatted="false">"ОЗУ · Авто при запуске"</string>
+    <string name="ox_af6aeb4fbc43349d" formatted="false">"Прочитать QR из файла"</string>
+    <string name="ox_690dbe9dc0993c42" formatted="false">"Недавние"</string>
+    <string name="ox_ce9bac1bbde8c9b9" formatted="false">"Недавний запуск"</string>
+    <string name="ox_e80a443f4c2a8785" formatted="false">"Записывать замеры в CSV"</string>
+    <string name="ox_0306996228eb0b74" formatted="false">"Прямоугольник"</string>
+    <string name="ox_d428c9251a7eb67b" formatted="false">"Снизить фоновую нагрузку"</string>
+    <string name="ox_fae75018276afa77" formatted="false">"Обновить каталог"</string>
+    <string name="ox_39908be9ee9f9cc5" formatted="false">"Обновлять статус сервера каждые 30 с"</string>
+    <string name="ox_b455784ab5307277" formatted="false">"Обычное"</string>
+    <string name="ox_1254829bd9996472" formatted="false">"Что нового"</string>
+    <string name="ox_1a6f7cae06cc1fc9" formatted="false">"Релизы"</string>
+    <string name="ox_bf0a72a8d854198f" formatted="false">"Убрать кнопку"</string>
+    <string name="ox_8b4d628eb81d0a21" formatted="false">"Снять плащ"</string>
+    <string name="ox_3064d79a295cefe4" formatted="false">"Переименовать"</string>
+    <string name="ox_8aca067ddec9e4a3" formatted="false">"Имя папки мира"</string>
+    <string name="ox_6d89eb7d09385649" formatted="false">"Графика"</string>
+    <string name="ox_3e2adb01780e0662" formatted="false">"Дальность в чанках"</string>
+    <string name="ox_9deb780b4331c60e" formatted="false">"Рендерер"</string>
+    <string name="ox_b944f8fc48bd8e4f" formatted="false">"Ошибка рендерера"</string>
+    <string name="ox_13d6ff07b8a5d792" formatted="false">"Репозиторий"</string>
+    <string name="ox_944d29ad0c65b775" formatted="false">"Для шейдеров нужны Iris или Oculus и тяжёлая сборка."</string>
+    <string name="ox_05beda794e4053d1" formatted="false">"Оставляет запас для графики и системы при запуске Java."</string>
+    <string name="ox_daee7606b339f3c3" formatted="false">"Сбросить"</string>
+    <string name="ox_9242e12fb432d6d3" formatted="false">"Сбросить настройки"</string>
+    <string name="ox_032b7d4da8c30dae" formatted="false">"Сбросить настройки лаунчера?"</string>
+    <string name="ox_047b3fa70eb7cf6d" formatted="false">"Сбросить положение плашки"</string>
+    <string name="ox_332529d60fe62e92" formatted="false">"Сброс темы, памяти и настроек запуска. Игры, профили и миры сохранятся."</string>
+    <string name="ox_5c92bc3852add080" formatted="false">"Сбросить этот конфиг"</string>
+    <string name="ox_6b9817d31a79ac0f" formatted="false">"Разрешение, %"</string>
+    <string name="ox_644a41bb25b035b4" formatted="false">"Ресурс-паки"</string>
+    <string name="ox_91cf103de982ac35" formatted="false">"Ресурспак"</string>
+    <string name="ox_a76e13b9839270eb" formatted="false">"Восстановить"</string>
+    <string name="ox_c1d32c06318feefa" formatted="false">"Восстановить копию?"</string>
+    <string name="ox_f7cc25c05532555e" formatted="false">"Вернуть настройки графики"</string>
+    <string name="ox_7ee9e26e683ad5c0" formatted="false">"Вернуть прошлую"</string>
+    <string name="ox_942087cc2d41e013" formatted="false">"Повторить"</string>
+    <string name="ox_bf0ae8ab1c61ce9f" formatted="false">"Проверка модов перед запуском"</string>
+    <string name="ox_25c055f38ae27031" formatted="false">"Откатить последние добавленные моды"</string>
+    <string name="ox_8a0dafe2865b2f62" formatted="false">"Поворот, °"</string>
+    <string name="ox_0a62cd800f27098e" formatted="false">"Скругление"</string>
+    <string name="ox_5aa56d341f1f2e2c" formatted="false">"Русификаторы"</string>
+    <string name="ox_8a397e8c77cfc982" formatted="false">"SHA-512 (необязательно)"</string>
+    <string name="ox_ca34aecbdfda99eb" formatted="false">"SHA-512 (обязательно)"</string>
+    <string name="ox_d24c55d662d96208" formatted="false">"Сканировать потоки CPU"</string>
+    <string name="ox_1509f561f2416598" formatted="false">"Сохранить"</string>
+    <string name="ox_8cd9940a9d000ea4" formatted="false">"Сначала сохраните раскладку"</string>
+    <string name="ox_ad1500de14766a87" formatted="false">"Папка переименована"</string>
+    <string name="ox_ea2c9daa1a058a8b" formatted="false">"Сохранено на устройстве"</string>
+    <string name="ox_60df9d8145be3d23" formatted="false">"Копия в World-Backups"</string>
+    <string name="ox_258ec83e762eb536" formatted="false">"Сохранено с резервной копией"</string>
+    <string name="ox_2526777460dfaccb" formatted="false">"Миры и сохранения"</string>
+    <string name="ox_f102986b39effb31" formatted="false">"Масштаб"</string>
+    <string name="ox_9ea43b024d932a02" formatted="false">"Превью из скриншотов"</string>
+    <string name="ox_067348ce68943b63" formatted="false">"Снимки экрана"</string>
+    <string name="ox_49c266baaaa70981" formatted="false">"Поиск"</string>
+    <string name="ox_d9a088960c92ea73" formatted="false">"Найти сборку…"</string>
+    <string name="ox_d806f2e97e1ae6cd" formatted="false">"Поиск в журнале"</string>
+    <string name="ox_e2b1fdfa6d96273d" formatted="false">"Поиск модов и сборок…"</string>
+    <string name="ox_bbbadfc239fc3aa2" formatted="false">"Поиск в сети"</string>
+    <string name="ox_f4b804146f82c4f8" formatted="false">"Поиск на Modrinth…"</string>
+    <string name="ox_381a8e9699052f3a" formatted="false">"Секунды"</string>
+    <string name="ox_367ef06b8fbf3aaa" formatted="false">"Сид"</string>
+    <string name="ox_2a78025de6aae5e7" formatted="false">"Выбрать"</string>
+    <string name="ox_af3c0cc0710a8c3f" formatted="false">"Выберите сборку Fabric для поиска модов."</string>
+    <string name="ox_5b0e0f8b76e0eea0" formatted="false">"Выберите игровой профиль и проверьте кнопки."</string>
+    <string name="ox_2c32597268520b7d" formatted="false">"Сначала выберите версию"</string>
+    <string name="ox_249765e021e9b530" formatted="false">"Выберите папку мира с level.dat."</string>
+    <string name="ox_8be48921f699ea67" formatted="false">"Выберите архив"</string>
+    <string name="ox_91ac02af7641c124" formatted="false">"Выберите инстанс"</string>
+    <string name="ox_beeff72f70021c9f" formatted="false">"Выберите снимок"</string>
+    <string name="ox_bd60f0bc71182763" formatted="false">"Выбрано · %@"</string>
+    <string name="ox_1c8eda9888e4407e" formatted="false">"Отправлять команды в чат"</string>
+    <string name="ox_e3daa79eaf6975f8" formatted="false">"На задний план"</string>
+    <string name="ox_46cced9502ce4ae9" formatted="false">"Отправлять по касанию метки"</string>
+    <string name="ox_aef7de28d52977f1" formatted="false">"Сервер"</string>
+    <string name="ox_8be89710b2f1d0c5" formatted="false">"Адрес сервера"</string>
+    <string name="ox_9fbf65ac2132aa98" formatted="false">"Только для сервера · сохранение в plugins/"</string>
+    <string name="ox_9dc41d063a62e8a0" formatted="false">"Серверный плагин"</string>
+    <string name="ox_fea9f80c25643b8c" formatted="false">"Серверные плагины"</string>
+    <string name="ox_f0ccc3dd4ada5549" formatted="false">"Ответ сервера %ld"</string>
+    <string name="ox_2105c5e89fefa9c8" formatted="false">"Сервер · DNS или IPv4"</string>
+    <string name="ox_6959b4159575d8dd" formatted="false">"Сессия"</string>
+    <string name="ox_74a883a037bc227f" formatted="false">"Настройки"</string>
+    <string name="ox_c2385aa66c95026c" formatted="false">"Шейдер"</string>
+    <string name="ox_ce323f074444c4ff" formatted="false">"Шейдеры"</string>
+    <string name="ox_29887a5ff9846ccc" formatted="false">"Поделиться"</string>
+    <string name="ox_4581a9491c064902" formatted="false">"Поделиться карточкой сборки"</string>
+    <string name="ox_f6f1db757773659a" formatted="false">"Поделиться диагностикой"</string>
+    <string name="ox_436ddb0f76bf6ae2" formatted="false">"Уменьшить все на 15 %"</string>
+    <string name="ox_0b184bc5d5341998" formatted="false">"Выйти"</string>
+    <string name="ox_1fc91201eedbfcb7" formatted="false">"Скин"</string>
+    <string name="ox_c5d3d907c8c31f80" formatted="false">"Редактор скинов"</string>
+    <string name="ox_ab117b2876b3f22d" formatted="false">"Без загрузки файлов игры. Сначала установите выбранную версию."</string>
+    <string name="ox_cfa1a2e7a76de8c0" formatted="false">"Мягкое освещение"</string>
+    <string name="ox_f187f78e07efb26e" formatted="false">"Снимки"</string>
+    <string name="ox_5c400fa961143e63" formatted="false">"Снимки  /  Моды  /  Другие версии"</string>
+    <string name="ox_376453811042f536" formatted="false">"Сесть"</string>
+    <string name="ox_8cb8ad5c0bb6e24f" formatted="false">"Часть файлов не удалось проверить или изменить."</string>
+    <string name="ox_fdc0c7549c6cc492" formatted="false">"Код и предложения"</string>
+    <string name="ox_806e703bf58b1a18" formatted="false">"Источники недоступны"</string>
+    <string name="ox_20eac5aae274985f" formatted="false">"Пробел"</string>
+    <string name="ox_45e5a7ce11af5f24" formatted="false">"Коды GLFW через пробел"</string>
+    <string name="ox_5ccda7f08fd1a2d1" formatted="false">"Наблюдатель"</string>
+    <string name="ox_fd04788626e5f87b" formatted="false">"Бег"</string>
+    <string name="ox_ef6691545d2c5523" formatted="false">"Стандарт"</string>
+    <string name="ox_e4bb9f1ece9af926" formatted="false">"Старт"</string>
+    <string name="ox_5eed7e9fc8f3cd68" formatted="false">"Начать заново"</string>
+    <string name="ox_f7fbc7b398c2a7a9" formatted="false">"Останавливать музыку"</string>
+    <string name="ox_f62581a159598068" formatted="false">"Память устройства"</string>
+    <string name="ox_d64a2e45e0d8ce92" formatted="false">"Режим стримера"</string>
+    <string name="ox_0aa91af2ec4c1fd7" formatted="false">"Студия"</string>
+    <string name="ox_275dbda9dedbb4a2" formatted="false">"Закат"</string>
+    <string name="ox_8302496de0ace160" formatted="false">"Выживание"</string>
+    <string name="ox_6ec282d40a8a71fe" formatted="false">"Смена"</string>
+    <string name="ox_9115e3bab99ff6e4" formatted="false">"Поменять стики местами"</string>
+    <string name="ox_3403025a54ca0b92" formatted="false">"Выбор предмета свайпом"</string>
+    <string name="ox_6725e7bbcd28f3a8" formatted="false">"Система"</string>
+    <string name="ox_397185388cd2a34a" formatted="false">"Система и приватность"</string>
+    <string name="ox_f0da6e248c227456" formatted="false">"TCP · %@ мс"</string>
+    <string name="ox_b1f9648aee7e3dfd" formatted="false">"При выключенном перетаскивании нажатия проходят сквозь плашку."</string>
+    <string name="ox_0c5f43dab0fcd371" formatted="false">"Хранятся пять последних снимков config/ и mods/. Выберите папку для экспорта."</string>
+    <string name="ox_2ccda569b86e4284" formatted="false">"Тема применена"</string>
+    <string name="ox_2b595a2e56b4b244" formatted="false">"Лимит FPS при перегреве"</string>
+    <string name="ox_d6994ce3ee3d229c" formatted="false">"iOS или текущая подпись не поддерживает смену иконки."</string>
+    <string name="ox_9718cc761cfd5810" formatted="false">"Истекло время ожидания"</string>
+    <string name="ox_330e6de0a0e3008f" formatted="false">"Одновременно"</string>
+    <string name="ox_b9cb1cdf667d0b70" formatted="false">"Слишком много данных для QR. Используйте JSON."</string>
+    <string name="ox_ea93d6a262ecb87a" formatted="false">"Инструменты"</string>
+    <string name="ox_68ff6928b263d56f" formatted="false">"Управление"</string>
+    <string name="ox_806f9fcb4ef594c0" formatted="false">"Чувствительность"</string>
+    <string name="ox_50f5008d255cfe9b" formatted="false">"Пробный запуск"</string>
+    <string name="ox_40132ac00965ce5f" formatted="false">"Отключите режим стримера для просмотра имён."</string>
+    <string name="ox_026c5d8d94934385" formatted="false">"Отключите все обложки для возврата к кристаллу."</string>
+    <string name="ox_b57ef478f9bacbf9" formatted="false">"Разгруппировать"</string>
+    <string name="ox_7ef8915e1b39db40" formatted="false">"Неизвестное действие"</string>
+    <string name="ox_28e2868e79af9252" formatted="false">"Неизвестная сборка"</string>
+    <string name="ox_21f8d5364b4c53b4" formatted="false">"Неизвестный мод"</string>
+    <string name="ox_3bd56c923615d5fc" formatted="false">"Неизвестный пресет"</string>
+    <string name="ox_ed51cfeff0d96984" formatted="false">"Проект не найден"</string>
+    <string name="ox_35026c9889978789" formatted="false">"Формат не поддерживается или файл слишком большой"</string>
+    <string name="ox_4a44d75adc343fcd" formatted="false">"Недопустимая среда или рендерер"</string>
+    <string name="ox_a4370274f76c0031" formatted="false">"Недоступный источник %@ для %@"</string>
+    <string name="ox_d2fca976e3cd8eb1" formatted="false">"Невостребованные встроенные Java"</string>
+    <string name="ox_33c8e8de41c3a351" formatted="false">"Не проверено"</string>
+    <string name="ox_f42f294bc72b7aad" formatted="false">"До 4 клавиш. Например, 87 32 для W и пробела. Пустое поле возвращает основное действие."</string>
+    <string name="ox_c74a518f48939ca2" formatted="false">"Обновить все моды"</string>
+    <string name="ox_df0e36634aab7260" formatted="false">"Обновить имя внутри level.dat"</string>
+    <string name="ox_22e2bada8f1c65cd" formatted="false">"Обновления"</string>
+    <string name="ox_fe21dc1500b6e8eb" formatted="false">"Обновления и переводы"</string>
+    <string name="ox_b086e01fbf488669" formatted="false">"Загрузить фон"</string>
+    <string name="ox_1db0b15d88d81a24" formatted="false">"Допустимы /rtp, /home, /spawn, /back, /help или /tp Ник"</string>
+    <string name="ox_8400cadaf1c45b44" formatted="false">"Ник должен содержать от 3 до 16 латинских букв, цифр или знаков _."</string>
+    <string name="ox_57a60d92f3849cfa" formatted="false">"Нужен PNG скина 64×64 или плаща 64×32"</string>
+    <string name="ox_401754afc59f81dd" formatted="false">"Введите адрес HTTPS"</string>
+    <string name="ox_32399ce645d2e7ad" formatted="false">"Введите одну строку до 1024 символов."</string>
+    <string name="ox_8442cf0fe2e5e4b5" formatted="false">"Включает автонастройки JVM и ожидание событий. Отключает диагностику Metal, запись CSV, отладку и сканирование потоков."</string>
+    <string name="ox_bb2ac8f1d0b6855f" formatted="false">"Красный бархат"</string>
+    <string name="ox_d8f22dea816cd68b" formatted="false">"Подробный журнал"</string>
+    <string name="ox_f89ea27036ac1d31" formatted="false">"Версии"</string>
+    <string name="ox_a9d002cacade460a" formatted="false">"Видео и звук"</string>
+    <string name="ox_e42ffa9111d7b041" formatted="false">"Журнал сбоев"</string>
+    <string name="ox_db51f7282b31d547" formatted="false">"К выпуску"</string>
+    <string name="ox_11acf02e62a2224f" formatted="false">"Виртуальная мышь"</string>
+    <string name="ox_b10fb966d72063f5" formatted="false">"Громкость"</string>
+    <string name="ox_bb471914387f18be" formatted="false">"Дождитесь загрузки."</string>
+    <string name="ox_2186be521d845bb5" formatted="false">"Подождите окончания загрузки."</string>
+    <string name="ox_182a4bc7f6abd382" formatted="false">"Дождитесь завершения смены иконки."</string>
+    <string name="ox_8bd24230ed20207a" formatted="false">"Дождитесь завершения."</string>
+    <string name="ox_64d965677e51143e" formatted="false">"Свой фон или импорт JSON"</string>
+    <string name="ox_316f24288be59c83" formatted="false">"Тёплый"</string>
+    <string name="ox_0d8a3c7e5986dcf6" formatted="false">"Кэш очищен"</string>
+    <string name="ox_cc0c120ae30d1119" formatted="false">"Загружать по Wi-Fi"</string>
+    <string name="ox_00eb9d180563fae4" formatted="false">"Ширина, pt"</string>
+    <string name="ox_78ae647dc5544d22" formatted="false">"Мир"</string>
+    <string name="ox_7b2a087e189b47ad" formatted="false">"Сведения о мире"</string>
+    <string name="ox_eaa77b8f45965a14" formatted="false">"Мир импортирован"</string>
+    <string name="ox_c352f69592797b27" formatted="false">"Мир сейчас открыт"</string>
+    <string name="ox_18f1b0bf915821d8" formatted="false">"Миры"</string>
+    <string name="ox_868fd06357574cf4" formatted="false">"Миры хранятся в папке инстанса. Ник определяет UUID игрока."</string>
+    <string name="ox_b168a49ecffc23cc" formatted="false">"Ошибка записи"</string>
+    <string name="ox_08460cd29d92c3e4" formatted="false">"[скрыто]"</string>
+    <string name="ox_b4011333d330c10d" formatted="false">"нет известных сигнатур"</string>
+    <string name="ox_f4e0937d74f84841" formatted="false">"выкл "</string>
+</resources>

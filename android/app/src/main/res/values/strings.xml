@@ -1,0 +1,678 @@
+<resources>
+    <string name="ox_d16afd8a7e062ef0" formatted="false">"\nOnly install files from trusted authors."</string>
+    <string name="ox_ac754b26516a6464" formatted="false">"  Back"</string>
+    <string name="ox_0411939cb2d73598" formatted="false">" · %u ms"</string>
+    <string name="ox_8c009890dd4e1a0b" formatted="false">" · Cache only"</string>
+    <string name="ox_9f40386430495efc" formatted="false">" · Dead zone"</string>
+    <string name="ox_7661b2ed2d13460b" formatted="false">"%@ · JVM %d / background %d. Restart to apply."</string>
+    <string name="ox_f8483ae852d4a10d" formatted="false">"+ Hotbar"</string>
+    <string name="ox_ddc905f858ea7413" formatted="false">"+ Macro"</string>
+    <string name="ox_88a94d5036b355e0" formatted="false">"100% corresponds to one core."</string>
+    <string name="ox_45b38767d174bfce" formatted="false">"12 pt grid"</string>
+    <string name="ox_9bb73dd75768dbff" formatted="false">"40 button limit reached."</string>
+    <string name="ox_4efca0d10c5feb8e" formatted="false">"About"</string>
+    <string name="ox_0bebe58b168715dc" formatted="false">"Accent Color"</string>
+    <string name="ox_2426c33ea192a34d" formatted="false">"Accept data"</string>
+    <string name="ox_64cff1319d2fd2cb" formatted="false">"Action"</string>
+    <string name="ox_30fe112504a7d06e" formatted="false">"Active instance changed."</string>
+    <string name="ox_65b52e8c6521a21d" formatted="false">"Add favorite"</string>
+    <string name="ox_9c74d08316658468" formatted="false">"Add mods before a trial"</string>
+    <string name="ox_b890ed1286d7cc84" formatted="false">"Addresses hidden in streamer mode"</string>
+    <string name="ox_9a3c16424750cbde" formatted="false">"Adventure"</string>
+    <string name="ox_a52ace420f2175d0" formatted="false">"All"</string>
+    <string name="ox_167ccaf831ad7382" formatted="false">"All in one"</string>
+    <string name="ox_980709dd86c50fcc" formatted="false">"All players"</string>
+    <string name="ox_8550a78eac6771fa" formatted="false">"Allocated RAM"</string>
+    <string name="ox_44bb0e5fb3702293" formatted="false">"Ambient"</string>
+    <string name="ox_12b9b4fa98370be2" formatted="false">"Amethyst"</string>
+    <string name="ox_b7ffbf4b231039f5" formatted="false">"App Group required"</string>
+    <string name="ox_56244b12a99280f9" formatted="false">"App icon"</string>
+    <string name="ox_745f0d42a9156c23" formatted="false">"Applied next launch with light graphics."</string>
+    <string name="ox_31e392d1c0378bec" formatted="false">"Apply"</string>
+    <string name="ox_ac7d2763db6282ea" formatted="false">"Apply selected updates"</string>
+    <string name="ox_837cfbc630adbf8c" formatted="false">"Apply to instance"</string>
+    <string name="ox_66f4804ee23ddc09" formatted="false">"Archive"</string>
+    <string name="ox_3b0063b13ca8803a" formatted="false">"Archive and remove this file? The mod can regenerate it at launch."</string>
+    <string name="ox_3dd3a14a3f05e03e" formatted="false">"Asset cache"</string>
+    <string name="ox_043c7ae32103fcab" formatted="false">"Assign action"</string>
+    <string name="ox_4cd548f3cc29cf9c" formatted="false">"Attack"</string>
+    <string name="ox_2e794ca5e3b0725e" formatted="false">"Author / Telegram"</string>
+    <string name="ox_0286249762f7c943" formatted="false">"Auto"</string>
+    <string name="ox_419f60c1ba64e9e0" formatted="false">"Auto RAM"</string>
+    <string name="ox_6fd44befc9ea517d" formatted="false">"Auto by memory"</string>
+    <string name="ox_7bc52d7dfaf31def" formatted="false">"Auto uses one chunk worker on 4 GB. Does not override JVM defaults."</string>
+    <string name="ox_6286ab7ca44d907c" formatted="false">"Auto · "</string>
+    <string name="ox_8c5729389ca074b9" formatted="false">"Auto ▾"</string>
+    <string name="ox_bbb356b1cbec6051" formatted="false">"Auto-Backup"</string>
+    <string name="ox_6dec0d219786e542" formatted="false">"Automatic memory"</string>
+    <string name="ox_e2a0dd8c011f87ff" formatted="false">"Avoids extra work when rendering faster than the display."</string>
+    <string name="ox_76900f1bfd16c8d4" formatted="false">"Back"</string>
+    <string name="ox_50e1dd8050cbe639" formatted="false">"Back up and repair world"</string>
+    <string name="ox_c21c38d1cc8bda35" formatted="false">"Background Blur"</string>
+    <string name="ox_bc51147d52aba178" formatted="false">"Backing up…"</string>
+    <string name="ox_838557924a5cdfb2" formatted="false">"Backup"</string>
+    <string name="ox_b31aa16ad1bad9a8" formatted="false">"Backup and installation"</string>
+    <string name="ox_3a899523f36b38bc" formatted="false">"Backup failed. "</string>
+    <string name="ox_3334fee2c77fef82" formatted="false">"Backups"</string>
+    <string name="ox_5386ea5db81c8579" formatted="false">"Balanced"</string>
+    <string name="ox_c694accbc742f499" formatted="false">"Before launch · 3 local copies · Cloud exports to a chosen folder without pruning"</string>
+    <string name="ox_93775f4b2dd0b082" formatted="false">"Biome blending"</string>
+    <string name="ox_211d0bb8cf4f5b52" formatted="false">"Block"</string>
+    <string name="ox_520cdb7e46095a83" formatted="false">"Bring to front"</string>
+    <string name="ox_3227aa9666253f7a" formatted="false">"Browse"</string>
+    <string name="ox_dd82ce354085fe0c" formatted="false">"Browse compatible mods"</string>
+    <string name="ox_c05105a39e38ab01" formatted="false">"Browse versions"</string>
+    <string name="ox_d31de1a5c5c8ba2a" formatted="false">"Browser"</string>
+    <string name="ox_0322d86707e0f759" formatted="false">"Build limit exceeded"</string>
+    <string name="ox_f8c3e30b06b80e85" formatted="false">"Build selection"</string>
+    <string name="ox_9f77b2a834ce2132" formatted="false">"Build weight"</string>
+    <string name="ox_3f4607aa5c05146e" formatted="false">"Build workshop"</string>
+    <string name="ox_12b7748fdc7e676a" formatted="false">"Button Opacity"</string>
+    <string name="ox_814b4699825078d3" formatted="false">"Button action"</string>
+    <string name="ox_01612db1063d29be" formatted="false">"Button color"</string>
+    <string name="ox_4a2121a2320f4c07" formatted="false">"Button layout"</string>
+    <string name="ox_66ce83cf4f0d5c48" formatted="false">"Button size"</string>
+    <string name="ox_089ac3e692401b20" formatted="false">"CPU estimate by thread group. Names are discarded."</string>
+    <string name="ox_30178ce9f5fd5eb2" formatted="false">"Cache only"</string>
+    <string name="ox_58a2786d6c547bac" formatted="false">"Cache-only mode disables the online catalog."</string>
+    <string name="ox_03494b0d1f803522" formatted="false">"Camera"</string>
+    <string name="ox_19766ed6ccb2f4a3" formatted="false">"Cancel"</string>
+    <string name="ox_ab4fc54ad60e2d53" formatted="false">"Cannot create instance folder."</string>
+    <string name="ox_00cfb4ab66857da9" formatted="false">"Cannot save instance"</string>
+    <string name="ox_4f646b9c50e71c30" formatted="false">"Cape"</string>
+    <string name="ox_94bf0986bfab3940" formatted="false">"Change Java"</string>
+    <string name="ox_e41ff795370781a5" formatted="false">"Change renderer"</string>
+    <string name="ox_8bd72eca8bb5a033" formatted="false">"Changing RAM turns off automatic allocation."</string>
+    <string name="ox_460b3a7da007b7af" formatted="false">"Chat"</string>
+    <string name="ox_2d5630e1aca9156d" formatted="false">"Chat command"</string>
+    <string name="ox_b3864cf8c6d98aca" formatted="false">"Check Java, memory, renderer and JVM arguments."</string>
+    <string name="ox_a9da1e7cdddecb08" formatted="false">"Check SHA-512"</string>
+    <string name="ox_122bb0b9c3114175" formatted="false">"Check TCP and show QR"</string>
+    <string name="ox_9cf48d303ad12f0f" formatted="false">"Check TCP every 30s on Home"</string>
+    <string name="ox_c277a52aa079120c" formatted="false">"Check address, port and favorites."</string>
+    <string name="ox_c9efa032ea4f277f" formatted="false">"Check folder, format and file size. Links are unsupported."</string>
+    <string name="ox_9ed79ee9b2129b5d" formatted="false">"Check for Updates"</string>
+    <string name="ox_57dec8862df57dba" formatted="false">"Check four hex colors"</string>
+    <string name="ox_3504a4e48d466976" formatted="false">"Check key codes (32–348) and label length (up to 32)."</string>
+    <string name="ox_135a57559d6636bb" formatted="false">"Check level.dat"</string>
+    <string name="ox_7ff0135b6394d00f" formatted="false">"Check server"</string>
+    <string name="ox_4ce2840822230c0b" formatted="false">"Check server address and port."</string>
+    <string name="ox_4c456343a962fe2c" formatted="false">"Check server and show QR"</string>
+    <string name="ox_616d98cacf1a93bb" formatted="false">"Check the layout JSON, element count and Menu button."</string>
+    <string name="ox_adc18138374b90fb" formatted="false">"Checking TCP…"</string>
+    <string name="ox_f4be961895203926" formatted="false">"Checking versions…"</string>
+    <string name="ox_f40c36dd4a2cda41" formatted="false">"Checking version…"</string>
+    <string name="ox_ec963ffc911b8401" formatted="false">"Checking…"</string>
+    <string name="ox_e3a1ad2b9913aa79" formatted="false">"Checksum mismatch"</string>
+    <string name="ox_83f01ff08fc2e242" formatted="false">"Choose a Minecraft 1.20–1.21.x release or a matching Fabric instance."</string>
+    <string name="ox_6edc6b7699c9428f" formatted="false">"Choose a mod loader."</string>
+    <string name="ox_0d6e9534e2b7ef19" formatted="false">"Choose a player first."</string>
+    <string name="ox_025ff779a9c20fbd" formatted="false">"Choose an ObsidianX QR of this type"</string>
+    <string name="ox_0376767c5a710cd0" formatted="false">"Choose player"</string>
+    <string name="ox_70428a34013f9c2f" formatted="false">"Choose version"</string>
+    <string name="ox_d5a805b179ed8e85" formatted="false">"Chunk threads · 0 auto"</string>
+    <string name="ox_b93d3bcecff5d749" formatted="false">"Circle"</string>
+    <string name="ox_ae25d6481fc1741f" formatted="false">"Classic"</string>
+    <string name="ox_f938c3286fd72925" formatted="false">"Clean up"</string>
+    <string name="ox_63f2e6f56d59f8dc" formatted="false">"Clear Web Cache"</string>
+    <string name="ox_e26207bab58b6279" formatted="false">"Clear canvas"</string>
+    <string name="ox_7d9eb7acb13e2462" formatted="false">"Close"</string>
+    <string name="ox_87b6e10abc149aed" formatted="false">"Cloud Sync · export"</string>
+    <string name="ox_be6eb1fc3b05bf9d" formatted="false">"Collapse"</string>
+    <string name="ox_39562aacc6d54a16" formatted="false">"Color Presets"</string>
+    <string name="ox_713166971d730f81" formatted="false">"Command"</string>
+    <string name="ox_a714303333339113" formatted="false">"Command cooldown"</string>
+    <string name="ox_294e43842c762b04" formatted="false">"Compact launch"</string>
+    <string name="ox_04c72ef3388c185b" formatted="false">"Compatible"</string>
+    <string name="ox_007ca017e4de24e9" formatted="false">"Configs"</string>
+    <string name="ox_2c3df3d1770b5ec9" formatted="false">"Conflicting JAR names"</string>
+    <string name="ox_d4da1000a451797d" formatted="false">"Conflicting files: "</string>
+    <string name="ox_1a2303ede07493ac" formatted="false">"Connect"</string>
+    <string name="ox_0897ef28f4b9d8a4" formatted="false">"Console Logs"</string>
+    <string name="ox_a03009b40b8af496" formatted="false">"Control Studio"</string>
+    <string name="ox_7fd27a9997f6d7cb" formatted="false">"Control profile"</string>
+    <string name="ox_799c269135742a36" formatted="false">"Controls"</string>
+    <string name="ox_6348cc35fddf1e7b" formatted="false">"Controls &amp; Layout"</string>
+    <string name="ox_0b0fd31e2478cff0" formatted="false">"Cool"</string>
+    <string name="ox_8d525e5f158b9afe" formatted="false">"Copied"</string>
+    <string name="ox_e21f935f11d7e966" formatted="false">"Copy"</string>
+    <string name="ox_8ca4f3c9d5470bde" formatted="false">"Copy JAR into this instance with backup"</string>
+    <string name="ox_9a01feecae675f2f" formatted="false">"Copy command"</string>
+    <string name="ox_d250fad8b1a28a6f" formatted="false">"Copying…"</string>
+    <string name="ox_e1cf327107b50c95" formatted="false">"Corner Radius"</string>
+    <string name="ox_9d7aa65724e0b8bf" formatted="false">"Could not generate QR"</string>
+    <string name="ox_ff552273d3bc3ba2" formatted="false">"Could not read layout."</string>
+    <string name="ox_4ff8fa1bce038c4e" formatted="false">"Could not save."</string>
+    <string name="ox_e82c7d39491de3d3" formatted="false">"Cover · no screenshots"</string>
+    <string name="ox_3f8d88db585d15e7" formatted="false">"Covers"</string>
+    <string name="ox_bc3cc9f2d86d22be" formatted="false">"Crashes · 7 days"</string>
+    <string name="ox_4759498ac2a719c6" formatted="false">"Create"</string>
+    <string name="ox_da64b6fbe565a616" formatted="false">"Create cluster"</string>
+    <string name="ox_61d30d997d13f63d" formatted="false">"Create profile"</string>
+    <string name="ox_2c7e63313045bbdf" formatted="false">"Creative"</string>
+    <string name="ox_133f94844291880f" formatted="false">"Crimson"</string>
+    <string name="ox_427dd2969bd140be" formatted="false">"Critical"</string>
+    <string name="ox_f7dcee364b48607e" formatted="false">"Critical heat"</string>
+    <string name="ox_f0917a277de51072" formatted="false">"Current build · first frame / sampled peak RAM"</string>
+    <string name="ox_649147060aa06d99" formatted="false">"Current files will be backed up first."</string>
+    <string name="ox_536d8c038995a354" formatted="false">"Cursor speed"</string>
+    <string name="ox_258e5b359cdd7d64" formatted="false">"Custom Theme"</string>
+    <string name="ox_76ec1e0195dfc672" formatted="false">"Custom Wallpaper"</string>
+    <string name="ox_14fdc0f6c77f7978" formatted="false">"DETAILS"</string>
+    <string name="ox_b6c0a4a6ebe349a0" formatted="false">"Data failed validation"</string>
+    <string name="ox_b7ff9a294a262a70" formatted="false">"Deep Crimson"</string>
+    <string name="ox_36355fb3d7a9705d" formatted="false">"Deep Space"</string>
+    <string name="ox_21b111cbfe6e8fca" formatted="false">"Default"</string>
+    <string name="ox_8be2752f122b7232" formatted="false">"Default layout in use."</string>
+    <string name="ox_e2d0a54968ead24e" formatted="false">"Delete"</string>
+    <string name="ox_ba80b318c95bac56" formatted="false">"Delete selection"</string>
+    <string name="ox_2bc1351c5cb7b37f" formatted="false">"Dependency conflict"</string>
+    <string name="ox_8138f7e887c95ae8" formatted="false">"Dependency version conflict"</string>
+    <string name="ox_5956c872fdfcce30" formatted="false">"Details hidden in streamer mode"</string>
+    <string name="ox_268f14bbfe119c1e" formatted="false">"Diagnostics"</string>
+    <string name="ox_8c39fe00f1c9a232" formatted="false">"Diagnostics &amp; Account"</string>
+    <string name="ox_1169a41674de2dd6" formatted="false">"Diagnostics · filtered log"</string>
+    <string name="ox_7ecf46284588f3fa" formatted="false">"Diff"</string>
+    <string name="ox_a17bf93a4fb37179" formatted="false">"Diff &amp; Files"</string>
+    <string name="ox_e04a85d19375348c" formatted="false">"Diff &amp; QR"</string>
+    <string name="ox_17bc335140e0e185" formatted="false">"Different protocol"</string>
+    <string name="ox_63c07b2d72a8745c" formatted="false">"Direct Connect"</string>
+    <string name="ox_b7e3e4aa4257b9a1" formatted="false">"Disable"</string>
+    <string name="ox_91c787a1204d81e7" formatted="false">"Disable "</string>
+    <string name="ox_8d5ee93ba412ff9e" formatted="false">"Disable cache-only mode and check the source."</string>
+    <string name="ox_75081b593d15cf6e" formatted="false">"Disabled"</string>
+    <string name="ox_85bcf41666a53691" formatted="false">"Discard changes?"</string>
+    <string name="ox_91f5bb488730fb33" formatted="false">"Display sync"</string>
+    <string name="ox_11a6767d5674c7e4" formatted="false">"Done"</string>
+    <string name="ox_7df979352b850451" formatted="false">"Downloading %.0f%%"</string>
+    <string name="ox_4183b6d2922edb69" formatted="false">"Downloading Fabric…"</string>
+    <string name="ox_60bce4159d7a55d5" formatted="false">"Downloading JAR"</string>
+    <string name="ox_8bfed0bd213a7146" formatted="false">"Downloading files"</string>
+    <string name="ox_9769efebbd3a28a3" formatted="false">"Drag FPS overlay"</string>
+    <string name="ox_6d62e08377d0768e" formatted="false">"Drag to reposition"</string>
+    <string name="ox_c8af9ae37a48273f" formatted="false">"Drop"</string>
+    <string name="ox_02cdaabfca805d6a" formatted="false">"Duplicate"</string>
+    <string name="ox_ee8545d32f6863b6" formatted="false">"Duplicate JARs"</string>
+    <string name="ox_12a158612fa82e8b" formatted="false">"Duplicate mod"</string>
+    <string name="ox_de24e677d5541604" formatted="false">"Eclipse"</string>
+    <string name="ox_6b609d9fa071727b" formatted="false">"Edit Layout"</string>
+    <string name="ox_ca1fd4548524cb2e" formatted="false">"Empty folder"</string>
+    <string name="ox_bd785fa4c5ce0363" formatted="false">"Empty list. Check network and filters."</string>
+    <string name="ox_5342e09f2729fbc6" formatted="false">"Enable"</string>
+    <string name="ox_353966704b4ff001" formatted="false">"Enable ZIP availability here, then select packs in Minecraft."</string>
+    <string name="ox_2ee45191ff543063" formatted="false">"Enable network and download"</string>
+    <string name="ox_92c1cdfdf4cb9cf6" formatted="false">"Enabled"</string>
+    <string name="ox_e156529bc6a81f67" formatted="false">"Ender Amethyst"</string>
+    <string name="ox_708595cf62a20036" formatted="false">"Engine and license"</string>
+    <string name="ox_0a75ddd4a2eb6946" formatted="false">"Enlarge all by 15%"</string>
+    <string name="ox_dc8659db6d416dc3" formatted="false">"Enter"</string>
+    <string name="ox_ec3cf1487a3833c9" formatted="false">"Enter #RRGGBB"</string>
+    <string name="ox_1ef57d39f796f5b6" formatted="false">"Enter a hostname, IPv4 or [IPv6] with an optional port from 1 to 65535."</string>
+    <string name="ox_b8c160653806663d" formatted="false">"Enter a new or saved name. Use 3–16 Latin letters, digits or underscores."</string>
+    <string name="ox_7395ef49789ec56a" formatted="false">"Enter up to 32 characters without path separators"</string>
+    <string name="ox_f4350952127bfbdb" formatted="false">"Entity distance, %"</string>
+    <string name="ox_686eee3c6cd5045f" formatted="false">"Eraser"</string>
+    <string name="ox_cb702378f31507ef" formatted="false">"Errors"</string>
+    <string name="ox_e4b8220a6cf2f82e" formatted="false">"Errors and last 120 samples. Preview before sharing."</string>
+    <string name="ox_d17d84a604994b72" formatted="false">"Exit"</string>
+    <string name="ox_811bcd9021fe6235" formatted="false">"Expanded overlay"</string>
+    <string name="ox_3dc9f569422dcfda" formatted="false">"Experimental"</string>
+    <string name="ox_3664895579f0a7e6" formatted="false">"Export"</string>
+    <string name="ox_ff25653ee9e47f2a" formatted="false">"Export JSON"</string>
+    <string name="ox_665699c7e3bd894a" formatted="false">"F3+C updates XYZ and direction. Tap to copy when sending is off. Sending requires T for chat and supports /spawn, /home, /help and /tp Name."</string>
+    <string name="ox_f387550919ab5b9f" formatted="false">"F3+C updates XYZ. Tap to copy or send with T: /rtp, /home, /spawn, /back, /help, /tp Name."</string>
+    <string name="ox_a37126633c214fae" formatted="false">"FPS Overlay"</string>
+    <string name="ox_780e83df12916ccb" formatted="false">"FPS and heat overlay"</string>
+    <string name="ox_ebf8e6bce697e9cc" formatted="false">"Fabric catalog"</string>
+    <string name="ox_09e654b913386af1" formatted="false">"Fabric optimization"</string>
+    <string name="ox_e0d5dcd2594bac8c" formatted="false">"Fabric profile validation failed."</string>
+    <string name="ox_3cada0face13d4d9" formatted="false">"Fast graphics and minimal particles at launch."</string>
+    <string name="ox_f69c34c2fc4b9667" formatted="false">"Favorite server"</string>
+    <string name="ox_3add550c43ee2ab1" formatted="false">"File busy or damaged. Data preserved. Choose another name."</string>
+    <string name="ox_d468dd5c208376cd" formatted="false">"File changed on disk. Reopen it."</string>
+    <string name="ox_f46fdbfb41b54ce7" formatted="false">"File changed. Reopen the library."</string>
+    <string name="ox_3d52ead66eca8ad5" formatted="false">"File conflict · "</string>
+    <string name="ox_abc7e9892806b047" formatted="false">"Files"</string>
+    <string name="ox_50a0f8b2776c832d" formatted="false">"Files and backups"</string>
+    <string name="ox_638e249f4a15ebb8" formatted="false">"Filter"</string>
+    <string name="ox_9a1b6255cffa5e1b" formatted="false">"Find version"</string>
+    <string name="ox_74d3a07fa3cfba14" formatted="false">"Finding version"</string>
+    <string name="ox_5aa7335f046b7af2" formatted="false">"Finish loader installation"</string>
+    <string name="ox_74ccd43303847f26" formatted="false">"Folder"</string>
+    <string name="ox_71ed1c8c11c5fad6" formatted="false">"Folder access denied"</string>
+    <string name="ox_72a50ac9b558862a" formatted="false">"Folder unavailable"</string>
+    <string name="ox_f411a1fb62758b4c" formatted="false">"Free"</string>
+    <string name="ox_0500d785dbc4cfc5" formatted="false">"Free position"</string>
+    <string name="ox_acad3e69f2965463" formatted="false">"GLFW event wait"</string>
+    <string name="ox_bddb175159fd2d57" formatted="false">"Game default"</string>
+    <string name="ox_233497505603ce2f" formatted="false">"Game language"</string>
+    <string name="ox_8da7edfe7189432c" formatted="false">"Gamepad"</string>
+    <string name="ox_c910d474dcd724bf" formatted="false">"General"</string>
+    <string name="ox_3a0b9abd2876be29" formatted="false">"Glow Intensity"</string>
+    <string name="ox_9cebc5e82e4f26f0" formatted="false">"Green normal, yellow warm, orange hot, red warning. Drag to move."</string>
+    <string name="ox_e2829a5778766541" formatted="false">"Grid only"</string>
+    <string name="ox_d9a37b315651ccae" formatted="false">"Grid · 8 pt"</string>
+    <string name="ox_5dc679a6294da33b" formatted="false">"Grid · free"</string>
+    <string name="ox_682877a4272280d1" formatted="false">"Guard bottom swipe"</string>
+    <string name="ox_8dd65d0952ed144c" formatted="false">"Guide"</string>
+    <string name="ox_9cd0a1a1e58efe19" formatted="false">"Gyroscope"</string>
+    <string name="ox_13fa403e4e34376f" formatted="false">"Gyroscope, %"</string>
+    <string name="ox_1dda578b5c856603" formatted="false">"Haptic Feedback"</string>
+    <string name="ox_fd4705a30cb44582" formatted="false">"Haptics"</string>
+    <string name="ox_ee2556352ebb644b" formatted="false">"Heat"</string>
+    <string name="ox_b0f201962a915811" formatted="false">"Heavy · shaders"</string>
+    <string name="ox_9c093b1c617bd088" formatted="false">"Height, pt"</string>
+    <string name="ox_ddcc1ac4a5385c95" formatted="false">"Hexagon"</string>
+    <string name="ox_f40a6bd969ef74eb" formatted="false">"Hidden in streamer mode"</string>
+    <string name="ox_81dff1f07578c211" formatted="false">"Hide controls with gamepad"</string>
+    <string name="ox_9e7656ce566a3351" formatted="false">"Hide with controller"</string>
+    <string name="ox_0e76960093379060" formatted="false">"History"</string>
+    <string name="ox_0ec53894d0324077" formatted="false">"Hot"</string>
+    <string name="ox_5a2c31c08529703e" formatted="false">"Hotbar gestures"</string>
+    <string name="ox_a35abcd6dac9a2e5" formatted="false">"Icon"</string>
+    <string name="ox_948b8cacc79406ac" formatted="false">"Icon · JSON · QR"</string>
+    <string name="ox_2cff9baabf56ca00" formatted="false">"Import"</string>
+    <string name="ox_43b72f74f1afb7a9" formatted="false">"Import (.jar)"</string>
+    <string name="ox_ba97da12793f0d59" formatted="false">"Import (.zip)"</string>
+    <string name="ox_ad4cc4db0aabd8b0" formatted="false">"Import World"</string>
+    <string name="ox_49031ff6c7d02e81" formatted="false">"Import into selected instance?"</string>
+    <string name="ox_c9146139c9d3cbf2" formatted="false">"Import verified JAR"</string>
+    <string name="ox_5352aa26d53cd38f" formatted="false">"In sequence"</string>
+    <string name="ox_b1fb87b7b08ea5ab" formatted="false">"In-game window"</string>
+    <string name="ox_42db641287449911" formatted="false">"Include controls"</string>
+    <string name="ox_24ddebf203277996" formatted="false">"Incompatible Java version"</string>
+    <string name="ox_92a0a865c3acf1b8" formatted="false">"Incompatible project or dependency"</string>
+    <string name="ox_1a2e5104bb7a7f01" formatted="false">"Input settings"</string>
+    <string name="ox_569ca49f4aaf7846" formatted="false">"Install"</string>
+    <string name="ox_b5c14eccd6442f53" formatted="false">"Install Fabric"</string>
+    <string name="ox_d7c0f1331f662035" formatted="false">"Install modpack in a new instance?"</string>
+    <string name="ox_a30c552d48fe3fd4" formatted="false">"Install only trusted archives and JAR files."</string>
+    <string name="ox_2cee7aafedf4fea6" formatted="false">"Installation complete"</string>
+    <string name="ox_f8b32f4e92bd84ce" formatted="false">"Installed"</string>
+    <string name="ox_8048ed19846eb9ff" formatted="false">"Instance "</string>
+    <string name="ox_30ab43dd7ef9c71b" formatted="false">"Instance %@"</string>
+    <string name="ox_ffa5befb047bda64" formatted="false">"Instance changed"</string>
+    <string name="ox_78d31d2be59b29f1" formatted="false">"Instance folder unavailable"</string>
+    <string name="ox_0bf3adab0777d9f7" formatted="false">"Instance name"</string>
+    <string name="ox_aa8c181ac3381dcd" formatted="false">"Instances"</string>
+    <string name="ox_9b267b420264ae8b" formatted="false">"Instances &amp; Versions"</string>
+    <string name="ox_8027f432a7fb7c27" formatted="false">"Interface language"</string>
+    <string name="ox_ed599c8dea4c8c3f" formatted="false">"Invalid Unicode escape"</string>
+    <string name="ox_0a099ab27cb511a7" formatted="false">"Invalid dependency"</string>
+    <string name="ox_1b61d6cd11acf1f0" formatted="false">"Invalid folder"</string>
+    <string name="ox_4b9bdb7001987471" formatted="false">"Invalid layout"</string>
+    <string name="ox_04cb88df16cc6a23" formatted="false">"Invalid macro"</string>
+    <string name="ox_b9569afa07016e57" formatted="false">"Invalid or unsupported TOML"</string>
+    <string name="ox_f48e372cc3ae5e58" formatted="false">"Invalid profile"</string>
+    <string name="ox_12d11c68c80145c5" formatted="false">"Invalid server response."</string>
+    <string name="ox_758f487fe8e9fcc5" formatted="false">"Inventory"</string>
+    <string name="ox_00eb9432b2f17ce0" formatted="false">"Invert X axis"</string>
+    <string name="ox_9ea22d9740ace9e3" formatted="false">"Islands"</string>
+    <string name="ox_bf75e4148c73854b" formatted="false">"JAR size mismatch."</string>
+    <string name="ox_bb1746641c6795c2" formatted="false">"JIT active"</string>
+    <string name="ox_bc5fe8d13a83854b" formatted="false">"JIT required"</string>
+    <string name="ox_cd0c63bfe654ab41" formatted="false">"JSON copied"</string>
+    <string name="ox_875ff9aec75bab9f" formatted="false">"JVM Arguments"</string>
+    <string name="ox_e398e1c37d738c96" formatted="false">"JVM arguments"</string>
+    <string name="ox_e89c874ecf677a2a" formatted="false">"JVM default"</string>
+    <string name="ox_ade542ee0715c473" formatted="false">"JVM defaults · no extra background limit"</string>
+    <string name="ox_6cc7d3ed009dd8ce" formatted="false">"Java Auto"</string>
+    <string name="ox_1a25fc29055267ae" formatted="false">"Java Runtime"</string>
+    <string name="ox_1313d5b746b6a8b6" formatted="false">"Java memory, MiB"</string>
+    <string name="ox_5e4b076857f627dc" formatted="false">"Java parallelism"</string>
+    <string name="ox_75565cde8bb86e77" formatted="false">"Java ran out of memory"</string>
+    <string name="ox_9ee0ca3e24d60ea0" formatted="false">"Jump"</string>
+    <string name="ox_2a5439fab11b2f92" formatted="false">"Keep a Menu button and check layout values."</string>
+    <string name="ox_69a9b1a40afb0f00" formatted="false">"Keep a Menu button. Up to 40 buttons."</string>
+    <string name="ox_d03d9584286764ad" formatted="false">"Key codes must be 32–348, up to four"</string>
+    <string name="ox_1d7128327c6ff5e1" formatted="false">"Keys"</string>
+    <string name="ox_a6ff4ed2aef148fb" formatted="false">"Keyboard &amp; Mouse"</string>
+    <string name="ox_f0d66a79c138e951" formatted="false">"Keys"</string>
+    <string name="ox_0e66373f45dcf3dd" formatted="false">"Label"</string>
+    <string name="ox_1630a6d56be489d9" formatted="false">"Label and macro"</string>
+    <string name="ox_14e9f0c33b73c89b" formatted="false">"Label exceeds 32 characters"</string>
+    <string name="ox_ab80540d98d27456" formatted="false">"Large"</string>
+    <string name="ox_f3cef8a81918d41f" formatted="false">"Large buttons"</string>
+    <string name="ox_932010b55b8591bf" formatted="false">"Last instance"</string>
+    <string name="ox_63abe4ec7c6cc5c7" formatted="false">"Last played"</string>
+    <string name="ox_73b6e48a1b552d11" formatted="false">"Later"</string>
+    <string name="ox_6f887049b6af1bc9" formatted="false">"Latest recordings · all builds"</string>
+    <string name="ox_5570b6b830bb5e0d" formatted="false">"Launch anyway"</string>
+    <string name="ox_0de27a44df8beb68" formatted="false">"Launch last instance"</string>
+    <string name="ox_02a3fda8c8b651dd" formatted="false">"Launch selected instance"</string>
+    <string name="ox_c126349f1e80053c" formatted="false">"Launch splash"</string>
+    <string name="ox_a6f90e03c4f22007" formatted="false">"Launching…"</string>
+    <string name="ox_1fb70db9c30badee" formatted="false">"Layers · %@/40"</string>
+    <string name="ox_6fbcffed7f590c10" formatted="false">"Layout QR"</string>
+    <string name="ox_3ed4cf7564bbb9cd" formatted="false">"Layout not applied"</string>
+    <string name="ox_cb116054f56984dd" formatted="false">"Legacy / Input"</string>
+    <string name="ox_2ddbf5fe043d4192" formatted="false">"Lets the CPU idle between events. Compare smoothness after restarting."</string>
+    <string name="ox_dc20b3d5d2cddf82" formatted="false">"Library"</string>
+    <string name="ox_eecb4a4c85097ae1" formatted="false">"Library download failed"</string>
+    <string name="ox_0f76612084a51acf" formatted="false">"Library repaired"</string>
+    <string name="ox_dbcd5e7bb7a0f538" formatted="false">"Light"</string>
+    <string name="ox_2c6fb5f3677ebbc1" formatted="false">"Light graphics (optional)"</string>
+    <string name="ox_f0015f839ce5da9b" formatted="false">"Light · 4 GB"</string>
+    <string name="ox_fcdc7c33c89c5cca" formatted="false">"Link layout"</string>
+    <string name="ox_d65b15c589d21899" formatted="false">"Link to instance"</string>
+    <string name="ox_581575a99bf5944b" formatted="false">"Linked folders are unsupported"</string>
+    <string name="ox_ca20ba416bf31af4" formatted="false">"Lists match"</string>
+    <string name="ox_b72f1b605b360944" formatted="false">"Live Activity"</string>
+    <string name="ox_1891670ede526c86" formatted="false">"Loader"</string>
+    <string name="ox_1eaed64bcbe4070e" formatted="false">"Loader setup requires restarting the launcher."</string>
+    <string name="ox_2b206b5368f55f2d" formatted="false">"Loader unavailable"</string>
+    <string name="ox_8c31e6e7223097e2" formatted="false">"Local"</string>
+    <string name="ox_7e81211f7306f48a" formatted="false">"Local notes"</string>
+    <string name="ox_e605d87eeb970cd7" formatted="false">"Local player"</string>
+    <string name="ox_fd7eb6f9371ede9f" formatted="false">"Local preview only · no account upload"</string>
+    <string name="ox_24677ae61500b3e6" formatted="false">"Local profile"</string>
+    <string name="ox_3b1acc33dbeac518" formatted="false">"Local profiles"</string>
+    <string name="ox_ea2100dc89ae9fe2" formatted="false">"Logs"</string>
+    <string name="ox_a5f230c977a2fb0d" formatted="false">"Long press, ms"</string>
+    <string name="ox_ddfb2474dc895fc4" formatted="false">"Longest interval between frames in the last second."</string>
+    <string name="ox_12fceb49a96c2eda" formatted="false">"Low memory"</string>
+    <string name="ox_a41bee61f97337ca" formatted="false">"Make a ZIP available here, then activate it in the game."</string>
+    <string name="ox_b0b9fe24ffa96291" formatted="false">"Manual"</string>
+    <string name="ox_bb5f521f564b7a0f" formatted="false">"Manual XYZ label"</string>
+    <string name="ox_fe4273fcf7164cc3" formatted="false">"Manual limit applies only with automatic allocation off."</string>
+    <string name="ox_648e0be9062d7d8c" formatted="false">"Max FPS"</string>
+    <string name="ox_66c9ab177708cbc6" formatted="false">"Maximum"</string>
+    <string name="ox_8e588cd187741f1c" formatted="false">"Medium"</string>
+    <string name="ox_247ac451863f1ed5" formatted="false">"Memory and heat on Home"</string>
+    <string name="ox_99af6606ff9d6cd5" formatted="false">"Menu"</string>
+    <string name="ox_16354e9c0bbc9eac" formatted="false">"Menu cannot send commands"</string>
+    <string name="ox_68872e444d1cf843" formatted="false">"Menu is needed to exit. You can move it."</string>
+    <string name="ox_4d37d8dee5d23794" formatted="false">"Metadata available"</string>
+    <string name="ox_451a901deedb2adb" formatted="false">"Metal diagnostics"</string>
+    <string name="ox_649e54d1121a5379" formatted="false">"Migrate mods"</string>
+    <string name="ox_d46256b836aea5f6" formatted="false">"Minecraft 1.20–1.21.x · Enter a host or IP with optional port. Servers requiring online authentication need a compatible account."</string>
+    <string name="ox_02b04454b89d5a44" formatted="false">"Mirror for left hand"</string>
+    <string name="ox_5915d1e15e283f09" formatted="false">"Missing dependency"</string>
+    <string name="ox_6bb635bd0d71179b" formatted="false">"Missing instance"</string>
+    <string name="ox_dfc5e81f3f788858" formatted="false">"Missing ru_ru.json"</string>
+    <string name="ox_acdcd9f4aa64f9c6" formatted="false">"Missing trusted checksum"</string>
+    <string name="ox_c7242114cf32a963" formatted="false">"Mod Manager"</string>
+    <string name="ox_71c52255f295d773" formatted="false">"Mod and pack filenames match"</string>
+    <string name="ox_911b5c8461a1f3b1" formatted="false">"Mod checksum mismatch."</string>
+    <string name="ox_34f09759cb251b2e" formatted="false">"Mod conflict"</string>
+    <string name="ox_588ddd63873653b3" formatted="false">"Modded"</string>
+    <string name="ox_5e23ec6a300dc60a" formatted="false">"Mode"</string>
+    <string name="ox_fa8a67ceb25166b9" formatted="false">"Modpacks"</string>
+    <string name="ox_662e29491c8ad6b9" formatted="false">"Modrinth · mod name"</string>
+    <string name="ox_6e58b577a084052a" formatted="false">"Mods"</string>
+    <string name="ox_9c98e1710ed18b01" formatted="false">"Mods &amp; Packs"</string>
+    <string name="ox_6bfb0ca809cf67f6" formatted="false">"Mods and required libraries"</string>
+    <string name="ox_d47d7cb0e4f8fd2b" formatted="false">"More"</string>
+    <string name="ox_0e9b3aa04e8a8308" formatted="false">"Mountains"</string>
+    <string name="ox_55c1520824a84d75" formatted="false">"Mouse"</string>
+    <string name="ox_6928a95547a820b6" formatted="false">"Mouse %@"</string>
+    <string name="ox_ad3199bd0c814157" formatted="false">"Mouse gestures"</string>
+    <string name="ox_8a4eecffce875ad3" formatted="false">"Move %@ to ObsidianX-Trash?"</string>
+    <string name="ox_9adcdf33dce13da7" formatted="false">"Move to Trash"</string>
+    <string name="ox_53798e648660e95f" formatted="false">"Moved to ObsidianX-Trash"</string>
+    <string name="ox_e9f589e95e58f0cb" formatted="false">"Multi-select"</string>
+    <string name="ox_a21df9e71d397e06" formatted="false">"Multiplier applied to editor sizes."</string>
+    <string name="ox_29a9c32da9f19312" formatted="false">"My instances"</string>
+    <string name="ox_dcd1d5223f73b3a9" formatted="false">"Name"</string>
+    <string name="ox_a022ad9098ecabad" formatted="false">"Name already in use"</string>
+    <string name="ox_7cf2093aa918ef97" formatted="false">"Name already saved with different casing. Select it from the list."</string>
+    <string name="ox_2255c1be8e0ec928" formatted="false">"Name · 3–16 (A–Z, 0–9, _)"</string>
+    <string name="ox_89a381e457cef8c7" formatted="false">"Nether Crimson"</string>
+    <string name="ox_35c832b9ba9f34be" formatted="false">"New / "</string>
+    <string name="ox_edbf7a79adf3b08d" formatted="false">"New Instance"</string>
+    <string name="ox_504cd331b4581c84" formatted="false">"News &amp; Shortcuts"</string>
+    <string name="ox_8bd39b31e5a90880" formatted="false">"No CSV recordings"</string>
+    <string name="ox_5a06ed18ca737f60" formatted="false">"No Russian translation in pack"</string>
+    <string name="ox_7dede7adfc7aea3a" formatted="false">"No backups"</string>
+    <string name="ox_97a824c038a0d811" formatted="false">"No compatible Fabric release · "</string>
+    <string name="ox_50020a3d4a58cf62" formatted="false">"No compatible JAR up to 64 MB."</string>
+    <string name="ox_cd8ae5fd4137b24a" formatted="false">"No compatible mods found"</string>
+    <string name="ox_9c7d2d30c01dd633" formatted="false">"No game samples saved.\n"</string>
+    <string name="ox_5236ef400099f8b7" formatted="false">"No installed mods match."</string>
+    <string name="ox_b8147082446ceb21" formatted="false">"No instance"</string>
+    <string name="ox_2df01a03ff43400b" formatted="false">"No matches"</string>
+    <string name="ox_a69945a2288c1149" formatted="false">"No matches. Change your search."</string>
+    <string name="ox_15c518869181156d" formatted="false">"No matching files in %@/"</string>
+    <string name="ox_290f71f421a922ee" formatted="false">"No matching instances"</string>
+    <string name="ox_f502267deff4108d" formatted="false">"No sessions yet"</string>
+    <string name="ox_a1c2e3420d89236c" formatted="false">"No stable loader for this version."</string>
+    <string name="ox_b5b1b688744e15f9" formatted="false">"No updates found"</string>
+    <string name="ox_bf2aa337ba6da262" formatted="false">"No versions on device yet."</string>
+    <string name="ox_73f0a477803a36e8" formatted="false">"Nonzero exits · 7 days"</string>
+    <string name="ox_a7248eeb45eb1ce2" formatted="false">"Normal"</string>
+    <string name="ox_f9883efed0a0f269" formatted="false">"Not migrated or skipped"</string>
+    <string name="ox_84252475006215d6" formatted="false">"OLED black"</string>
+    <string name="ox_49de94589903fbe6" formatted="false">"Obsidian Purple"</string>
+    <string name="ox_ca7981b46ecf2c17" formatted="false">"Off"</string>
+    <string name="ox_43e2434368e1820a" formatted="false">"Off allows automatic hiding. On gives the game priority at bottom and right. The indicator may stay visible."</string>
+    <string name="ox_a1794783aab72d20" formatted="false">"Offline"</string>
+    <string name="ox_26a5ba6f432a7334" formatted="false">"Offline profile"</string>
+    <string name="ox_01f2274032106941" formatted="false">"Old world backups"</string>
+    <string name="ox_130011756125313c" formatted="false">"On"</string>
+    <string name="ox_d822e6257a23a940" formatted="false">"On device"</string>
+    <string name="ox_dcafe898a46c1f0a" formatted="false">"One sample per second in app files. Enable before launch."</string>
+    <string name="ox_91ead889e785187b" formatted="false">"Only unfinished downloads and archived logs older than seven days are removed."</string>
+    <string name="ox_d9fa5cff0ab79a1f" formatted="false">"Onscreen Touch"</string>
+    <string name="ox_9e2399dba809ab26" formatted="false">"Opacity %.0f %%"</string>
+    <string name="ox_039ecafb38ac7e72" formatted="false">"Opacity, %"</string>
+    <string name="ox_7f5c8fbb294f344e" formatted="false">"Open Versions and choose Fabric for 1.17 or later."</string>
+    <string name="ox_f698263c1286ae4f" formatted="false">"Open source · GPLv3"</string>
+    <string name="ox_aa5f530acb509a35" formatted="false">"Optimize"</string>
+    <string name="ox_507e3ef9fdc0de8e" formatted="false">"Overheating"</string>
+    <string name="ox_0c5a577422750a00" formatted="false">"Overlaps · %ld"</string>
+    <string name="ox_824a28f47bd8a6d9" formatted="false">"Overlay CPU usage"</string>
+    <string name="ox_f26b0780291038b5" formatted="false">"Overlay background"</string>
+    <string name="ox_f53a7ab988e2f462" formatted="false">"PLAY"</string>
+    <string name="ox_1881fef50ae22fff" formatted="false">"Pack download failed"</string>
+    <string name="ox_50d0cceb2f7a1090" formatted="false">"Paint"</string>
+    <string name="ox_756c162c6b698dae" formatted="false">"Peak frame time"</string>
+    <string name="ox_442aded87a55aa8c" formatted="false">"Performance"</string>
+    <string name="ox_ec35b8de8fd81a96" formatted="false">"Performance history"</string>
+    <string name="ox_1fe72d66f1667c86" formatted="false">"Pick a loader to search mods"</string>
+    <string name="ox_436e61016e26fcb7" formatted="false">"Play"</string>
+    <string name="ox_64aee8c6cbd026d9" formatted="false">"Player"</string>
+    <string name="ox_980092fe97a77ebe" formatted="false">"Please wait for the version list."</string>
+    <string name="ox_72e9a59f5a1d6289" formatted="false">"Port"</string>
+    <string name="ox_d7f9f7bf0e6481b5" formatted="false">"Position reset"</string>
+    <string name="ox_c67fbd719aa22956" formatted="false">"Position, resize and adjust opacity for this instance."</string>
+    <string name="ox_848e96567d6b48d5" formatted="false">"Power"</string>
+    <string name="ox_2578bb924c4f9843" formatted="false">"Precise touch"</string>
+    <string name="ox_c959b726c8fe2809" formatted="false">"Preview · Java "</string>
+    <string name="ox_c63eb6720c6e8849" formatted="false">"Private"</string>
+    <string name="ox_d696a35bdd1883da" formatted="false">"Profile"</string>
+    <string name="ox_6895f60c460b0394" formatted="false">"Profile already exists."</string>
+    <string name="ox_e69d08d1423530ab" formatted="false">"Profile applied"</string>
+    <string name="ox_338dd076726a8b89" formatted="false">"Protocol matches"</string>
+    <string name="ox_65aa71f1ad4e2ad2" formatted="false">"PvP / Max FPS"</string>
+    <string name="ox_3e37affb8f8f9c61" formatted="false">"QR · compare only\n"</string>
+    <string name="ox_11560806dad792e2" formatted="false">"Quality / Shaders"</string>
+    <string name="ox_9f49fadb6a863305" formatted="false">"Quick"</string>
+    <string name="ox_c4e6cd63cfbd91e4" formatted="false">"Quick command"</string>
+    <string name="ox_201112c8ef03d370" formatted="false">"Quick command bar"</string>
+    <string name="ox_bf4b0c03c646add9" formatted="false">"RAM"</string>
+    <string name="ox_d989479af0dfd862" formatted="false">"RAM Auto"</string>
+    <string name="ox_063f075c6190dde8" formatted="false">"RAM · Auto at launch"</string>
+    <string name="ox_af6aeb4fbc43349d" formatted="false">"Read QR from file"</string>
+    <string name="ox_690dbe9dc0993c42" formatted="false">"Recent"</string>
+    <string name="ox_ce9bac1bbde8c9b9" formatted="false">"Recent session"</string>
+    <string name="ox_e80a443f4c2a8785" formatted="false">"Record CSV samples"</string>
+    <string name="ox_0306996228eb0b74" formatted="false">"Rectangle"</string>
+    <string name="ox_d428c9251a7eb67b" formatted="false">"Reduce background load"</string>
+    <string name="ox_fae75018276afa77" formatted="false">"Refresh catalog"</string>
+    <string name="ox_39908be9ee9f9cc5" formatted="false">"Refresh server status every 30s"</string>
+    <string name="ox_b455784ab5307277" formatted="false">"Regular"</string>
+    <string name="ox_1254829bd9996472" formatted="false">"Release notes"</string>
+    <string name="ox_1a6f7cae06cc1fc9" formatted="false">"Releases"</string>
+    <string name="ox_bf0a72a8d854198f" formatted="false">"Remove button"</string>
+    <string name="ox_8b4d628eb81d0a21" formatted="false">"Remove cape"</string>
+    <string name="ox_3064d79a295cefe4" formatted="false">"Rename"</string>
+    <string name="ox_8aca067ddec9e4a3" formatted="false">"Rename save folder"</string>
+    <string name="ox_6d89eb7d09385649" formatted="false">"Render"</string>
+    <string name="ox_3e2adb01780e0662" formatted="false">"Render distance in chunks"</string>
+    <string name="ox_9deb780b4331c60e" formatted="false">"Renderer"</string>
+    <string name="ox_b944f8fc48bd8e4f" formatted="false">"Renderer error"</string>
+    <string name="ox_13d6ff07b8a5d792" formatted="false">"Repository"</string>
+    <string name="ox_944d29ad0c65b775" formatted="false">"Requires Iris or Oculus and Heavy weight for shaders."</string>
+    <string name="ox_05beda794e4053d1" formatted="false">"Reserves room for graphics and iOS when starting Java."</string>
+    <string name="ox_daee7606b339f3c3" formatted="false">"Reset"</string>
+    <string name="ox_9242e12fb432d6d3" formatted="false">"Reset Defaults"</string>
+    <string name="ox_032b7d4da8c30dae" formatted="false">"Reset launcher preferences?"</string>
+    <string name="ox_047b3fa70eb7cf6d" formatted="false">"Reset overlay position"</string>
+    <string name="ox_332529d60fe62e92" formatted="false">"Reset theme, memory mode and launch overrides. Existing game files, accounts and worlds stay intact."</string>
+    <string name="ox_5c92bc3852add080" formatted="false">"Reset this config"</string>
+    <string name="ox_6b9817d31a79ac0f" formatted="false">"Resolution, %"</string>
+    <string name="ox_644a41bb25b035b4" formatted="false">"Resource Packs"</string>
+    <string name="ox_91cf103de982ac35" formatted="false">"Resource pack"</string>
+    <string name="ox_a76e13b9839270eb" formatted="false">"Restore"</string>
+    <string name="ox_c1d32c06318feefa" formatted="false">"Restore backup?"</string>
+    <string name="ox_f7cc25c05532555e" formatted="false">"Restore options"</string>
+    <string name="ox_7ee9e26e683ad5c0" formatted="false">"Restore previous"</string>
+    <string name="ox_942087cc2d41e013" formatted="false">"Retry"</string>
+    <string name="ox_bf0ae8ab1c61ce9f" formatted="false">"Review mods before launch"</string>
+    <string name="ox_25c055f38ae27031" formatted="false">"Roll back recently added mods"</string>
+    <string name="ox_8a0dafe2865b2f62" formatted="false">"Rotation, °"</string>
+    <string name="ox_0a62cd800f27098e" formatted="false">"Rounded"</string>
+    <string name="ox_5aa56d341f1f2e2c" formatted="false">"Russian translations"</string>
+    <string name="ox_8a397e8c77cfc982" formatted="false">"SHA-512 (optional)"</string>
+    <string name="ox_ca34aecbdfda99eb" formatted="false">"SHA-512 (required)"</string>
+    <string name="ox_d24c55d662d96208" formatted="false">"Sample CPU threads"</string>
+    <string name="ox_1509f561f2416598" formatted="false">"Save"</string>
+    <string name="ox_8cd9940a9d000ea4" formatted="false">"Save a layout first"</string>
+    <string name="ox_ad1500de14766a87" formatted="false">"Save folder renamed"</string>
+    <string name="ox_ea2c9daa1a058a8b" formatted="false">"Saved locally"</string>
+    <string name="ox_60df9d8145be3d23" formatted="false">"Saved to World-Backups"</string>
+    <string name="ox_258ec83e762eb536" formatted="false">"Saved with backup"</string>
+    <string name="ox_2526777460dfaccb" formatted="false">"Saves &amp; Worlds"</string>
+    <string name="ox_f102986b39effb31" formatted="false">"Scale"</string>
+    <string name="ox_9ea43b024d932a02" formatted="false">"Screenshot preview"</string>
+    <string name="ox_067348ce68943b63" formatted="false">"Screenshots"</string>
+    <string name="ox_49c266baaaa70981" formatted="false">"Search"</string>
+    <string name="ox_d9a088960c92ea73" formatted="false">"Search instances..."</string>
+    <string name="ox_d806f2e97e1ae6cd" formatted="false">"Search log"</string>
+    <string name="ox_e2b1fdfa6d96273d" formatted="false">"Search mods &amp; modpacks…"</string>
+    <string name="ox_bbbadfc239fc3aa2" formatted="false">"Search online"</string>
+    <string name="ox_f4b804146f82c4f8" formatted="false">"Searching Modrinth…"</string>
+    <string name="ox_381a8e9699052f3a" formatted="false">"Seconds"</string>
+    <string name="ox_367ef06b8fbf3aaa" formatted="false">"Seed"</string>
+    <string name="ox_2a78025de6aae5e7" formatted="false">"Select"</string>
+    <string name="ox_af3c0cc0710a8c3f" formatted="false">"Select a Fabric instance to browse compatible mods."</string>
+    <string name="ox_5b0e0f8b76e0eea0" formatted="false">"Select a profile and check the buttons."</string>
+    <string name="ox_2c32597268520b7d" formatted="false">"Select a version first"</string>
+    <string name="ox_249765e021e9b530" formatted="false">"Select a world folder containing level.dat to import."</string>
+    <string name="ox_8be48921f699ea67" formatted="false">"Select an archive"</string>
+    <string name="ox_91ac02af7641c124" formatted="false">"Select instance"</string>
+    <string name="ox_beeff72f70021c9f" formatted="false">"Select snapshot"</string>
+    <string name="ox_bd60f0bc71182763" formatted="false">"Selected · %@"</string>
+    <string name="ox_1c8eda9888e4407e" formatted="false">"Send chat commands"</string>
+    <string name="ox_e3daa79eaf6975f8" formatted="false">"Send to back"</string>
+    <string name="ox_46cced9502ce4ae9" formatted="false">"Send when tapping label"</string>
+    <string name="ox_aef7de28d52977f1" formatted="false">"Server"</string>
+    <string name="ox_8be89710b2f1d0c5" formatted="false">"Server address"</string>
+    <string name="ox_9fbf65ac2132aa98" formatted="false">"Server only · saved in plugins/"</string>
+    <string name="ox_9dc41d063a62e8a0" formatted="false">"Server plugin"</string>
+    <string name="ox_fea9f80c25643b8c" formatted="false">"Server plugins"</string>
+    <string name="ox_f0ccc3dd4ada5549" formatted="false">"Server response %ld"</string>
+    <string name="ox_2105c5e89fefa9c8" formatted="false">"Server · DNS or IPv4"</string>
+    <string name="ox_6959b4159575d8dd" formatted="false">"Session"</string>
+    <string name="ox_74a883a037bc227f" formatted="false">"Settings"</string>
+    <string name="ox_c2385aa66c95026c" formatted="false">"Shader"</string>
+    <string name="ox_ce323f074444c4ff" formatted="false">"Shaders"</string>
+    <string name="ox_29887a5ff9846ccc" formatted="false">"Share"</string>
+    <string name="ox_4581a9491c064902" formatted="false">"Share build card"</string>
+    <string name="ox_f6f1db757773659a" formatted="false">"Share diagnostics"</string>
+    <string name="ox_436ddb0f76bf6ae2" formatted="false">"Shrink all by 15%"</string>
+    <string name="ox_0b184bc5d5341998" formatted="false">"Sign Out"</string>
+    <string name="ox_1fc91201eedbfcb7" formatted="false">"Skin"</string>
+    <string name="ox_c5d3d907c8c31f80" formatted="false">"Skin studio"</string>
+    <string name="ox_ab117b2876b3f22d" formatted="false">"Skip game downloads. Install the version first."</string>
+    <string name="ox_cfa1a2e7a76de8c0" formatted="false">"Smooth lighting"</string>
+    <string name="ox_f187f78e07efb26e" formatted="false">"Snapshots"</string>
+    <string name="ox_5c400fa961143e63" formatted="false">"Snapshots  /  Modded  /  Other Versions"</string>
+    <string name="ox_376453811042f536" formatted="false">"Sneak"</string>
+    <string name="ox_8cb8ad5c0bb6e24f" formatted="false">"Some files could not be checked or changed."</string>
+    <string name="ox_fdc0c7549c6cc492" formatted="false">"Source and feedback"</string>
+    <string name="ox_806e703bf58b1a18" formatted="false">"Sources unavailable"</string>
+    <string name="ox_20eac5aae274985f" formatted="false">"Space"</string>
+    <string name="ox_45e5a7ce11af5f24" formatted="false">"Space-separated GLFW codes"</string>
+    <string name="ox_5ccda7f08fd1a2d1" formatted="false">"Spectator"</string>
+    <string name="ox_fd04788626e5f87b" formatted="false">"Sprint"</string>
+    <string name="ox_ef6691545d2c5523" formatted="false">"Standard"</string>
+    <string name="ox_e4bb9f1ece9af926" formatted="false">"Start"</string>
+    <string name="ox_5eed7e9fc8f3cd68" formatted="false">"Start over"</string>
+    <string name="ox_f7fbc7b398c2a7a9" formatted="false">"Stop music"</string>
+    <string name="ox_f62581a159598068" formatted="false">"Storage Doctor"</string>
+    <string name="ox_d64a2e45e0d8ce92" formatted="false">"Streamer Mode"</string>
+    <string name="ox_0aa91af2ec4c1fd7" formatted="false">"Studio"</string>
+    <string name="ox_275dbda9dedbb4a2" formatted="false">"Sunset"</string>
+    <string name="ox_8302496de0ace160" formatted="false">"Survival"</string>
+    <string name="ox_6ec282d40a8a71fe" formatted="false">"Swap"</string>
+    <string name="ox_9115e3bab99ff6e4" formatted="false">"Swap sticks"</string>
+    <string name="ox_3403025a54ca0b92" formatted="false">"Swipe to select item"</string>
+    <string name="ox_6725e7bbcd28f3a8" formatted="false">"System"</string>
+    <string name="ox_397185388cd2a34a" formatted="false">"System &amp; Privacy"</string>
+    <string name="ox_f0da6e248c227456" formatted="false">"TCP · %@ ms"</string>
+    <string name="ox_b1f9648aee7e3dfd" formatted="false">"Taps pass through unless dragging is enabled."</string>
+    <string name="ox_0c5f43dab0fcd371" formatted="false">"The last five config and mods snapshots are retained. Select a folder to export."</string>
+    <string name="ox_2ccda569b86e4284" formatted="false">"Theme applied"</string>
+    <string name="ox_2b595a2e56b4b244" formatted="false">"Thermal FPS limit"</string>
+    <string name="ox_d6994ce3ee3d229c" formatted="false">"This iOS version or signature does not support alternate icons."</string>
+    <string name="ox_9718cc761cfd5810" formatted="false">"Timed out"</string>
+    <string name="ox_330e6de0a0e3008f" formatted="false">"Together"</string>
+    <string name="ox_b9cb1cdf667d0b70" formatted="false">"Too much data for QR. Use JSON."</string>
+    <string name="ox_ea93d6a262ecb87a" formatted="false">"Tools"</string>
+    <string name="ox_68ff6928b263d56f" formatted="false">"Touch Controls"</string>
+    <string name="ox_806f9fcb4ef594c0" formatted="false">"Touch Sensitivity"</string>
+    <string name="ox_50f5008d255cfe9b" formatted="false">"Trial launch"</string>
+    <string name="ox_40132ac00965ce5f" formatted="false">"Turn off Streamer Mode to show player names."</string>
+    <string name="ox_026c5d8d94934385" formatted="false">"Turn off all covers to restore the crystal."</string>
+    <string name="ox_b57ef478f9bacbf9" formatted="false">"Ungroup"</string>
+    <string name="ox_7ef8915e1b39db40" formatted="false">"Unknown action"</string>
+    <string name="ox_28e2868e79af9252" formatted="false">"Unknown instance"</string>
+    <string name="ox_21f8d5364b4c53b4" formatted="false">"Unknown mod"</string>
+    <string name="ox_3bd56c923615d5fc" formatted="false">"Unknown preset"</string>
+    <string name="ox_ed51cfeff0d96984" formatted="false">"Unknown project"</string>
+    <string name="ox_35026c9889978789" formatted="false">"Unsupported or oversized download"</string>
+    <string name="ox_4a44d75adc343fcd" formatted="false">"Unsupported runtime or renderer"</string>
+    <string name="ox_a4370274f76c0031" formatted="false">"Unsupported source %@ for %@"</string>
+    <string name="ox_d2fca976e3cd8eb1" formatted="false">"Unused bundled Java"</string>
+    <string name="ox_33c8e8de41c3a351" formatted="false">"Unverified"</string>
+    <string name="ox_f42f294bc72b7aad" formatted="false">"Up to 4 keys. Use 87 32 for W and space. Leave empty to restore the primary action."</string>
+    <string name="ox_c74a518f48939ca2" formatted="false">"Update all mods"</string>
+    <string name="ox_df0e36634aab7260" formatted="false">"Update title in level.dat"</string>
+    <string name="ox_22e2bada8f1c65cd" formatted="false">"Updates"</string>
+    <string name="ox_fe21dc1500b6e8eb" formatted="false">"Updates and translations"</string>
+    <string name="ox_b086e01fbf488669" formatted="false">"Upload Wallpaper"</string>
+    <string name="ox_1db0b15d88d81a24" formatted="false">"Use /rtp, /home, /spawn, /back, /help or /tp Name"</string>
+    <string name="ox_8400cadaf1c45b44" formatted="false">"Use 3–16 Latin letters, digits or underscores."</string>
+    <string name="ox_57a60d92f3849cfa" formatted="false">"Use a 64×64 skin or 64×32 cape PNG"</string>
+    <string name="ox_401754afc59f81dd" formatted="false">"Use an HTTPS address"</string>
+    <string name="ox_32399ce645d2e7ad" formatted="false">"Use one line of up to 1024 characters."</string>
+    <string name="ox_8442cf0fe2e5e4b5" formatted="false">"Uses automatic JVM settings and event waits. Disables Metal diagnostics, CSV, debugging and thread sampling."</string>
+    <string name="ox_bb2ac8f1d0b6855f" formatted="false">"Velvet Red"</string>
+    <string name="ox_d8f22dea816cd68b" formatted="false">"Verbose log"</string>
+    <string name="ox_f89ea27036ac1d31" formatted="false">"Versions"</string>
+    <string name="ox_a9d002cacade460a" formatted="false">"Video &amp; Audio"</string>
+    <string name="ox_e42ffa9111d7b041" formatted="false">"View Crash Logs"</string>
+    <string name="ox_db51f7282b31d547" formatted="false">"View release"</string>
+    <string name="ox_11acf02e62a2224f" formatted="false">"Virtual mouse"</string>
+    <string name="ox_b10fb966d72063f5" formatted="false">"Volume"</string>
+    <string name="ox_bb471914387f18be" formatted="false">"Wait for the current download."</string>
+    <string name="ox_2186be521d845bb5" formatted="false">"Wait for the download to finish."</string>
+    <string name="ox_182a4bc7f6abd382" formatted="false">"Wait for the icon change to finish."</string>
+    <string name="ox_8bd24230ed20207a" formatted="false">"Wait for the launcher to finish."</string>
+    <string name="ox_64d965677e51143e" formatted="false">"Wallpaper or JSON import"</string>
+    <string name="ox_316f24288be59c83" formatted="false">"Warm"</string>
+    <string name="ox_0d8a3c7e5986dcf6" formatted="false">"Web Cache Cleared"</string>
+    <string name="ox_cc0c120ae30d1119" formatted="false">"Wi-Fi downloads"</string>
+    <string name="ox_00eb9d180563fae4" formatted="false">"Width, pt"</string>
+    <string name="ox_78ae647dc5544d22" formatted="false">"World"</string>
+    <string name="ox_7b2a087e189b47ad" formatted="false">"World details"</string>
+    <string name="ox_eaa77b8f45965a14" formatted="false">"World imported"</string>
+    <string name="ox_c352f69592797b27" formatted="false">"World is in use"</string>
+    <string name="ox_18f1b0bf915821d8" formatted="false">"Worlds"</string>
+    <string name="ox_868fd06357574cf4" formatted="false">"Worlds stay in the instance. Your name determines your UUID."</string>
+    <string name="ox_b168a49ecffc23cc" formatted="false">"Write failed"</string>
+    <string name="ox_08460cd29d92c3e4" formatted="false">"[hidden]"</string>
+    <string name="ox_b4011333d330c10d" formatted="false">"no known signatures"</string>
+    <string name="ox_f4e0937d74f84841" formatted="false">"off "</string>
+</resources>

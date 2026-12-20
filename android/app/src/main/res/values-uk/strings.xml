@@ -1,0 +1,678 @@
+<resources>
+    <string name="ox_d16afd8a7e062ef0" formatted="false">"\nВстановлюйте файли лише від надійних авторів."</string>
+    <string name="ox_ac754b26516a6464" formatted="false">"  Назад"</string>
+    <string name="ox_0411939cb2d73598" formatted="false">" · %u мс"</string>
+    <string name="ox_8c009890dd4e1a0b" formatted="false">" · Лише кеш"</string>
+    <string name="ox_9f40386430495efc" formatted="false">" · Мертва зона"</string>
+    <string name="ox_7661b2ed2d13460b" formatted="false">"%@ · JVM %d / фонові %d. Перезапустіть для застосування."</string>
+    <string name="ox_f8483ae852d4a10d" formatted="false">"+ Панель"</string>
+    <string name="ox_ddc905f858ea7413" formatted="false">"+ Макрос"</string>
+    <string name="ox_88a94d5036b355e0" formatted="false">"100% відповідає одному ядру."</string>
+    <string name="ox_45b38767d174bfce" formatted="false">"Сітка 12 пт"</string>
+    <string name="ox_9bb73dd75768dbff" formatted="false">"Досягнуто ліміту в 40 кнопок."</string>
+    <string name="ox_4efca0d10c5feb8e" formatted="false">"Про застосунок"</string>
+    <string name="ox_0bebe58b168715dc" formatted="false">"Колір акценту"</string>
+    <string name="ox_2426c33ea192a34d" formatted="false">"Прийняти дані"</string>
+    <string name="ox_64cff1319d2fd2cb" formatted="false">"Дія"</string>
+    <string name="ox_30fe112504a7d06e" formatted="false">"Активна збірка змінилася."</string>
+    <string name="ox_65b52e8c6521a21d" formatted="false">"Додати до обраного"</string>
+    <string name="ox_9c74d08316658468" formatted="false">"Додайте моди перед пробним запуском"</string>
+    <string name="ox_b890ed1286d7cc84" formatted="false">"Адреси приховано в режимі стримера"</string>
+    <string name="ox_9a3c16424750cbde" formatted="false">"Пригоди"</string>
+    <string name="ox_a52ace420f2175d0" formatted="false">"Усі"</string>
+    <string name="ox_167ccaf831ad7382" formatted="false">"Усе разом"</string>
+    <string name="ox_980709dd86c50fcc" formatted="false">"Усі гравці"</string>
+    <string name="ox_8550a78eac6771fa" formatted="false">"Виділена ОЗП"</string>
+    <string name="ox_44bb0e5fb3702293" formatted="false">"Живий фон"</string>
+    <string name="ox_12b9b4fa98370be2" formatted="false">"Аметист"</string>
+    <string name="ox_b7ffbf4b231039f5" formatted="false">"Потрібна App Group"</string>
+    <string name="ox_56244b12a99280f9" formatted="false">"Іконка"</string>
+    <string name="ox_745f0d42a9156c23" formatted="false">"Застосується під час наступного запуску зі спрощеною графікою."</string>
+    <string name="ox_31e392d1c0378bec" formatted="false">"Застосувати"</string>
+    <string name="ox_ac7d2763db6282ea" formatted="false">"Застосувати вибрані оновлення"</string>
+    <string name="ox_837cfbc630adbf8c" formatted="false">"Застосувати до збірки"</string>
+    <string name="ox_66f4804ee23ddc09" formatted="false">"Архів"</string>
+    <string name="ox_3b0063b13ca8803a" formatted="false">"Архівувати й видалити файл? Мод може створити його заново при запуску."</string>
+    <string name="ox_3dd3a14a3f05e03e" formatted="false">"Кеш ресурсів"</string>
+    <string name="ox_043c7ae32103fcab" formatted="false">"Призначити дію"</string>
+    <string name="ox_4cd548f3cc29cf9c" formatted="false">"Атака"</string>
+    <string name="ox_2e794ca5e3b0725e" formatted="false">"Автор / Telegram"</string>
+    <string name="ox_0286249762f7c943" formatted="false">"Авто"</string>
+    <string name="ox_419f60c1ba64e9e0" formatted="false">"Авто ОЗП"</string>
+    <string name="ox_6fd44befc9ea517d" formatted="false">"За обсягом пам’яті"</string>
+    <string name="ox_7bc52d7dfaf31def" formatted="false">"На 4 ГБ автоматично використовується один потік чанків. Стандартні параметри JVM збережено."</string>
+    <string name="ox_6286ab7ca44d907c" formatted="false">"Авто · "</string>
+    <string name="ox_8c5729389ca074b9" formatted="false">"Авто ▾"</string>
+    <string name="ox_bbb356b1cbec6051" formatted="false">"Автокопія"</string>
+    <string name="ox_6dec0d219786e542" formatted="false">"Автовиділення пам’яті"</string>
+    <string name="ox_e2a0dd8c011f87ff" formatted="false">"Зменшує навантаження, коли частота кадрів вища за частоту екрана."</string>
+    <string name="ox_76900f1bfd16c8d4" formatted="false">"Назад"</string>
+    <string name="ox_50e1dd8050cbe639" formatted="false">"Створити копію й відновити світ"</string>
+    <string name="ox_c21c38d1cc8bda35" formatted="false">"Розмиття фону"</string>
+    <string name="ox_bc51147d52aba178" formatted="false">"Створення копії…"</string>
+    <string name="ox_838557924a5cdfb2" formatted="false">"Резервна копія"</string>
+    <string name="ox_b31aa16ad1bad9a8" formatted="false">"Копіювання й встановлення"</string>
+    <string name="ox_3a899523f36b38bc" formatted="false">"Не вдалося створити копію. "</string>
+    <string name="ox_3334fee2c77fef82" formatted="false">"Копії"</string>
+    <string name="ox_5386ea5db81c8579" formatted="false">"Баланс"</string>
+    <string name="ox_c694accbc742f499" formatted="false">"Перед запуском · 3 локальні копії · Хмарний експорт у вибрану папку без очищення"</string>
+    <string name="ox_93775f4b2dd0b082" formatted="false">"Змішування біомів"</string>
+    <string name="ox_211d0bb8cf4f5b52" formatted="false">"Блок"</string>
+    <string name="ox_520cdb7e46095a83" formatted="false">"На передній план"</string>
+    <string name="ox_3227aa9666253f7a" formatted="false">"Огляд"</string>
+    <string name="ox_dd82ce354085fe0c" formatted="false">"Сумісні моди"</string>
+    <string name="ox_c05105a39e38ab01" formatted="false">"Переглянути версії"</string>
+    <string name="ox_d31de1a5c5c8ba2a" formatted="false">"Браузер"</string>
+    <string name="ox_0322d86707e0f759" formatted="false">"Перевищено ліміт збірки"</string>
+    <string name="ox_f8c3e30b06b80e85" formatted="false">"Зібрати вибране"</string>
+    <string name="ox_9f77b2a834ce2132" formatted="false">"Вага збірки"</string>
+    <string name="ox_3f4607aa5c05146e" formatted="false">"Майстерня збірок"</string>
+    <string name="ox_12b7748fdc7e676a" formatted="false">"Непрозорість кнопок"</string>
+    <string name="ox_814b4699825078d3" formatted="false">"Дія кнопки"</string>
+    <string name="ox_01612db1063d29be" formatted="false">"Колір кнопки"</string>
+    <string name="ox_4a2121a2320f4c07" formatted="false">"Розкладка кнопок"</string>
+    <string name="ox_66ce83cf4f0d5c48" formatted="false">"Розмір кнопок"</string>
+    <string name="ox_089ac3e692401b20" formatted="false">"Оцінка навантаження ЦП за групами потоків. Назви не зберігаються."</string>
+    <string name="ox_30178ce9f5fd5eb2" formatted="false">"Лише кеш"</string>
+    <string name="ox_58a2786d6c547bac" formatted="false">"У режимі кешу онлайн-каталог недоступний."</string>
+    <string name="ox_03494b0d1f803522" formatted="false">"Камера"</string>
+    <string name="ox_19766ed6ccb2f4a3" formatted="false">"Скасувати"</string>
+    <string name="ox_ab4fc54ad60e2d53" formatted="false">"Не вдалося створити папку збірки."</string>
+    <string name="ox_00cfb4ab66857da9" formatted="false">"Не вдалося зберегти збірку"</string>
+    <string name="ox_4f646b9c50e71c30" formatted="false">"Плащ"</string>
+    <string name="ox_94bf0986bfab3940" formatted="false">"Змінити Java"</string>
+    <string name="ox_e41ff795370781a5" formatted="false">"Змінити рендерер"</string>
+    <string name="ox_8bd72eca8bb5a033" formatted="false">"Зміна ОЗП вимикає автоматичне виділення."</string>
+    <string name="ox_460b3a7da007b7af" formatted="false">"Чат"</string>
+    <string name="ox_2d5630e1aca9156d" formatted="false">"Команда чату"</string>
+    <string name="ox_b3864cf8c6d98aca" formatted="false">"Перевірте Java, пам’ять, рендерер і аргументи JVM."</string>
+    <string name="ox_a9da1e7cdddecb08" formatted="false">"Перевірити SHA-512"</string>
+    <string name="ox_122bb0b9c3114175" formatted="false">"Перевірити TCP й показати QR"</string>
+    <string name="ox_9cf48d303ad12f0f" formatted="false">"Перевіряти TCP на головній кожні 30 с"</string>
+    <string name="ox_c277a52aa079120c" formatted="false">"Перевірте адресу, порт і обране."</string>
+    <string name="ox_c9efa032ea4f277f" formatted="false">"Перевірте папку, формат і розмір файлу. Посилання не підтримуються."</string>
+    <string name="ox_9ed79ee9b2129b5d" formatted="false">"Перевіряти оновлення"</string>
+    <string name="ox_57dec8862df57dba" formatted="false">"Перевірте чотири HEX-кольори"</string>
+    <string name="ox_3504a4e48d466976" formatted="false">"Перевірте коди клавіш (32–348) і довжину підпису (до 32)."</string>
+    <string name="ox_135a57559d6636bb" formatted="false">"Перевірити level.dat"</string>
+    <string name="ox_7ff0135b6394d00f" formatted="false">"Перевірити сервер"</string>
+    <string name="ox_4ce2840822230c0b" formatted="false">"Перевірте адресу й порт сервера."</string>
+    <string name="ox_4c456343a962fe2c" formatted="false">"Перевірити сервер і показати QR"</string>
+    <string name="ox_616d98cacf1a93bb" formatted="false">"Перевірте JSON розкладки, кількість елементів і кнопку меню."</string>
+    <string name="ox_adc18138374b90fb" formatted="false">"Перевірка TCP…"</string>
+    <string name="ox_f4be961895203926" formatted="false">"Перевірка версій…"</string>
+    <string name="ox_f40c36dd4a2cda41" formatted="false">"Перевірка версії…"</string>
+    <string name="ox_ec963ffc911b8401" formatted="false">"Перевірка…"</string>
+    <string name="ox_e3a1ad2b9913aa79" formatted="false">"Контрольна сума не збігається"</string>
+    <string name="ox_83f01ff08fc2e242" formatted="false">"Виберіть реліз Minecraft 1.20–1.21.x або сумісну збірку Fabric."</string>
+    <string name="ox_6edc6b7699c9428f" formatted="false">"Виберіть завантажувач модів."</string>
+    <string name="ox_0d6e9534e2b7ef19" formatted="false">"Спершу виберіть гравця."</string>
+    <string name="ox_025ff779a9c20fbd" formatted="false">"Виберіть QR ObsidianX цього типу"</string>
+    <string name="ox_0376767c5a710cd0" formatted="false">"Вибрати гравця"</string>
+    <string name="ox_70428a34013f9c2f" formatted="false">"Вибрати версію"</string>
+    <string name="ox_d5a805b179ed8e85" formatted="false">"Потоки чанків · 0 авто"</string>
+    <string name="ox_b93d3bcecff5d749" formatted="false">"Коло"</string>
+    <string name="ox_ae25d6481fc1741f" formatted="false">"Класична"</string>
+    <string name="ox_f938c3286fd72925" formatted="false">"Очистити"</string>
+    <string name="ox_63f2e6f56d59f8dc" formatted="false">"Очистити вебкеш"</string>
+    <string name="ox_e26207bab58b6279" formatted="false">"Очистити полотно"</string>
+    <string name="ox_7d9eb7acb13e2462" formatted="false">"Закрити"</string>
+    <string name="ox_87b6e10abc149aed" formatted="false">"Хмарна синхронізація · експорт"</string>
+    <string name="ox_be6eb1fc3b05bf9d" formatted="false">"Згорнути"</string>
+    <string name="ox_39562aacc6d54a16" formatted="false">"Кольорові схеми"</string>
+    <string name="ox_713166971d730f81" formatted="false">"Команда"</string>
+    <string name="ox_a714303333339113" formatted="false">"Затримка команди"</string>
+    <string name="ox_294e43842c762b04" formatted="false">"Компактний запуск"</string>
+    <string name="ox_04c72ef3388c185b" formatted="false">"Сумісно"</string>
+    <string name="ox_007ca017e4de24e9" formatted="false">"Конфіги"</string>
+    <string name="ox_2c3df3d1770b5ec9" formatted="false">"Конфлікт назв JAR"</string>
+    <string name="ox_d4da1000a451797d" formatted="false">"Конфлікт файлів: "</string>
+    <string name="ox_1a2303ede07493ac" formatted="false">"Підключитися"</string>
+    <string name="ox_0897ef28f4b9d8a4" formatted="false">"Журнали консолі"</string>
+    <string name="ox_a03009b40b8af496" formatted="false">"Студія керування"</string>
+    <string name="ox_7fd27a9997f6d7cb" formatted="false">"Профіль керування"</string>
+    <string name="ox_799c269135742a36" formatted="false">"Керування"</string>
+    <string name="ox_6348cc35fddf1e7b" formatted="false">"Керування й розкладка"</string>
+    <string name="ox_0b0fd31e2478cff0" formatted="false">"Холодний"</string>
+    <string name="ox_8d525e5f158b9afe" formatted="false">"Скопійовано"</string>
+    <string name="ox_e21f935f11d7e966" formatted="false">"Копіювати"</string>
+    <string name="ox_8ca4f3c9d5470bde" formatted="false">"Скопіювати JAR до цієї збірки з резервною копією"</string>
+    <string name="ox_9a01feecae675f2f" formatted="false">"Копіювати команду"</string>
+    <string name="ox_d250fad8b1a28a6f" formatted="false">"Копіювання…"</string>
+    <string name="ox_e1cf327107b50c95" formatted="false">"Радіус кутів"</string>
+    <string name="ox_9d7aa65724e0b8bf" formatted="false">"Не вдалося створити QR"</string>
+    <string name="ox_ff552273d3bc3ba2" formatted="false">"Не вдалося прочитати розкладку."</string>
+    <string name="ox_4ff8fa1bce038c4e" formatted="false">"Не вдалося зберегти."</string>
+    <string name="ox_e82c7d39491de3d3" formatted="false">"Обкладинка · немає знімків"</string>
+    <string name="ox_3f8d88db585d15e7" formatted="false">"Обкладинки"</string>
+    <string name="ox_bc3cc9f2d86d22be" formatted="false">"Збої · 7 днів"</string>
+    <string name="ox_4759498ac2a719c6" formatted="false">"Створити"</string>
+    <string name="ox_da64b6fbe565a616" formatted="false">"Згрупувати"</string>
+    <string name="ox_61d30d997d13f63d" formatted="false">"Створити профіль"</string>
+    <string name="ox_2c7e63313045bbdf" formatted="false">"Творчий"</string>
+    <string name="ox_133f94844291880f" formatted="false">"Багряний"</string>
+    <string name="ox_427dd2969bd140be" formatted="false">"Критично"</string>
+    <string name="ox_f7dcee364b48607e" formatted="false">"Критичний нагрів"</string>
+    <string name="ox_f0917a277de51072" formatted="false">"Поточна збірка · перший кадр / пік ОЗП"</string>
+    <string name="ox_649147060aa06d99" formatted="false">"Спершу буде створено копію поточних файлів."</string>
+    <string name="ox_536d8c038995a354" formatted="false">"Швидкість курсора"</string>
+    <string name="ox_258e5b359cdd7d64" formatted="false">"Власна тема"</string>
+    <string name="ox_76ec1e0195dfc672" formatted="false">"Власні шпалери"</string>
+    <string name="ox_14fdc0f6c77f7978" formatted="false">"ДОКЛАДНІШЕ"</string>
+    <string name="ox_b6c0a4a6ebe349a0" formatted="false">"Дані не пройшли перевірку"</string>
+    <string name="ox_b7ff9a294a262a70" formatted="false">"Насичений багряний"</string>
+    <string name="ox_36355fb3d7a9705d" formatted="false">"Глибокий космос"</string>
+    <string name="ox_21b111cbfe6e8fca" formatted="false">"Стандартна"</string>
+    <string name="ox_8be2752f122b7232" formatted="false">"Використовується стандартна розкладка."</string>
+    <string name="ox_e2d0a54968ead24e" formatted="false">"Видалити"</string>
+    <string name="ox_ba80b318c95bac56" formatted="false">"Видалити вибране"</string>
+    <string name="ox_2bc1351c5cb7b37f" formatted="false">"Конфлікт залежностей"</string>
+    <string name="ox_8138f7e887c95ae8" formatted="false">"Конфлікт версій залежностей"</string>
+    <string name="ox_5956c872fdfcce30" formatted="false">"Подробиці приховано в режимі стримера"</string>
+    <string name="ox_268f14bbfe119c1e" formatted="false">"Діагностика"</string>
+    <string name="ox_8c39fe00f1c9a232" formatted="false">"Діагностика й профіль"</string>
+    <string name="ox_1169a41674de2dd6" formatted="false">"Діагностика · фільтр журналу"</string>
+    <string name="ox_7ecf46284588f3fa" formatted="false">"Порівняти"</string>
+    <string name="ox_a17bf93a4fb37179" formatted="false">"Порівняння й файли"</string>
+    <string name="ox_e04a85d19375348c" formatted="false">"Порівняння й QR"</string>
+    <string name="ox_17bc335140e0e185" formatted="false">"Інший протокол"</string>
+    <string name="ox_63c07b2d72a8745c" formatted="false">"Пряме підключення"</string>
+    <string name="ox_b7e3e4aa4257b9a1" formatted="false">"Вимкнути"</string>
+    <string name="ox_91c787a1204d81e7" formatted="false">"Вимкнути "</string>
+    <string name="ox_8d5ee93ba412ff9e" formatted="false">"Вимкніть режим кешу й перевірте джерело."</string>
+    <string name="ox_75081b593d15cf6e" formatted="false">"Вимкнено"</string>
+    <string name="ox_85bcf41666a53691" formatted="false">"Відкинути зміни?"</string>
+    <string name="ox_91f5bb488730fb33" formatted="false">"Синхронізація екрана"</string>
+    <string name="ox_11a6767d5674c7e4" formatted="false">"Готово"</string>
+    <string name="ox_7df979352b850451" formatted="false">"Завантаження %.0f%%"</string>
+    <string name="ox_4183b6d2922edb69" formatted="false">"Завантаження Fabric…"</string>
+    <string name="ox_60bce4159d7a55d5" formatted="false">"Завантаження JAR"</string>
+    <string name="ox_8bfed0bd213a7146" formatted="false">"Завантаження файлів"</string>
+    <string name="ox_9769efebbd3a28a3" formatted="false">"Перетягувати панель FPS"</string>
+    <string name="ox_6d62e08377d0768e" formatted="false">"Перетягніть для переміщення"</string>
+    <string name="ox_c8af9ae37a48273f" formatted="false">"Викинути"</string>
+    <string name="ox_02cdaabfca805d6a" formatted="false">"Дублювати"</string>
+    <string name="ox_ee8545d32f6863b6" formatted="false">"Дублікати JAR"</string>
+    <string name="ox_12a158612fa82e8b" formatted="false">"Дублікат мода"</string>
+    <string name="ox_de24e677d5541604" formatted="false">"Затемнення"</string>
+    <string name="ox_6b609d9fa071727b" formatted="false">"Змінити розкладку"</string>
+    <string name="ox_ca1fd4548524cb2e" formatted="false">"Порожня папка"</string>
+    <string name="ox_bd785fa4c5ce0363" formatted="false">"Список порожній. Перевірте мережу й фільтри."</string>
+    <string name="ox_5342e09f2729fbc6" formatted="false">"Увімкнути"</string>
+    <string name="ox_353966704b4ff001" formatted="false">"Увімкніть ZIP тут, потім виберіть пакети в Minecraft."</string>
+    <string name="ox_2ee45191ff543063" formatted="false">"Увімкнути мережу й завантажити"</string>
+    <string name="ox_92c1cdfdf4cb9cf6" formatted="false">"Увімкнено"</string>
+    <string name="ox_e156529bc6a81f67" formatted="false">"Аметист Енду"</string>
+    <string name="ox_708595cf62a20036" formatted="false">"Рушій і ліцензія"</string>
+    <string name="ox_0a75ddd4a2eb6946" formatted="false">"Збільшити все на 15%"</string>
+    <string name="ox_dc8659db6d416dc3" formatted="false">"Enter"</string>
+    <string name="ox_ec3cf1487a3833c9" formatted="false">"Введіть #RRGGBB"</string>
+    <string name="ox_1ef57d39f796f5b6" formatted="false">"Введіть домен, IPv4 або [IPv6] та за потреби порт від 1 до 65535."</string>
+    <string name="ox_b8c160653806663d" formatted="false">"Введіть нове або збережене ім’я. 3–16 латинських літер, цифр або підкреслень."</string>
+    <string name="ox_7395ef49789ec56a" formatted="false">"До 32 символів без роздільників шляху"</string>
+    <string name="ox_f4350952127bfbdb" formatted="false">"Відстань сутностей, %"</string>
+    <string name="ox_686eee3c6cd5045f" formatted="false">"Гумка"</string>
+    <string name="ox_cb702378f31507ef" formatted="false">"Помилки"</string>
+    <string name="ox_e4b8220a6cf2f82e" formatted="false">"Помилки й останні 120 замірів. Перегляньте перед надсиланням."</string>
+    <string name="ox_d17d84a604994b72" formatted="false">"Вийти"</string>
+    <string name="ox_811bcd9021fe6235" formatted="false">"Розширена панель"</string>
+    <string name="ox_3dc9f569422dcfda" formatted="false">"Експериментально"</string>
+    <string name="ox_3664895579f0a7e6" formatted="false">"Експорт"</string>
+    <string name="ox_ff25653ee9e47f2a" formatted="false">"Експорт JSON"</string>
+    <string name="ox_665699c7e3bd894a" formatted="false">"F3+C оновлює XYZ і напрямок. Торкніться для копіювання, якщо надсилання вимкнено. Для чату потрібна T. Доступні /spawn, /home, /help та /tp Name."</string>
+    <string name="ox_f387550919ab5b9f" formatted="false">"F3+C оновлює XYZ. Торкніться для копіювання або надсилання через T: /rtp, /home, /spawn, /back, /help, /tp Name."</string>
+    <string name="ox_a37126633c214fae" formatted="false">"Показ FPS"</string>
+    <string name="ox_780e83df12916ccb" formatted="false">"Панель FPS і нагріву"</string>
+    <string name="ox_ebf8e6bce697e9cc" formatted="false">"Каталог Fabric"</string>
+    <string name="ox_09e654b913386af1" formatted="false">"Оптимізація Fabric"</string>
+    <string name="ox_e0d5dcd2594bac8c" formatted="false">"Профіль Fabric не пройшов перевірку."</string>
+    <string name="ox_3cada0face13d4d9" formatted="false">"Швидка графіка й мінімум частинок під час запуску."</string>
+    <string name="ox_f69c34c2fc4b9667" formatted="false">"Обраний сервер"</string>
+    <string name="ox_3add550c43ee2ab1" formatted="false">"Файл зайнятий або пошкоджений. Дані збережено. Виберіть іншу назву."</string>
+    <string name="ox_d468dd5c208376cd" formatted="false">"Файл змінено на диску. Відкрийте знову."</string>
+    <string name="ox_f46fdbfb41b54ce7" formatted="false">"Файл змінився. Відкрийте бібліотеку знову."</string>
+    <string name="ox_3d52ead66eca8ad5" formatted="false">"Конфлікт файлу · "</string>
+    <string name="ox_abc7e9892806b047" formatted="false">"Файли"</string>
+    <string name="ox_50a0f8b2776c832d" formatted="false">"Файли й копії"</string>
+    <string name="ox_638e249f4a15ebb8" formatted="false">"Фільтр"</string>
+    <string name="ox_9a1b6255cffa5e1b" formatted="false">"Знайти версію"</string>
+    <string name="ox_74d3a07fa3cfba14" formatted="false">"Пошук версії"</string>
+    <string name="ox_5aa7335f046b7af2" formatted="false">"Завершити встановлення завантажувача"</string>
+    <string name="ox_74ccd43303847f26" formatted="false">"Папка"</string>
+    <string name="ox_71ed1c8c11c5fad6" formatted="false">"Немає доступу до папки"</string>
+    <string name="ox_72a50ac9b558862a" formatted="false">"Папка недоступна"</string>
+    <string name="ox_f411a1fb62758b4c" formatted="false">"Вільно"</string>
+    <string name="ox_0500d785dbc4cfc5" formatted="false">"Вільна позиція"</string>
+    <string name="ox_acad3e69f2965463" formatted="false">"Очікування подій GLFW"</string>
+    <string name="ox_bddb175159fd2d57" formatted="false">"Як у грі"</string>
+    <string name="ox_233497505603ce2f" formatted="false">"Мова гри"</string>
+    <string name="ox_8da7edfe7189432c" formatted="false">"Геймпад"</string>
+    <string name="ox_c910d474dcd724bf" formatted="false">"Загальні"</string>
+    <string name="ox_3a0b9abd2876be29" formatted="false">"Сила світіння"</string>
+    <string name="ox_9cebc5e82e4f26f0" formatted="false">"Зелений — норма, жовтий — тепло, оранжевий — гаряче, червоний — попередження. Перетягніть панель."</string>
+    <string name="ox_e2829a5778766541" formatted="false">"Лише сітка"</string>
+    <string name="ox_d9a37b315651ccae" formatted="false">"Сітка · 8 пт"</string>
+    <string name="ox_5dc679a6294da33b" formatted="false">"Без прив’язки"</string>
+    <string name="ox_682877a4272280d1" formatted="false">"Захист від змаху знизу"</string>
+    <string name="ox_8dd65d0952ed144c" formatted="false">"Посібник"</string>
+    <string name="ox_9cd0a1a1e58efe19" formatted="false">"Гіроскоп"</string>
+    <string name="ox_13fa403e4e34376f" formatted="false">"Гіроскоп, %"</string>
+    <string name="ox_1dda578b5c856603" formatted="false">"Тактильна віддача"</string>
+    <string name="ox_fd4705a30cb44582" formatted="false">"Вібрація"</string>
+    <string name="ox_ee2556352ebb644b" formatted="false">"Нагрів"</string>
+    <string name="ox_b0f201962a915811" formatted="false">"Важка · шейдери"</string>
+    <string name="ox_9c093b1c617bd088" formatted="false">"Висота, пт"</string>
+    <string name="ox_ddcc1ac4a5385c95" formatted="false">"Шестикутник"</string>
+    <string name="ox_f40a6bd969ef74eb" formatted="false">"Приховано в режимі стримера"</string>
+    <string name="ox_81dff1f07578c211" formatted="false">"Ховати кнопки з геймпадом"</string>
+    <string name="ox_9e7656ce566a3351" formatted="false">"Ховати з контролером"</string>
+    <string name="ox_0e76960093379060" formatted="false">"Історія"</string>
+    <string name="ox_0ec53894d0324077" formatted="false">"Гаряче"</string>
+    <string name="ox_5a2c31c08529703e" formatted="false">"Жести швидкої панелі"</string>
+    <string name="ox_a35abcd6dac9a2e5" formatted="false">"Іконка"</string>
+    <string name="ox_948b8cacc79406ac" formatted="false">"Іконка · JSON · QR"</string>
+    <string name="ox_2cff9baabf56ca00" formatted="false">"Імпорт"</string>
+    <string name="ox_43b72f74f1afb7a9" formatted="false">"Імпорт (.jar)"</string>
+    <string name="ox_ba97da12793f0d59" formatted="false">"Імпорт (.zip)"</string>
+    <string name="ox_ad4cc4db0aabd8b0" formatted="false">"Імпорт світу"</string>
+    <string name="ox_49031ff6c7d02e81" formatted="false">"Імпортувати до вибраної збірки?"</string>
+    <string name="ox_c9146139c9d3cbf2" formatted="false">"Імпорт перевіреного JAR"</string>
+    <string name="ox_5352aa26d53cd38f" formatted="false">"Послідовно"</string>
+    <string name="ox_b1fb87b7b08ea5ab" formatted="false">"Вікно у грі"</string>
+    <string name="ox_42db641287449911" formatted="false">"Додати керування"</string>
+    <string name="ox_24ddebf203277996" formatted="false">"Несумісна версія Java"</string>
+    <string name="ox_92a0a865c3acf1b8" formatted="false">"Несумісний проєкт чи залежність"</string>
+    <string name="ox_1a2e5104bb7a7f01" formatted="false">"Параметри введення"</string>
+    <string name="ox_569ca49f4aaf7846" formatted="false">"Встановити"</string>
+    <string name="ox_b5c14eccd6442f53" formatted="false">"Встановити Fabric"</string>
+    <string name="ox_d7c0f1331f662035" formatted="false">"Встановити пакет модів у нову збірку?"</string>
+    <string name="ox_a30c552d48fe3fd4" formatted="false">"Встановлюйте лише надійні архіви й JAR."</string>
+    <string name="ox_2cee7aafedf4fea6" formatted="false">"Встановлення завершено"</string>
+    <string name="ox_f8b32f4e92bd84ce" formatted="false">"Встановлено"</string>
+    <string name="ox_8048ed19846eb9ff" formatted="false">"Збірка "</string>
+    <string name="ox_30ab43dd7ef9c71b" formatted="false">"Збірка %@"</string>
+    <string name="ox_ffa5befb047bda64" formatted="false">"Збірка змінилася"</string>
+    <string name="ox_78d31d2be59b29f1" formatted="false">"Папка збірки недоступна"</string>
+    <string name="ox_0bf3adab0777d9f7" formatted="false">"Назва збірки"</string>
+    <string name="ox_aa8c181ac3381dcd" formatted="false">"Збірки"</string>
+    <string name="ox_9b267b420264ae8b" formatted="false">"Збірки й версії"</string>
+    <string name="ox_8027f432a7fb7c27" formatted="false">"Мова інтерфейсу"</string>
+    <string name="ox_ed599c8dea4c8c3f" formatted="false">"Хибна послідовність Unicode"</string>
+    <string name="ox_0a099ab27cb511a7" formatted="false">"Хибна залежність"</string>
+    <string name="ox_1b61d6cd11acf1f0" formatted="false">"Хибна папка"</string>
+    <string name="ox_4b9bdb7001987471" formatted="false">"Хибна розкладка"</string>
+    <string name="ox_04cb88df16cc6a23" formatted="false">"Хибний макрос"</string>
+    <string name="ox_b9569afa07016e57" formatted="false">"Хибний або непідтримуваний TOML"</string>
+    <string name="ox_f48e372cc3ae5e58" formatted="false">"Хибний профіль"</string>
+    <string name="ox_12d11c68c80145c5" formatted="false">"Хибна відповідь сервера."</string>
+    <string name="ox_758f487fe8e9fcc5" formatted="false">"Інвентар"</string>
+    <string name="ox_00eb9432b2f17ce0" formatted="false">"Інвертувати вісь X"</string>
+    <string name="ox_9ea22d9740ace9e3" formatted="false">"Острови"</string>
+    <string name="ox_bf75e4148c73854b" formatted="false">"Розмір JAR не збігається."</string>
+    <string name="ox_bb1746641c6795c2" formatted="false">"JIT активний"</string>
+    <string name="ox_bc5fe8d13a83854b" formatted="false">"Потрібен JIT"</string>
+    <string name="ox_cd0c63bfe654ab41" formatted="false">"JSON скопійовано"</string>
+    <string name="ox_875ff9aec75bab9f" formatted="false">"Аргументи JVM"</string>
+    <string name="ox_e398e1c37d738c96" formatted="false">"Аргументи JVM"</string>
+    <string name="ox_e89c874ecf677a2a" formatted="false">"Як у JVM"</string>
+    <string name="ox_ade542ee0715c473" formatted="false">"Стандартні налаштування JVM без додаткових фонових обмежень"</string>
+    <string name="ox_6cc7d3ed009dd8ce" formatted="false">"Java авто"</string>
+    <string name="ox_1a25fc29055267ae" formatted="false">"Середовище Java"</string>
+    <string name="ox_1313d5b746b6a8b6" formatted="false">"Пам’ять Java, МіБ"</string>
+    <string name="ox_5e4b076857f627dc" formatted="false">"Паралелізм Java"</string>
+    <string name="ox_75565cde8bb86e77" formatted="false">"Java бракує пам’яті"</string>
+    <string name="ox_9ee0ca3e24d60ea0" formatted="false">"Стрибок"</string>
+    <string name="ox_2a5439fab11b2f92" formatted="false">"Залиште кнопку меню й перевірте параметри розкладки."</string>
+    <string name="ox_69a9b1a40afb0f00" formatted="false">"Залиште кнопку меню. До 40 кнопок."</string>
+    <string name="ox_d03d9584286764ad" formatted="false">"До чотирьох кодів клавіш від 32 до 348"</string>
+    <string name="ox_1d7128327c6ff5e1" formatted="false">"Клавіші"</string>
+    <string name="ox_a6ff4ed2aef148fb" formatted="false">"Клавіатура й миша"</string>
+    <string name="ox_f0d66a79c138e951" formatted="false">"Клавіші"</string>
+    <string name="ox_0e66373f45dcf3dd" formatted="false">"Підпис"</string>
+    <string name="ox_1630a6d56be489d9" formatted="false">"Підпис і макрос"</string>
+    <string name="ox_14e9f0c33b73c89b" formatted="false">"Підпис довший за 32 символи"</string>
+    <string name="ox_ab80540d98d27456" formatted="false">"Великі"</string>
+    <string name="ox_f3cef8a81918d41f" formatted="false">"Великі кнопки"</string>
+    <string name="ox_932010b55b8591bf" formatted="false">"Остання збірка"</string>
+    <string name="ox_63abe4ec7c6cc5c7" formatted="false">"Остання гра"</string>
+    <string name="ox_73b6e48a1b552d11" formatted="false">"Пізніше"</string>
+    <string name="ox_6f887049b6af1bc9" formatted="false">"Останні записи · усі збірки"</string>
+    <string name="ox_5570b6b830bb5e0d" formatted="false">"Усе одно запустити"</string>
+    <string name="ox_0de27a44df8beb68" formatted="false">"Запустити останню збірку"</string>
+    <string name="ox_02a3fda8c8b651dd" formatted="false">"Запустити вибрану збірку"</string>
+    <string name="ox_c126349f1e80053c" formatted="false">"Заставка запуску"</string>
+    <string name="ox_a6f90e03c4f22007" formatted="false">"Запуск…"</string>
+    <string name="ox_1fb70db9c30badee" formatted="false">"Шари · %@/40"</string>
+    <string name="ox_6fbcffed7f590c10" formatted="false">"QR розкладки"</string>
+    <string name="ox_3ed4cf7564bbb9cd" formatted="false">"Розкладку не застосовано"</string>
+    <string name="ox_cb116054f56984dd" formatted="false">"Класичне введення"</string>
+    <string name="ox_2ddbf5fe043d4192" formatted="false">"ЦП відпочиває між подіями. Порівняйте плавність після перезапуску."</string>
+    <string name="ox_dc20b3d5d2cddf82" formatted="false">"Бібліотека"</string>
+    <string name="ox_eecb4a4c85097ae1" formatted="false">"Помилка завантаження бібліотеки"</string>
+    <string name="ox_0f76612084a51acf" formatted="false">"Бібліотеку відновлено"</string>
+    <string name="ox_dbcd5e7bb7a0f538" formatted="false">"Легка"</string>
+    <string name="ox_2c6fb5f3677ebbc1" formatted="false">"Спрощена графіка (за бажанням)"</string>
+    <string name="ox_f0015f839ce5da9b" formatted="false">"Легка · 4 ГБ"</string>
+    <string name="ox_fcdc7c33c89c5cca" formatted="false">"Прив’язати розкладку"</string>
+    <string name="ox_d65b15c589d21899" formatted="false">"Прив’язати до збірки"</string>
+    <string name="ox_581575a99bf5944b" formatted="false">"Папки-посилання не підтримуються"</string>
+    <string name="ox_ca20ba416bf31af4" formatted="false">"Списки збігаються"</string>
+    <string name="ox_b72f1b605b360944" formatted="false">"Активність наживо"</string>
+    <string name="ox_1891670ede526c86" formatted="false">"Завантажувач"</string>
+    <string name="ox_1eaed64bcbe4070e" formatted="false">"Після встановлення завантажувача перезапустіть лаунчер."</string>
+    <string name="ox_2b206b5368f55f2d" formatted="false">"Завантажувач недоступний"</string>
+    <string name="ox_8c31e6e7223097e2" formatted="false">"Локально"</string>
+    <string name="ox_7e81211f7306f48a" formatted="false">"Локальні нотатки"</string>
+    <string name="ox_e605d87eeb970cd7" formatted="false">"Локальний гравець"</string>
+    <string name="ox_fd7eb6f9371ede9f" formatted="false">"Лише локальний перегляд без завантаження в профіль"</string>
+    <string name="ox_24677ae61500b3e6" formatted="false">"Локальний профіль"</string>
+    <string name="ox_3b1acc33dbeac518" formatted="false">"Локальні профілі"</string>
+    <string name="ox_ea2100dc89ae9fe2" formatted="false">"Журнали"</string>
+    <string name="ox_a5f230c977a2fb0d" formatted="false">"Тривале натискання, мс"</string>
+    <string name="ox_ddfb2474dc895fc4" formatted="false">"Найдовша затримка між кадрами за останню секунду."</string>
+    <string name="ox_12fceb49a96c2eda" formatted="false">"Мало пам’яті"</string>
+    <string name="ox_a41bee61f97337ca" formatted="false">"Увімкніть ZIP тут і активуйте у грі."</string>
+    <string name="ox_b0b9fe24ffa96291" formatted="false">"Вручну"</string>
+    <string name="ox_bb5f521f564b7a0f" formatted="false">"Власний підпис XYZ"</string>
+    <string name="ox_fe4273fcf7164cc3" formatted="false">"Ручний ліміт діє лише без автоматичного виділення."</string>
+    <string name="ox_648e0be9062d7d8c" formatted="false">"Ліміт FPS"</string>
+    <string name="ox_66c9ab177708cbc6" formatted="false">"Максимум"</string>
+    <string name="ox_8e588cd187741f1c" formatted="false">"Середня"</string>
+    <string name="ox_247ac451863f1ed5" formatted="false">"Пам’ять і нагрів на головній"</string>
+    <string name="ox_99af6606ff9d6cd5" formatted="false">"Меню"</string>
+    <string name="ox_16354e9c0bbc9eac" formatted="false">"Меню не може надсилати команди"</string>
+    <string name="ox_68872e444d1cf843" formatted="false">"Меню потрібне для виходу. Його можна переміщати."</string>
+    <string name="ox_4d37d8dee5d23794" formatted="false">"Метадані доступні"</string>
+    <string name="ox_451a901deedb2adb" formatted="false">"Діагностика Metal"</string>
+    <string name="ox_649e54d1121a5379" formatted="false">"Перенести моди"</string>
+    <string name="ox_d46256b836aea5f6" formatted="false">"Minecraft 1.20–1.21.x · Введіть домен або IP, за потреби порт. Для онлайн-автентифікації потрібен сумісний обліковий запис."</string>
+    <string name="ox_02b04454b89d5a44" formatted="false">"Віддзеркалити для лівші"</string>
+    <string name="ox_5915d1e15e283f09" formatted="false">"Бракує залежності"</string>
+    <string name="ox_6bb635bd0d71179b" formatted="false">"Немає збірки"</string>
+    <string name="ox_dfc5e81f3f788858" formatted="false">"Немає ru_ru.json"</string>
+    <string name="ox_acdcd9f4aa64f9c6" formatted="false">"Немає надійної контрольної суми"</string>
+    <string name="ox_c7242114cf32a963" formatted="false">"Менеджер модів"</string>
+    <string name="ox_71c52255f295d773" formatted="false">"Назви модів і пакетів збігаються"</string>
+    <string name="ox_911b5c8461a1f3b1" formatted="false">"Контрольна сума мода не збігається."</string>
+    <string name="ox_34f09759cb251b2e" formatted="false">"Конфлікт модів"</string>
+    <string name="ox_588ddd63873653b3" formatted="false">"З модами"</string>
+    <string name="ox_5e23ec6a300dc60a" formatted="false">"Режим"</string>
+    <string name="ox_fa8a67ceb25166b9" formatted="false">"Збірки"</string>
+    <string name="ox_662e29491c8ad6b9" formatted="false">"Modrinth · назва мода"</string>
+    <string name="ox_6e58b577a084052a" formatted="false">"Моди"</string>
+    <string name="ox_9c98e1710ed18b01" formatted="false">"Моди й пакети"</string>
+    <string name="ox_6bfb0ca809cf67f6" formatted="false">"Моди й обов’язкові бібліотеки"</string>
+    <string name="ox_d47d7cb0e4f8fd2b" formatted="false">"Більше"</string>
+    <string name="ox_0e9b3aa04e8a8308" formatted="false">"Гори"</string>
+    <string name="ox_55c1520824a84d75" formatted="false">"Миша"</string>
+    <string name="ox_6928a95547a820b6" formatted="false">"Миша %@"</string>
+    <string name="ox_ad3199bd0c814157" formatted="false">"Жести миші"</string>
+    <string name="ox_8a4eecffce875ad3" formatted="false">"Перемістити %@ до ObsidianX-Trash?"</string>
+    <string name="ox_9adcdf33dce13da7" formatted="false">"У кошик"</string>
+    <string name="ox_53798e648660e95f" formatted="false">"Переміщено до ObsidianX-Trash"</string>
+    <string name="ox_e9f589e95e58f0cb" formatted="false">"Множинний вибір"</string>
+    <string name="ox_a21df9e71d397e06" formatted="false">"Множник розмірів у редакторі."</string>
+    <string name="ox_29a9c32da9f19312" formatted="false">"Мої збірки"</string>
+    <string name="ox_dcd1d5223f73b3a9" formatted="false">"Ім’я"</string>
+    <string name="ox_a022ad9098ecabad" formatted="false">"Ім’я зайнято"</string>
+    <string name="ox_7cf2093aa918ef97" formatted="false">"Ім’я вже збережено в іншому регістрі. Виберіть зі списку."</string>
+    <string name="ox_2255c1be8e0ec928" formatted="false">"Нік · 3–16 (A–Z, 0–9, _)"</string>
+    <string name="ox_89a381e457cef8c7" formatted="false">"Багряний Незер"</string>
+    <string name="ox_35c832b9ba9f34be" formatted="false">"Нова / "</string>
+    <string name="ox_edbf7a79adf3b08d" formatted="false">"Нова збірка"</string>
+    <string name="ox_504cd331b4581c84" formatted="false">"Новини й ярлики"</string>
+    <string name="ox_8bd39b31e5a90880" formatted="false">"Немає записів CSV"</string>
+    <string name="ox_5a06ed18ca737f60" formatted="false">"У пакеті немає російського перекладу"</string>
+    <string name="ox_7dede7adfc7aea3a" formatted="false">"Немає копій"</string>
+    <string name="ox_97a824c038a0d811" formatted="false">"Немає сумісного релізу Fabric · "</string>
+    <string name="ox_50020a3d4a58cf62" formatted="false">"Немає сумісного JAR до 64 МБ."</string>
+    <string name="ox_cd8ae5fd4137b24a" formatted="false">"Сумісних модів не знайдено"</string>
+    <string name="ox_9c7d2d30c01dd633" formatted="false">"Немає замірів гри.\n"</string>
+    <string name="ox_5236ef400099f8b7" formatted="false">"Встановлені моди не збігаються."</string>
+    <string name="ox_b8147082446ceb21" formatted="false">"Немає збірки"</string>
+    <string name="ox_2df01a03ff43400b" formatted="false">"Нічого не знайдено"</string>
+    <string name="ox_a69945a2288c1149" formatted="false">"Нічого не знайдено. Змініть запит."</string>
+    <string name="ox_15c518869181156d" formatted="false">"Немає відповідних файлів у %@/"</string>
+    <string name="ox_290f71f421a922ee" formatted="false">"Збірок не знайдено"</string>
+    <string name="ox_f502267deff4108d" formatted="false">"Сеансів ще немає"</string>
+    <string name="ox_a1c2e3420d89236c" formatted="false">"Немає стабільного завантажувача для цієї версії."</string>
+    <string name="ox_b5b1b688744e15f9" formatted="false">"Оновлень не знайдено"</string>
+    <string name="ox_bf2aa337ba6da262" formatted="false">"На пристрої ще немає версій."</string>
+    <string name="ox_73f0a477803a36e8" formatted="false">"Аварійні виходи · 7 днів"</string>
+    <string name="ox_a7248eeb45eb1ce2" formatted="false">"Норма"</string>
+    <string name="ox_f9883efed0a0f269" formatted="false">"Не перенесено або пропущено"</string>
+    <string name="ox_84252475006215d6" formatted="false">"Чорний OLED"</string>
+    <string name="ox_49de94589903fbe6" formatted="false">"Фіолетовий обсидіан"</string>
+    <string name="ox_ca7981b46ecf2c17" formatted="false">"Вимк."</string>
+    <string name="ox_43e2434368e1820a" formatted="false">"Вимкніть для автоприховування. Увімкніть для пріоритету гри внизу й праворуч. Індикатор може залишатися видимим."</string>
+    <string name="ox_a1794783aab72d20" formatted="false">"Поза мережею"</string>
+    <string name="ox_26a5ba6f432a7334" formatted="false">"Офлайн-профіль"</string>
+    <string name="ox_01f2274032106941" formatted="false">"Старі копії світів"</string>
+    <string name="ox_130011756125313c" formatted="false">"Увімк."</string>
+    <string name="ox_d822e6257a23a940" formatted="false">"На пристрої"</string>
+    <string name="ox_dcafe898a46c1f0a" formatted="false">"Один замір на секунду у файлах застосунку. Увімкніть до запуску."</string>
+    <string name="ox_91ead889e785187b" formatted="false">"Видаляються лише незавершені завантаження й архівні журнали старші за сім днів."</string>
+    <string name="ox_d9fa5cff0ab79a1f" formatted="false">"Сенсорне"</string>
+    <string name="ox_9e2399dba809ab26" formatted="false">"Непрозорість %.0f %%"</string>
+    <string name="ox_039ecafb38ac7e72" formatted="false">"Непрозорість, %"</string>
+    <string name="ox_7f5c8fbb294f344e" formatted="false">"Відкрийте версії й виберіть Fabric для 1.17 або новішої."</string>
+    <string name="ox_f698263c1286ae4f" formatted="false">"Відкритий код · GPLv3"</string>
+    <string name="ox_aa5f530acb509a35" formatted="false">"Оптимізувати"</string>
+    <string name="ox_507e3ef9fdc0de8e" formatted="false">"Перегрів"</string>
+    <string name="ox_0c5a577422750a00" formatted="false">"Перекриття · %ld"</string>
+    <string name="ox_824a28f47bd8a6d9" formatted="false">"Показувати навантаження ЦП"</string>
+    <string name="ox_f26b0780291038b5" formatted="false">"Фон панелі"</string>
+    <string name="ox_f53a7ab988e2f462" formatted="false">"ГРАТИ"</string>
+    <string name="ox_1881fef50ae22fff" formatted="false">"Помилка завантаження збірки"</string>
+    <string name="ox_50d0cceb2f7a1090" formatted="false">"Малювати"</string>
+    <string name="ox_756c162c6b698dae" formatted="false">"Піковий час кадру"</string>
+    <string name="ox_442aded87a55aa8c" formatted="false">"Продуктивність"</string>
+    <string name="ox_ec35b8de8fd81a96" formatted="false">"Історія продуктивності"</string>
+    <string name="ox_1fe72d66f1667c86" formatted="false">"Виберіть завантажувач для пошуку модів"</string>
+    <string name="ox_436e61016e26fcb7" formatted="false">"Грати"</string>
+    <string name="ox_64aee8c6cbd026d9" formatted="false">"Гравець"</string>
+    <string name="ox_980092fe97a77ebe" formatted="false">"Зачекайте на список версій."</string>
+    <string name="ox_72e9a59f5a1d6289" formatted="false">"Порт"</string>
+    <string name="ox_d7f9f7bf0e6481b5" formatted="false">"Позицію скинуто"</string>
+    <string name="ox_c67fbd719aa22956" formatted="false">"Змініть позицію, розмір і непрозорість для цієї збірки."</string>
+    <string name="ox_848e96567d6b48d5" formatted="false">"Потужність"</string>
+    <string name="ox_2578bb924c4f9843" formatted="false">"Точний дотик"</string>
+    <string name="ox_c959b726c8fe2809" formatted="false">"Перегляд · Java "</string>
+    <string name="ox_c63eb6720c6e8849" formatted="false">"Приватно"</string>
+    <string name="ox_d696a35bdd1883da" formatted="false">"Профіль"</string>
+    <string name="ox_6895f60c460b0394" formatted="false">"Профіль уже існує."</string>
+    <string name="ox_e69d08d1423530ab" formatted="false">"Профіль застосовано"</string>
+    <string name="ox_338dd076726a8b89" formatted="false">"Протокол збігається"</string>
+    <string name="ox_65aa71f1ad4e2ad2" formatted="false">"PvP / Макс. FPS"</string>
+    <string name="ox_3e37affb8f8f9c61" formatted="false">"QR · лише порівняння\n"</string>
+    <string name="ox_11560806dad792e2" formatted="false">"Якість / Шейдери"</string>
+    <string name="ox_9f49fadb6a863305" formatted="false">"Швидка"</string>
+    <string name="ox_c4e6cd63cfbd91e4" formatted="false">"Швидка команда"</string>
+    <string name="ox_201112c8ef03d370" formatted="false">"Панель швидких команд"</string>
+    <string name="ox_bf4b0c03c646add9" formatted="false">"ОЗП"</string>
+    <string name="ox_d989479af0dfd862" formatted="false">"Авто ОЗП"</string>
+    <string name="ox_063f075c6190dde8" formatted="false">"ОЗП · авто при запуску"</string>
+    <string name="ox_af6aeb4fbc43349d" formatted="false">"Читати QR з файлу"</string>
+    <string name="ox_690dbe9dc0993c42" formatted="false">"Нещодавні"</string>
+    <string name="ox_ce9bac1bbde8c9b9" formatted="false">"Останній сеанс"</string>
+    <string name="ox_e80a443f4c2a8785" formatted="false">"Записувати заміри CSV"</string>
+    <string name="ox_0306996228eb0b74" formatted="false">"Прямокутник"</string>
+    <string name="ox_d428c9251a7eb67b" formatted="false">"Зменшити фонове навантаження"</string>
+    <string name="ox_fae75018276afa77" formatted="false">"Оновити каталог"</string>
+    <string name="ox_39908be9ee9f9cc5" formatted="false">"Оновлювати стан сервера кожні 30 с"</string>
+    <string name="ox_b455784ab5307277" formatted="false">"Звичайна"</string>
+    <string name="ox_1254829bd9996472" formatted="false">"Що нового"</string>
+    <string name="ox_1a6f7cae06cc1fc9" formatted="false">"Релізи"</string>
+    <string name="ox_bf0a72a8d854198f" formatted="false">"Прибрати кнопку"</string>
+    <string name="ox_8b4d628eb81d0a21" formatted="false">"Прибрати плащ"</string>
+    <string name="ox_3064d79a295cefe4" formatted="false">"Перейменувати"</string>
+    <string name="ox_8aca067ddec9e4a3" formatted="false">"Перейменувати папку світу"</string>
+    <string name="ox_6d89eb7d09385649" formatted="false">"Графіка"</string>
+    <string name="ox_3e2adb01780e0662" formatted="false">"Відстань у чанках"</string>
+    <string name="ox_9deb780b4331c60e" formatted="false">"Рендерер"</string>
+    <string name="ox_b944f8fc48bd8e4f" formatted="false">"Помилка рендерера"</string>
+    <string name="ox_13d6ff07b8a5d792" formatted="false">"Репозиторій"</string>
+    <string name="ox_944d29ad0c65b775" formatted="false">"Для шейдерів потрібні Iris або Oculus і важка збірка."</string>
+    <string name="ox_05beda794e4053d1" formatted="false">"Залишає запас для графіки й iOS при запуску Java."</string>
+    <string name="ox_daee7606b339f3c3" formatted="false">"Скинути"</string>
+    <string name="ox_9242e12fb432d6d3" formatted="false">"Типові параметри"</string>
+    <string name="ox_032b7d4da8c30dae" formatted="false">"Скинути параметри лаунчера?"</string>
+    <string name="ox_047b3fa70eb7cf6d" formatted="false">"Скинути позицію панелі"</string>
+    <string name="ox_332529d60fe62e92" formatted="false">"Скинути тему, режим пам’яті й параметри запуску. Файли гри, профілі й світи залишаться."</string>
+    <string name="ox_5c92bc3852add080" formatted="false">"Скинути цей конфіг"</string>
+    <string name="ox_6b9817d31a79ac0f" formatted="false">"Роздільність, %"</string>
+    <string name="ox_644a41bb25b035b4" formatted="false">"Ресурспаки"</string>
+    <string name="ox_91cf103de982ac35" formatted="false">"Ресурспак"</string>
+    <string name="ox_a76e13b9839270eb" formatted="false">"Відновити"</string>
+    <string name="ox_c1d32c06318feefa" formatted="false">"Відновити з копії?"</string>
+    <string name="ox_f7cc25c05532555e" formatted="false">"Повернути параметри"</string>
+    <string name="ox_7ee9e26e683ad5c0" formatted="false">"Повернути попереднє"</string>
+    <string name="ox_942087cc2d41e013" formatted="false">"Повторити"</string>
+    <string name="ox_bf0ae8ab1c61ce9f" formatted="false">"Перевірте моди до запуску"</string>
+    <string name="ox_25c055f38ae27031" formatted="false">"Відкотити останні додані моди"</string>
+    <string name="ox_8a0dafe2865b2f62" formatted="false">"Поворот, °"</string>
+    <string name="ox_0a62cd800f27098e" formatted="false">"Заокруглена"</string>
+    <string name="ox_5aa56d341f1f2e2c" formatted="false">"Російські переклади"</string>
+    <string name="ox_8a397e8c77cfc982" formatted="false">"SHA-512 (необов’язково)"</string>
+    <string name="ox_ca34aecbdfda99eb" formatted="false">"SHA-512 (обов’язково)"</string>
+    <string name="ox_d24c55d662d96208" formatted="false">"Заміряти потоки ЦП"</string>
+    <string name="ox_1509f561f2416598" formatted="false">"Зберегти"</string>
+    <string name="ox_8cd9940a9d000ea4" formatted="false">"Спершу збережіть розкладку"</string>
+    <string name="ox_ad1500de14766a87" formatted="false">"Папку світу перейменовано"</string>
+    <string name="ox_ea2c9daa1a058a8b" formatted="false">"Збережено локально"</string>
+    <string name="ox_60df9d8145be3d23" formatted="false">"Збережено у World-Backups"</string>
+    <string name="ox_258ec83e762eb536" formatted="false">"Збережено з копією"</string>
+    <string name="ox_2526777460dfaccb" formatted="false">"Світи й збереження"</string>
+    <string name="ox_f102986b39effb31" formatted="false">"Масштаб"</string>
+    <string name="ox_9ea43b024d932a02" formatted="false">"Перегляд знімка"</string>
+    <string name="ox_067348ce68943b63" formatted="false">"Знімки екрана"</string>
+    <string name="ox_49c266baaaa70981" formatted="false">"Пошук"</string>
+    <string name="ox_d9a088960c92ea73" formatted="false">"Пошук збірок…"</string>
+    <string name="ox_d806f2e97e1ae6cd" formatted="false">"Пошук у журналі"</string>
+    <string name="ox_e2b1fdfa6d96273d" formatted="false">"Пошук модів і збірок…"</string>
+    <string name="ox_bbbadfc239fc3aa2" formatted="false">"Пошук у мережі"</string>
+    <string name="ox_f4b804146f82c4f8" formatted="false">"Пошук на Modrinth…"</string>
+    <string name="ox_381a8e9699052f3a" formatted="false">"Секунди"</string>
+    <string name="ox_367ef06b8fbf3aaa" formatted="false">"Сід"</string>
+    <string name="ox_2a78025de6aae5e7" formatted="false">"Вибрати"</string>
+    <string name="ox_af3c0cc0710a8c3f" formatted="false">"Виберіть збірку Fabric для перегляду сумісних модів."</string>
+    <string name="ox_5b0e0f8b76e0eea0" formatted="false">"Виберіть профіль і перевірте кнопки."</string>
+    <string name="ox_2c32597268520b7d" formatted="false">"Спочатку виберіть версію"</string>
+    <string name="ox_249765e021e9b530" formatted="false">"Для імпорту виберіть папку світу з level.dat."</string>
+    <string name="ox_8be48921f699ea67" formatted="false">"Виберіть архів"</string>
+    <string name="ox_91ac02af7641c124" formatted="false">"Вибрати збірку"</string>
+    <string name="ox_beeff72f70021c9f" formatted="false">"Вибрати знімок"</string>
+    <string name="ox_bd60f0bc71182763" formatted="false">"Вибрано · %@"</string>
+    <string name="ox_1c8eda9888e4407e" formatted="false">"Надсилати команди чату"</string>
+    <string name="ox_e3daa79eaf6975f8" formatted="false">"На задній план"</string>
+    <string name="ox_46cced9502ce4ae9" formatted="false">"Надсилати при дотику"</string>
+    <string name="ox_aef7de28d52977f1" formatted="false">"Сервер"</string>
+    <string name="ox_8be89710b2f1d0c5" formatted="false">"Адреса сервера"</string>
+    <string name="ox_9fbf65ac2132aa98" formatted="false">"Лише для сервера · збереження в plugins/"</string>
+    <string name="ox_9dc41d063a62e8a0" formatted="false">"Серверний плагін"</string>
+    <string name="ox_fea9f80c25643b8c" formatted="false">"Серверні плагіни"</string>
+    <string name="ox_f0ccc3dd4ada5549" formatted="false">"Відповідь сервера %ld"</string>
+    <string name="ox_2105c5e89fefa9c8" formatted="false">"Сервер · DNS або IPv4"</string>
+    <string name="ox_6959b4159575d8dd" formatted="false">"Сеанс"</string>
+    <string name="ox_74a883a037bc227f" formatted="false">"Налаштування"</string>
+    <string name="ox_c2385aa66c95026c" formatted="false">"Шейдер"</string>
+    <string name="ox_ce323f074444c4ff" formatted="false">"Шейдери"</string>
+    <string name="ox_29887a5ff9846ccc" formatted="false">"Поділитися"</string>
+    <string name="ox_4581a9491c064902" formatted="false">"Поділитися карткою збірки"</string>
+    <string name="ox_f6f1db757773659a" formatted="false">"Поділитися діагностикою"</string>
+    <string name="ox_436ddb0f76bf6ae2" formatted="false">"Зменшити все на 15%"</string>
+    <string name="ox_0b184bc5d5341998" formatted="false">"Вийти"</string>
+    <string name="ox_1fc91201eedbfcb7" formatted="false">"Скін"</string>
+    <string name="ox_c5d3d907c8c31f80" formatted="false">"Студія скінів"</string>
+    <string name="ox_ab117b2876b3f22d" formatted="false">"Пропускати завантаження гри. Спершу встановіть версію."</string>
+    <string name="ox_cfa1a2e7a76de8c0" formatted="false">"Плавне освітлення"</string>
+    <string name="ox_f187f78e07efb26e" formatted="false">"Знімки"</string>
+    <string name="ox_5c400fa961143e63" formatted="false">"Знімки / З модами / Інші версії"</string>
+    <string name="ox_376453811042f536" formatted="false">"Присісти"</string>
+    <string name="ox_8cb8ad5c0bb6e24f" formatted="false">"Деякі файли не вдалося перевірити чи змінити."</string>
+    <string name="ox_fdc0c7549c6cc492" formatted="false">"Код і відгуки"</string>
+    <string name="ox_806e703bf58b1a18" formatted="false">"Джерела недоступні"</string>
+    <string name="ox_20eac5aae274985f" formatted="false">"Пробіл"</string>
+    <string name="ox_45e5a7ce11af5f24" formatted="false">"Коди GLFW через пробіл"</string>
+    <string name="ox_5ccda7f08fd1a2d1" formatted="false">"Спостерігач"</string>
+    <string name="ox_fd04788626e5f87b" formatted="false">"Біг"</string>
+    <string name="ox_ef6691545d2c5523" formatted="false">"Стандартна"</string>
+    <string name="ox_e4bb9f1ece9af926" formatted="false">"Почати"</string>
+    <string name="ox_5eed7e9fc8f3cd68" formatted="false">"Почати заново"</string>
+    <string name="ox_f7fbc7b398c2a7a9" formatted="false">"Зупинити музику"</string>
+    <string name="ox_f62581a159598068" formatted="false">"Сховище"</string>
+    <string name="ox_d64a2e45e0d8ce92" formatted="false">"Режим стримера"</string>
+    <string name="ox_0aa91af2ec4c1fd7" formatted="false">"Студія"</string>
+    <string name="ox_275dbda9dedbb4a2" formatted="false">"Захід сонця"</string>
+    <string name="ox_8302496de0ace160" formatted="false">"Виживання"</string>
+    <string name="ox_6ec282d40a8a71fe" formatted="false">"Поміняти"</string>
+    <string name="ox_9115e3bab99ff6e4" formatted="false">"Поміняти стіки"</string>
+    <string name="ox_3403025a54ca0b92" formatted="false">"Змах для вибору предмета"</string>
+    <string name="ox_6725e7bbcd28f3a8" formatted="false">"Система"</string>
+    <string name="ox_397185388cd2a34a" formatted="false">"Система й приватність"</string>
+    <string name="ox_f0da6e248c227456" formatted="false">"TCP · %@ мс"</string>
+    <string name="ox_b1f9648aee7e3dfd" formatted="false">"Коли перетягування вимкнено, дотики проходять крізь панель."</string>
+    <string name="ox_0c5f43dab0fcd371" formatted="false">"Зберігаються п’ять останніх копій конфігів і модів. Виберіть папку для експорту."</string>
+    <string name="ox_2ccda569b86e4284" formatted="false">"Тему застосовано"</string>
+    <string name="ox_2b595a2e56b4b244" formatted="false">"Ліміт FPS при нагріванні"</string>
+    <string name="ox_d6994ce3ee3d229c" formatted="false">"Ця версія iOS або підпис не підтримує зміну іконок."</string>
+    <string name="ox_9718cc761cfd5810" formatted="false">"Час вичерпано"</string>
+    <string name="ox_330e6de0a0e3008f" formatted="false">"Разом"</string>
+    <string name="ox_b9cb1cdf667d0b70" formatted="false">"Забагато даних для QR. Скористайтеся JSON."</string>
+    <string name="ox_ea93d6a262ecb87a" formatted="false">"Інструменти"</string>
+    <string name="ox_68ff6928b263d56f" formatted="false">"Сенсорне керування"</string>
+    <string name="ox_806f9fcb4ef594c0" formatted="false">"Чутливість дотику"</string>
+    <string name="ox_50f5008d255cfe9b" formatted="false">"Пробний запуск"</string>
+    <string name="ox_40132ac00965ce5f" formatted="false">"Вимкніть режим стримера для показу імен."</string>
+    <string name="ox_026c5d8d94934385" formatted="false">"Вимкніть усі обкладинки, щоб повернути кристал."</string>
+    <string name="ox_b57ef478f9bacbf9" formatted="false">"Розгрупувати"</string>
+    <string name="ox_7ef8915e1b39db40" formatted="false">"Невідома дія"</string>
+    <string name="ox_28e2868e79af9252" formatted="false">"Невідома збірка"</string>
+    <string name="ox_21f8d5364b4c53b4" formatted="false">"Невідомий мод"</string>
+    <string name="ox_3bd56c923615d5fc" formatted="false">"Невідомий профіль"</string>
+    <string name="ox_ed51cfeff0d96984" formatted="false">"Невідомий проєкт"</string>
+    <string name="ox_35026c9889978789" formatted="false">"Формат не підтримується або файл завеликий"</string>
+    <string name="ox_4a44d75adc343fcd" formatted="false">"Непідтримуване середовище або рендерер"</string>
+    <string name="ox_a4370274f76c0031" formatted="false">"Джерело %@ не підтримується для %@"</string>
+    <string name="ox_d2fca976e3cd8eb1" formatted="false">"Невикористана вбудована Java"</string>
+    <string name="ox_33c8e8de41c3a351" formatted="false">"Не перевірено"</string>
+    <string name="ox_f42f294bc72b7aad" formatted="false">"До 4 клавіш. 87 32 для W і пробілу. Очистьте поле для відновлення основної дії."</string>
+    <string name="ox_c74a518f48939ca2" formatted="false">"Оновити всі моди"</string>
+    <string name="ox_df0e36634aab7260" formatted="false">"Оновити назву в level.dat"</string>
+    <string name="ox_22e2bada8f1c65cd" formatted="false">"Оновлення"</string>
+    <string name="ox_fe21dc1500b6e8eb" formatted="false">"Оновлення й переклади"</string>
+    <string name="ox_b086e01fbf488669" formatted="false">"Завантажити шпалери"</string>
+    <string name="ox_1db0b15d88d81a24" formatted="false">"Введіть /rtp, /home, /spawn, /back, /help або /tp Name"</string>
+    <string name="ox_8400cadaf1c45b44" formatted="false">"Введіть 3–16 латинських літер, цифр або підкреслень."</string>
+    <string name="ox_57a60d92f3849cfa" formatted="false">"PNG скіна 64×64 або плаща 64×32"</string>
+    <string name="ox_401754afc59f81dd" formatted="false">"Введіть адресу HTTPS"</string>
+    <string name="ox_32399ce645d2e7ad" formatted="false">"Один рядок до 1024 символів."</string>
+    <string name="ox_8442cf0fe2e5e4b5" formatted="false">"Автопараметри JVM й очікування подій. Вимикає діагностику Metal, CSV, налагодження й заміри потоків."</string>
+    <string name="ox_bb2ac8f1d0b6855f" formatted="false">"Оксамитовий червоний"</string>
+    <string name="ox_d8f22dea816cd68b" formatted="false">"Докладний журнал"</string>
+    <string name="ox_f89ea27036ac1d31" formatted="false">"Версії"</string>
+    <string name="ox_a9d002cacade460a" formatted="false">"Відео й звук"</string>
+    <string name="ox_e42ffa9111d7b041" formatted="false">"Журнали збоїв"</string>
+    <string name="ox_db51f7282b31d547" formatted="false">"Переглянути реліз"</string>
+    <string name="ox_11acf02e62a2224f" formatted="false">"Віртуальна миша"</string>
+    <string name="ox_b10fb966d72063f5" formatted="false">"Гучність"</string>
+    <string name="ox_bb471914387f18be" formatted="false">"Зачекайте на поточне завантаження."</string>
+    <string name="ox_2186be521d845bb5" formatted="false">"Дочекайтеся кінця завантаження."</string>
+    <string name="ox_182a4bc7f6abd382" formatted="false">"Дочекайтеся зміни іконки."</string>
+    <string name="ox_8bd24230ed20207a" formatted="false">"Дочекайтеся завершення роботи лаунчера."</string>
+    <string name="ox_64d965677e51143e" formatted="false">"Імпорт шпалер чи JSON"</string>
+    <string name="ox_316f24288be59c83" formatted="false">"Тепло"</string>
+    <string name="ox_0d8a3c7e5986dcf6" formatted="false">"Вебкеш очищено"</string>
+    <string name="ox_cc0c120ae30d1119" formatted="false">"Завантаження через Wi-Fi"</string>
+    <string name="ox_00eb9d180563fae4" formatted="false">"Ширина, пт"</string>
+    <string name="ox_78ae647dc5544d22" formatted="false">"Світ"</string>
+    <string name="ox_7b2a087e189b47ad" formatted="false">"Відомості про світ"</string>
+    <string name="ox_eaa77b8f45965a14" formatted="false">"Світ імпортовано"</string>
+    <string name="ox_c352f69592797b27" formatted="false">"Світ використовується"</string>
+    <string name="ox_18f1b0bf915821d8" formatted="false">"Світи"</string>
+    <string name="ox_868fd06357574cf4" formatted="false">"Світи залишаться у збірці. UUID залежить від імені."</string>
+    <string name="ox_b168a49ecffc23cc" formatted="false">"Помилка запису"</string>
+    <string name="ox_08460cd29d92c3e4" formatted="false">"[приховано]"</string>
+    <string name="ox_b4011333d330c10d" formatted="false">"немає відомих ознак"</string>
+    <string name="ox_f4e0937d74f84841" formatted="false">"вимк. "</string>
+</resources>
