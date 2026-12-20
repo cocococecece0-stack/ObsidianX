@@ -1,6 +1,11 @@
 name: ObsidianX Android Compose
 on:
   workflow_dispatch:
+    inputs:
+      testClient:
+        type: boolean
+        description: "Exercise Fabric 1.20.5 on the disposable emulator"
+        default: false
   push:
     branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
@@ -58,7 +63,7 @@ jobs:
           fi
           emulator -list-avds | grep -Fx ox
           adb start-server
-          emulator -avd ox -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader_indirect -no-metrics > /tmp/emu.log 2>&1 &
+          emulator -avd ox -memory 4096 -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader_indirect -no-metrics > /tmp/emu.log 2>&1 &
           trap 'tail -15 /tmp/emu.log; timeout 10 adb logcat -d -s AndroidRuntime:E | tail -40 || true' EXIT
           sleep 5
           kill -0 "$!"
@@ -84,7 +89,17 @@ jobs:
           adb logcat -c
           timeout 220 adb shell am instrument -w dev.obsidianx.play.test/dev.obsidianx.play.BridgeTest | tee build/probe.log
           grep -q OX-RUNTIME-PASS build/probe.log
+      - name: Verify Fabric 1.20.5 client and GUI texture atlas
+        if: inputs.testClient || contains(github.event.head_commit.message, '[game-test]')
+        run: |
+          set -euo pipefail
+          trap 'adb shell run-as dev.obsidianx.play cat files/bridge-test/logs/obsidian.log | grep -v s_glBindAttribLocation | tail -90 || true; adb shell run-as dev.obsidianx.play cat files/bridge-test/logs/latest.log | tail -45 || true; adb logcat -d -s AndroidRuntime:E libc:F | tail -25 || true; adb shell am force-stop dev.obsidianx.play' EXIT
+          adb logcat -c
+          timeout 900 adb shell am instrument -w -e client yes dev.obsidianx.play.test/dev.obsidianx.play.BridgeTest | tee build/game.log
+          grep -q OX-FABRIC-PASS build/game.log
+          adb shell pidof dev.obsidianx.play:game
       - name: Exercise Compose screens
+        if: always() && !cancelled()
         run: |
           adb shell am start -W -n dev.obsidianx.play/.MainActivity
           sleep 8

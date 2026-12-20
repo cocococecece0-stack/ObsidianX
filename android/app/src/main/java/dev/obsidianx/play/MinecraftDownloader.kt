@@ -152,7 +152,8 @@ class MinecraftDownloader(private val root:File,private val net:Network) {
         val list=JSONObject(metadata("version_manifest_v2.json","https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",!file(folder+"version.json").exists()))
         val entry=MinecraftMetadata.version(list,id)
         val game=JSONObject(fetch(Artifact(folder+"version.json",entry.getString("url"),entry.getString("sha1"))).readText())
-        require(game.getString("id")==id && game.getJSONObject("javaVersion").getInt("majorVersion")==plan.java)
+        val required=game.getJSONObject("javaVersion").getInt("majorVersion")
+        require(game.getString("id")==id && (required==plan.java || required==16 && plan.java==17))
         val loader=if(plan.instance.loader=="Fabric")fabric(id) else null
         if(loader!=null)require(loader.getString("inheritsFrom")==id)
         val client=game.getJSONObject("downloads").getJSONObject("client")

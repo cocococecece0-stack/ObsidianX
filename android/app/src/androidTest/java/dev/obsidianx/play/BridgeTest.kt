@@ -6,7 +6,38 @@ import java.io.File
 
 /** Instrumentation and probe.jar are in the test package only. */
 class BridgeTest:Instrumentation() {
-    override fun onCreate(args:Bundle?){super.onCreate(args);start()}
+    private var client=false
+    override fun onCreate(args:Bundle?){
+        super.onCreate(args)
+        client=args?.getString("client")=="yes"
+        start()
+    }
+
+    private fun testFabric(app:LauncherApp,dir:File){
+        val cfg=Config(renderer=Renderer.LTW,heap=1152,scale=70)
+        val spec=Instance("test","test","1.20.5","Fabric")
+        val plan=app.engine.plan(app.filesDir,cfg,spec,4096,null).copy(directory=dir)
+        val latest=File(dir,"logs/latest.log")
+        latest.delete()
+        kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+            app.engine.launch(plan,cfg)
+        }
+        repeat(180){
+            Thread.sleep(1000)
+            val stdout=File(dir,"logs/obsidian.log").readText()
+            if("Exception in thread" in stdout || "Minecraft has crashed" in stdout || "JVM exit " in stdout)
+                error("Client stopped")
+            if(latest.exists()){
+                val log=latest.readText()
+                if("Loading Minecraft 1.20.5 with Fabric Loader" in log && "textures/atlas/gui.png-atlas" in log){
+                    Thread.sleep(10000)
+                    check(!File(dir,"crash-reports").exists())
+                    return
+                }
+            }
+        }
+        error("Timeout waiting for Minecraft renderer")
+    }
     override fun onStart(){
         val app=targetContext.applicationContext as LauncherApp
         val root=app.filesDir
@@ -15,6 +46,11 @@ class BridgeTest:Instrumentation() {
         context.assets.open("probe.jar").use{src->jar.outputStream().use{src.copyTo(it)}}
         val runtime=RuntimeManager(app)
         try {
+            if(client) {
+                testFabric(app,dir)
+                finish(0,Bundle().apply{putString("result","OX-FABRIC-PASS")})
+                return
+            }
             for(major in listOf(17,21)){
                 val spec=Instance("test","test",if(major==17)"1.20.1" else "1.20.5","Vanilla")
                 val cfg=Config(renderer=Renderer.GL4ES,heap=512)
