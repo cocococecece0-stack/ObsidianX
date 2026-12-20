@@ -40,10 +40,10 @@ jobs:
           set -euo pipefail
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo chmod 666 /dev/kvm
-          sdkmanager "system-images;android-35;google_apis;x86_64" >/dev/null
+          sdkmanager "system-images;android-35;default;x86_64" >/dev/null
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --name ox --package 'system-images;android-35;google_apis;x86_64' --device pixel_5
+          echo no | avdmanager create avd --name ox --package 'system-images;android-35;default;x86_64' --device pixel_5
           if [[ ! -f "$ANDROID_AVD_HOME/ox.ini" ]]; then
             avd=$(find "$HOME" -name ox.ini -print -quit)
             test -n "$avd"
@@ -61,17 +61,18 @@ jobs:
             sleep 2
           done
           adb shell input keyevent 82
+          adb shell wm size 800x1700
+          adb shell wm density 320
+          adb shell settings put system screen_off_timeout 900000
+          sleep 25
           adb shell settings put secure immersive_mode_confirmations confirmed
           adb install app/build/outputs/apk/debug/app-debug.apk
           adb shell am start -W -n dev.obsidianx.play/.MainActivity
           sleep 10
-          adb exec-out screencap -p > home.png
-          adb shell pidof dev.obsidianx.play
-          adb shell uiautomator dump /sdcard/ox.xml
-          adb shell cat /sdcard/ox.xml | grep -F 'Minecraft: Java Edition' >/dev/null
+          python3 smoke_compose.py
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: Android-dashboard
-          path: android/home.png
+          path: android/screens/*.png
           if-no-files-found: ignore

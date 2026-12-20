@@ -41,6 +41,7 @@ val LocalVM=staticCompositionLocalOf<Launcher>{error("No launcher")}
 private val ids=ConcurrentHashMap<String,Int>()
 class Strings(val context:android.content.Context, val language:String) {
     private val extra=mapOf(
+        "New layout" to ("Новая раскладка" to "Нова розкладка"),
         "Runtime missing" to ("Среда JVM не подключена. Запуск игры недоступен." to "Середовище JVM не підключене. Запуск гри недоступний."),
         "Operation failed" to ("Операция не выполнена" to "Операцію не виконано"),
         "Archive" to ("В архив" to "До архіву"),

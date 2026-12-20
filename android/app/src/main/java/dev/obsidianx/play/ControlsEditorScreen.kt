@@ -71,7 +71,7 @@ data class Pad(val x:Float=.45f,val y:Float=.45f,val keys:String="32",val chat:S
                     val text=JSONArray(pads.map{it.json()}).toString()
                     vm.job{file.atomic(text);vm.set("layout."+g.id to file.name);vm.alerts.emit("Saved locally")}
                 }
-                Action(s("New / ").trimEnd(' ','/')){filename="OX-"+UUID.randomUUID().toString()+".json";selected=0;pads.clear();pads.add(Pad())}
+                Action(s("New layout")){filename="OX-"+UUID.randomUUID().toString()+".json";selected=0;pads.clear();pads.add(Pad())}
             }
             BoxWithConstraints(Modifier.fillMaxSize().clip(shape)) {
                 Image(painterResource(R.drawable.world),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)

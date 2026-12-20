@@ -58,7 +58,7 @@ import java.util.zip.DeflaterOutputStream
                 Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent,ink))))
                 Column(Modifier.align(Alignment.BottomStart).padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Label("Minecraft: Java Edition",19,bold=true)
-                    Choice(g.id,games.map{it.id},title={id->games.first{it.id==id}.let{it.name+" · "+it.game}}) { id->vm.select(games.first{it.id==id}) }
+                    Choice(g.id,games.map{it.id},title={id->games.first{it.id==id}.let{if(it.game in it.name) it.name else it.name+" · "+it.game}}) { id->vm.select(games.first{it.id==id}) }
                 }
             }
             Column(Modifier.fillMaxWidth().clip(shape).background(hot).clickable{vm.launch(g)}.padding(9.dp),horizontalAlignment=Alignment.CenterHorizontally) {

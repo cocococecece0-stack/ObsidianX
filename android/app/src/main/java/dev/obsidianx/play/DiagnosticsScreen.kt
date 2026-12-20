@@ -36,8 +36,9 @@ import android.app.ActivityManager
     var failed by remember{mutableStateOf(false)}
     Stack {
         Label(s("Direct Connect"),17,bold=true)
+        Label(s("Server address"),12,muted)
         Panel(Modifier.fillMaxWidth()){
-            Field(input,s("Server address"),Modifier.fillMaxWidth()){if(!loading){input=it;failed=false;ping=null}}
+            Field(input,"play.example.org:25565",Modifier.fillMaxWidth()){if(!loading){input=it;failed=false;ping=null}}
             if(loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             else if(runCatching { ServerStatus.parse(input) }.isSuccess) Line {
                 Action(s("Check server"),true) {
