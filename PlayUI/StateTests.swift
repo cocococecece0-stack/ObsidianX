@@ -20,6 +20,7 @@ public func checkLauncherState() -> Int32 {
         launcher.reloadMods()
         guard launcher.java == "21", launcher.mods.contains(where: { $0.filename == "Lithium.jar" && $0.enabled }) else { return 4 }
 
+        guard checkWebCatalog() else { return 61 }
         guard checkPhoneFixes() else { return 32 }
         guard checkMigration() else { return 28 }
         let menu = StudioPad(key: 19)
@@ -253,4 +254,24 @@ private func checkPhoneFixes() -> Bool {
         && ModrinthProvider.filter("Сборка ПВП",kind:"modpack").tags == ["combat"]
         && ModrinthProvider.filter("для оптимизации",kind:"mod").tags == ["optimization"]
         && ModrinthProvider.filter("фэнтези",kind:"shader").tags == ["fantasy"]
+}
+
+private func checkWebCatalog() -> Bool {
+    let decoder = JSONDecoder()
+    let index = Data(#"{"packs":[100],"curseforge":[42]}"#.utf8)
+    let pack = Data(#"{"id":100,"name":"FTB StoneBlock 3","versions":[{"targets":[{"name":"forge","version":"40.1.84"},{"name":"minecraft","version":"1.18.2"}]}]}"#.utf8)
+    let spigot = Data(#"[{"name":"LuckPerms","id":28140,"downloads":200,"testedVersions":["1.20"]}]"#.utf8)
+    let atl = Data(#"{"data":[{"name":"MoonQuest","safeName":"MoonQuest","versions":[{"minecraft":"1.6.4"}]}]}"#.utf8)
+    guard let list = try? decoder.decode(FTBSource.Page.self,from:index),list.packs == [100],
+          let ftb = try? decoder.decode(FTBSource.Pack.self,from:pack).hit,
+          ftb.source == "FTB",ftb.versions == ["1.18.2"],ftb.external?.lastPathComponent == "100",
+          let resources = try? decoder.decode([SpigetSource.Resource].self,from:spigot),
+          resources.first?.hit.source == "Spigot",resources.first?.hit.external?.lastPathComponent == "28140",
+          let packs = try? decoder.decode(ATLauncherSource.Page.self,from:atl),
+          packs.data.first?.versions.first?.minecraft == "1.6.4",
+          WebFile.ext("Test.JAR") == "jar",WebFile.ext("A.X.zip") == "zip",
+          WebFile.ext("Pack.MrPack") == "mrpack" else { return false }
+    return ["../a.jar","a.jar.exe","a.png","a.zip ",".jar","a\\b.zip","a\u{202E}.jar","a.jar?x=2","a%2Fz.jar"].allSatisfy {
+        WebFile.ext($0) == nil
+    }
 }

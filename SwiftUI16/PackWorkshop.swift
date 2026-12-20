@@ -19,14 +19,18 @@ struct PackWorkshop:View {
     @State private var includeLayout = false
     @State private var all = false
     @State private var picking = false
+    @State private var browser:ImportPage?
+    @State private var scope = "auto"
+    private var queryKind:String {
+        if scope != "auto" { return scope }
+        return (mode == .packs || PackQuery.term(query) != query.split(whereSeparator:\.isWhitespace).joined(separator:" ")) ? "modpack" : "mod"
+    }
     @State private var running = false
     @State private var weight = BuildWeight.light
     @State private var message = ""
     @State private var results = [ProjectHit]()
     @State private var packHit:ProjectHit?
-    private var packsQuery:Bool {
-        query.lowercased().split(whereSeparator:{$0.isWhitespace}).contains { $0 == "сборка" || $0 == "сборки" || $0 == "modpack" }
-    }
+    private var packsQuery:Bool { queryKind == "modpack" }
     @State private var plan:PackPlan?
     @State private var prepared:PackTarget?
     @State private var share:URL?
@@ -71,6 +75,15 @@ struct PackWorkshop:View {
         model.reloadMods();self.plan = nil;message = oxText("Installation complete")
     }
     private func create(archive:URL? = nil,remote:Bool = false,catalog:PackVersion.Asset? = nil) async throws {
+        let result = try await Self.createInstance(model:model,target:prepared ?? target,archive:archive,
+            remote:remote ? link : nil,digest:digest,catalog:catalog,plan:plan,includeLayout:includeLayout)
+        self.plan = nil;prepared = nil;installer = result.1
+        message = oxText("Installation complete")+" · "+result.0
+    }
+    @MainActor static func createInstance(model:LauncherModel,target:PackTarget,archive:URL?,
+        remote:String? = nil,digest:String = "",catalog:PackVersion.Asset? = nil,
+        plan:PackPlan? = nil,includeLayout:Bool = false) async throws -> (String,URL?) {
+        let fm = FileManager.default
         guard let path = model.call("instances",["root":true])["path"] as? String else { throw StorageFailure.invalid }
         let base = URL(fileURLWithPath:path), uid = UUID().uuidString
         let root = base.appendingPathComponent("ox-"+uid)
@@ -82,25 +95,25 @@ struct PackWorkshop:View {
         }
         defer { if !committed { InstanceFiles.clearTrial(root) } }
         try await Task.detached { try InstanceFiles.beforeMods(root) }.value
-        var build = prepared ?? target, pads:Data?
-        if archive != nil || remote || catalog != nil {
+        var build = target, pads:Data?
+        if archive != nil || remote != nil || catalog != nil {
             let local = root.appendingPathComponent(".download")
             if let catalog {
                 guard let hash = catalog.hashes["sha512"],hash.count == 128 else { throw StorageFailure.invalid }
                 let data = try await PackHTTP.get(catalog.url,size:catalog.size,sha:hash,max:512<<20)
                 try await Task.detached { try data.write(to:local) }.value
-            } else if remote {
+            } else if let link = remote {
                 let data = try await PackHTTP.get(link,sha:digest.isEmpty ? nil : digest,max:512<<20)
                 try await Task.detached { try data.write(to:local) }.value
             }
             let url = archive ?? local
             let scope = url.startAccessingSecurityScopedResource()
-            defer { if scope { url.stopAccessingSecurityScopedResource() };if remote || catalog != nil { try? fm.removeItem(at:local) } }
+            defer { if scope { url.stopAccessingSecurityScopedResource() };if remote != nil || catalog != nil { try? fm.removeItem(at:local) } }
             let zip = try await Task.detached { try PackArchive(url) }.value
             if catalog != nil {
                 let meta = try PackIndex.parse(zip.read("modrinth.index.json"))
                 let actual = try PackTarget(meta.dependencies)
-                guard actual.game == game,actual.loader == loader else { throw PackError("Incompatible project or dependency") }
+                guard actual.game == target.game,actual.loader == target.loader else { throw PackError("Incompatible project or dependency") }
             }
             (build,pads) = try await zip.unpack(root,fallback:target,includeLayout:includeLayout)
         } else if let plan { try await plan.stage(root) }
@@ -108,9 +121,9 @@ struct PackWorkshop:View {
         guard model.send("instances",["adopt":uid,"version":id]) else { throw PackError("Cannot save instance") }
         committed = true
         plan?.record(root,game:model.current)
-        self.plan = nil;prepared = nil;installer = jar
+
         if let pads,!model.send("save",["name":model.selectedID,"pads":pads]) { throw PackError("Layout not applied") }
-        message = oxText("Installation complete")+" · "+id
+        return (id,jar)
     }
     private func pills<T:Hashable>(_ choices:[T], selection:Binding<T>, label:@escaping (T)->String) -> some View {
         HStack(spacing:3) {
@@ -207,23 +220,37 @@ struct PackWorkshop:View {
             Text(oxText("Install only trusted archives and JAR files.")).foregroundColor(p.secondary)
             if all { Text(oxText("Requires Iris or Oculus and Heavy weight for shaders.")).font(.caption) }
             source
-            if loader != "Vanilla" {
+            if loader != "Vanilla" || mode == .packs {
                 HStack {
+                    Menu {
+                        Button(oxText("Auto")) { scope = "auto" }
+                        if loader != "Vanilla" { Button(oxText("Mods")) { scope = "mod" } }
+                        Button(oxText("Modpacks")) { scope = "modpack" }
+                        Button(oxText("Server plugins")) { scope = "plugin" }
+                        Button("GitHub") { scope = "github" }
+                    } label: {
+                        let title = ["auto":"Auto","mod":"Mods","modpack":"Modpacks","plugin":"Server plugins","github":"GitHub"][scope] ?? "Auto"
+                        Label(oxText(title),systemImage:"line.3.horizontal.decrease.circle")
+                    }
                     TextField(oxText("Search mods & modpacks…"),text:$query).textFieldStyle(.plain).padding(8).tile(p)
-                    Button(oxText("Search")) { run { results = []; results = try await provider.search(query,kind:packsQuery ? "modpack" : "mod");if results.isEmpty { message = oxText("No matches") } } }
-                    if fresh && !packsQuery {
+                    Button(oxText("Search")) { run { results = []; results = try await provider.search(query,kind:queryKind);if results.isEmpty { message = oxText("No matches") } } }
+                    if fresh && queryKind == "mod" {
                         Button(oxText("Build selection")) { run { try await build(results.filter { $0.compatible != nil }.prefix(weight.limit).map(\.id)) } }.disabled(!results.contains { $0.compatible != nil })
                     }
                 }
                 .padding(.top,7)
                 ForEach(results) { item in
                     if let link = item.external {
-                        Link(destination:link) {
+                        Button { browser = ImportPage(url:link) } label: {
                             HStack {
                                 Text(item.title)
                                 SourceBadge(hit:item)
                                 Spacer()
-                                Text(oxText(item.source == "Hangar" ? "Server plugin" : "Repository"))
+                                if let versions = item.versions,let latest = versions.first {
+                                    Text("MC "+(versions.contains(game) ? game : latest)).font(.caption.monospacedDigit())
+                                }
+                                if ["Spigot","Hangar"].contains(item.source) { Text(oxText("Server plugin")) }
+                                if item.source == "GitHub" { Text(oxText("Repository")) }
                                 Image(systemName:"arrow.up.right")
                             }.padding(10).tile(p)
                         }
@@ -266,6 +293,9 @@ struct PackWorkshop:View {
                     Label(oxText("Back"),systemImage:"chevron.left").frame(minHeight:28)
                 }
                 Spacer();Text(oxText(fresh ? mode.rawValue : "Mods")).font(.brandPixel(15,bold:true));Spacer()
+                if mode != .migrate && plan == nil && installer == nil {
+                    Button(oxText("Browser")) { browser = ImportPage() }
+                }
                 if loader == "Fabric" && mode != .migrate {
                     Menu {
                         Button(oxText("Fabric optimization")) { run { try await build(["sodium","lithium","ferrite-core"]) } }
@@ -294,12 +324,13 @@ struct PackWorkshop:View {
         .toggleStyle(CompactSwitch(p:p)).autocorrectionDisabled().textInputAutocapitalization(.never)
         .disabled(running).interactiveDismissDisabled(running)
         .onAppear {
+            guard game.isEmpty else { return }
             game = model.current.release
             if !fresh { loader = model.current.loader }
             if mode == .browse {
                 query = model.catalogQuery
                 model.catalogQuery = ""
-                if !query.isEmpty { run { results = try await provider.search(query,kind:"mod");if results.isEmpty { message = oxText("No matches") } } }
+                if !query.isEmpty { run { results = try await provider.search(query,kind:queryKind);if results.isEmpty { message = oxText("No matches") } } }
             }
         }
         .confirmationDialog(oxText("Install modpack in a new instance?"),isPresented:Binding(get:{packHit != nil},set:{if !$0 { packHit = nil }}),titleVisibility:.visible,presenting:packHit) { hit in
@@ -308,8 +339,12 @@ struct PackWorkshop:View {
                 try await create(catalog:asset)
             } }
         } message: { hit in Text(hit.title+" · "+game+" · "+loader) }
+        .fullScreenCover(item:$browser) { page in
+            WebImportView(model:model,page:page,target:target) { jar in installer = jar }
+        }
+        .onChange(of:scope) { _ in results = [] }
         .onChange(of:query) { _ in results = [] }
-        .onChange(of:game) { _ in results = [] }.onChange(of:loader) { _ in results = [] }
+        .onChange(of:game) { _ in results = [] }.onChange(of:loader) { _ in results = [];scope = "auto" }
         .fileImporter(isPresented:$picking,allowedContentTypes:[.data]) { result in
             if case .success(let url) = result { run { try await create(archive:url) } }
         }

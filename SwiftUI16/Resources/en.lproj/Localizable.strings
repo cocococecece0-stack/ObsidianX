@@ -668,3 +668,9 @@
 "Sources unavailable" = "Sources unavailable";
 "Server plugin" = "Server plugin";
 "Repository" = "Repository";
+"Browser" = "Browser";
+"Modpacks" = "Modpacks";
+"Server plugins" = "Server plugins";
+"Use an HTTPS address" = "Use an HTTPS address";
+"Unsupported or oversized download" = "Unsupported or oversized download";
+"Server only · saved in plugins/" = "Server only · saved in plugins/";

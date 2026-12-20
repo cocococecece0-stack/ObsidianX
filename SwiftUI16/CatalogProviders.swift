@@ -23,12 +23,17 @@ struct CombinedCatalog: ModCatalogProvider {
     func search(_ text:String,kind:String) async throws -> [ProjectHit] {
         var sources:[any CatalogSearchSource] = [primary]
         if kind != "modpack",let curse { sources.append(curse) }
-        if kind == "mod" {
-            sources += [PublicIndex.hangar,PublicIndex.github]
+        switch kind {
+        case "github": sources = [PublicIndex.github]
+        case "plugin": sources = [PublicIndex.hangar,SpigetSource()]
+        case "mod": sources += [PublicIndex.hangar,SpigetSource()]
+        case "modpack": sources += [FTBSource(),ATLauncherSource()]
+        default: break
         }
+        let term = kind == "modpack" ? PackQuery.term(text) : text
         let batches = await withTaskGroup(of:(Int,[ProjectHit]?).self) { group in
             for (index,source) in sources.enumerated() {
-                group.addTask { (index,try? await source.search(text,kind:kind)) }
+                group.addTask { (index,try? await source.search(term,kind:kind)) }
             }
             var output = [Int:[ProjectHit]]()
             for await (i,rows) in group { output[i] = rows }
@@ -52,7 +57,7 @@ struct CombinedCatalog: ModCatalogProvider {
             let stamp = h.compatible?.date_published ?? ""
             let date = fractional.date(from:stamp) ?? iso.date(from:stamp)
             let hashes = h.compatible?.file?.hashes ?? [:]
-            return (h.compatible != nil ? 1 : 0, hashes["sha512"] != nil || hashes["sha1"] != nil ? 1 : 0,
+            return (h.compatible != nil ? 2 : (h.versions?.contains(target.release) == true ? 1 : 0), hashes["sha512"] != nil || hashes["sha1"] != nil ? 1 : 0,
                     date?.timeIntervalSince1970 ?? 0,h.downloads ?? 0)
         }
         var groups:[(keys:Set<String>,best:ProjectHit)] = []
@@ -204,5 +209,97 @@ private struct CurseSource:CatalogSearchSource {
             if result.supports(target,folder) { return result }
         }
         return nil
+    }
+}
+
+enum PackQuery {
+    static func term(_ text:String) -> String {
+        text.split(whereSeparator:\.isWhitespace).filter {
+            !["сборка","сборки","збірка","збірки","modpack","modpacks"].contains($0.lowercased())
+        }.joined(separator:" ")
+    }
+}
+
+struct FTBSource:CatalogSearchSource {
+    struct Page:Decodable { let packs:[Int] }
+    struct Pack:Decodable {
+        struct Release:Decodable {
+            struct Target:Decodable { let name,version:String }
+            let targets:[Target]?
+            let updated:Int?
+        }
+        let id:Int
+        let name:String
+        let versions:[Release]
+        let installs:Int?
+        var hit:ProjectHit {
+            let games = versions.sorted { ($0.updated ?? 0) > ($1.updated ?? 0) }.compactMap {
+                $0.targets?.first { $0.name.lowercased() == "minecraft" }?.version
+            }
+            return ProjectHit(project_id:"ftb:"+String(id),title:name,versions:games,downloads:installs)
+        }
+    }
+    func search(_ text:String,kind:String) async throws -> [ProjectHit] {
+        let api = "https://api.modpacks.ch/public/modpack/"
+        var url = URLComponents(string:api+"search/8")!
+        url.queryItems = [.init(name:"term",value:text.isEmpty ? "FTB" : text)]
+        let page:Page = try await PackHTTP.json(url.string!)
+        let ids = page.packs.prefix(8)
+        return await withTaskGroup(of:ProjectHit?.self) { group in
+            for id in ids where id > 0 {
+                group.addTask {
+                    guard let pack:Pack = try? await PackHTTP.json(api+String(id)),pack.id == id else { return nil }
+                    return pack.hit
+                }
+            }
+            var hits = [String:ProjectHit]()
+            for await hit in group { if let hit { hits[hit.id] = hit } }
+            return ids.compactMap { hits["ftb:"+String($0)] }
+        }
+    }
+}
+
+struct ATLauncherSource:CatalogSearchSource {
+    struct Page:Decodable {
+        struct Pack:Decodable {
+            struct Version:Decodable { let minecraft:String;let published:Int? }
+            let name,safeName:String
+            let versions:[Version]
+        }
+        let data:[Pack]
+    }
+    func search(_ text:String,kind:String) async throws -> [ProjectHit] {
+        let page:Page = try await PackHTTP.json("https://api.atlauncher.com/v1/packs/full/public")
+        return page.data.compactMap { pack -> ProjectHit? in
+            guard PackTarget.valid(pack.safeName),!pack.versions.isEmpty,
+                  text.isEmpty || pack.name.localizedCaseInsensitiveContains(text) ||
+                  pack.safeName.localizedCaseInsensitiveContains(text.replacingOccurrences(of:" ",with:"")) else { return nil }
+            let games = pack.versions.sorted { ($0.published ?? 0) > ($1.published ?? 0) }.map(\.minecraft)
+            return ProjectHit(project_id:"atl:"+pack.safeName,title:pack.name,versions:games,slug:pack.safeName)
+        }
+    }
+}
+
+struct SpigetSource:CatalogSearchSource {
+    struct Resource:Decodable {
+        let id:Int
+        let name:String
+        let downloads:Int?
+        let testedVersions:[String]?
+        var hit:ProjectHit {
+            ProjectHit(project_id:"sp:"+String(id),title:name,versions:testedVersions?.reversed().map{$0},downloads:downloads)
+        }
+    }
+    func search(_ text:String,kind:String) async throws -> [ProjectHit] {
+        let query = text.trimmingCharacters(in:.whitespacesAndNewlines)
+        let base = "https://api.spiget.org/v2/"
+        var url = URLComponents(string:base+"resources")!
+        if !query.isEmpty {
+            guard query != ".",query != "..",!query.contains("/") else { return [] }
+            url.path = "/v2/search/resources/"+query
+        }
+        url.queryItems = [.init(name:"size",value:"12"),.init(name:"sort",value:"-downloads")]
+        let page:[Resource] = try await PackHTTP.json(url.string!)
+        return page.filter{$0.id > 0}.map(\.hit)
     }
 }

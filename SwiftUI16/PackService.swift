@@ -48,12 +48,18 @@ struct ProjectHit:Decodable,Identifiable {
     var downloads:Int?
     var id:String { project_id }
     var source:String {
+        if id.hasPrefix("ftb:") { return "FTB" }
+        if id.hasPrefix("atl:") { return "ATLauncher" }
+        if id.hasPrefix("sp:") { return "Spigot" }
         if id.hasPrefix("cf:") { return "CurseForge" }
         if id.hasPrefix("hg:") { return "Hangar" }
         if id.hasPrefix("gh:") { return "GitHub" }
         return "Modrinth"
     }
     var external:URL? {
+        if id.hasPrefix("ftb:") { return URL(string:"https://www.feed-the-beast.com/modpacks/"+id.dropFirst(4)) }
+        if id.hasPrefix("atl:") { return URL(string:"https://atlauncher.com/pack/"+id.dropFirst(4)) }
+        if id.hasPrefix("sp:") { return URL(string:"https://www.spigotmc.org/resources/"+id.dropFirst(3)+"/") }
         guard id.hasPrefix("hg:") || id.hasPrefix("gh:") else { return nil }
         let base = id.hasPrefix("hg:") ? "https://hangar.papermc.io/" : "https://github.com/"
         return URL(string:base+id.dropFirst(3))

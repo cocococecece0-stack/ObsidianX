@@ -4,6 +4,7 @@ struct ModsView: View {
     @ObservedObject var model: LauncherModel
     let p: OXPalette
     @AppStorage("ox.streamer") private var streamer = false
+    @State private var browser:ImportPage?
     @State private var findPacks = false
     @State private var maintenance = false
     @State private var sharing = false
@@ -38,6 +39,7 @@ struct ModsView: View {
                 HStack {
                     Button { model.open(.instances) } label: { Label(oxText("Library"), systemImage: "chevron.left").font(.headline) }
                     Spacer()
+                    Button(oxText("Browser")) { browser = ImportPage() }.disabled(model.busy)
                     Button(oxText("Versions")) { model.send("versions") }
                     Button { model.send("instances") } label: { Image(systemName: "plus.circle.fill").font(.title2) }.disabled(streamer)
                 }
@@ -137,6 +139,9 @@ struct ModsView: View {
                 }.disabled(!model.ready || model.busy)
             }.frame(maxWidth: .infinity)
         }.padding(15).font(.system(size: 13)).buttonStyle(.plain)
+        .fullScreenCover(item:$browser,onDismiss:{ reload();model.reloadMods() }) { page in
+            WebImportView(model:model,page:page,target:PackTarget(model.current.release,model.current.loader))
+        }
         .sheet(isPresented:$findPacks,onDismiss:{reload()}) {
             if let root = model.directory(model.selectedID) { PackSearch(root:root,target:model.current,folder:category,initial:query) }
         }

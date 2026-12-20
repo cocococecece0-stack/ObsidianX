@@ -668,3 +668,9 @@
 "Sources unavailable" = "Источники недоступны";
 "Server plugin" = "Серверный плагин";
 "Repository" = "Репозиторий";
+"Browser" = "Браузер";
+"Modpacks" = "Сборки";
+"Server plugins" = "Серверные плагины";
+"Use an HTTPS address" = "Введите адрес HTTPS";
+"Unsupported or oversized download" = "Формат не поддерживается или файл слишком большой";
+"Server only · saved in plugins/" = "Только для сервера · сохранение в plugins/";

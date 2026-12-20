@@ -234,6 +234,7 @@ struct PackShelf: View {
     @State var picking = false
     @State var files = [String:Bool]()
     @State var search = ""
+    @State private var browser:ImportPage?
     @State private var findPacks = false
     @State private var maintenance = false
     @State var metadata = [String:String]()
@@ -277,6 +278,7 @@ struct PackShelf: View {
             ShelfTabs(labels:[oxText("Mods"),oxText("Resource Packs"),oxText("Shaders")],index:$tab,p:p)
             HStack {
                 TextField(oxText("Search"),text:$search).padding(8).tile(p).autocorrectionDisabled()
+                Button(oxText("Browser")) { browser = ImportPage() }.padding(8).tile(p)
                 Button(oxText("Search online")) {
                     if tab == 0 { model.catalogQuery = search; model.send("catalog") }
                     else { findPacks = true }
@@ -299,6 +301,9 @@ struct PackShelf: View {
                     ShelfButton(name:tab == 0 ? oxText("Import (.jar)") : oxText("Import (.zip)"),icon:"plus",p:p,primary:true) { picking = true }
                 }
             }
+        }
+        .fullScreenCover(item:$browser,onDismiss:{ reload();model.reloadMods() }) { page in
+            WebImportView(model:model,page:page,target:PackTarget(model.current.release,model.current.loader))
         }
         .sheet(isPresented:$findPacks,onDismiss:{reload()}) {
             if let root = model.directory(model.selectedID) { PackSearch(root:root,target:model.current,folder:category,initial:search) }
