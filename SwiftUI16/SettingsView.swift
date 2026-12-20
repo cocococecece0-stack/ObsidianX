@@ -43,7 +43,7 @@ struct LauncherLanguagePicker:View {
     }
 }
 
-struct SettingsView: View {
+struct ThemeSettingsView: View {
     @ObservedObject var model: LauncherModel
     @ObservedObject var theme: ThemeManager
     var p: OXPalette { theme.palette }
@@ -118,6 +118,87 @@ struct StorageDoctor:View {
             report = updated.0
             error = updated.1 || report.partial ? oxText("Some files could not be checked or changed.") : ""
             busy = false
+        }
+    }
+}
+
+// Extra sections share the same scroll view and switch style as the primary cards.
+struct SettingsView: View {
+    @ObservedObject var model: LauncherModel
+    let p: OXPalette
+    @State private var pages = [[Any]]()
+    @State private var values = [String:Int]()
+    private let links = ["author":"https://t.me/vadimkapipirka",
+                         "repo":"https://github.com/cocococecece0-stack/ObsidianX",
+                         "license":"https://github.com/cocococecece0-stack/ObsidianX/blob/main/THIRD_PARTY.md"]
+
+    private func refresh(_ key:String = "", _ value:Int = 0) {
+        var request:[String:Any] = ["preferences":true]
+        if !key.isEmpty { request["key"] = key; request["value"] = value }
+        let response = model.call("advanced",request as NSDictionary)
+        if let data = response["pages"] as? [[Any]] { pages = data }
+        if let data = response["values"] as? [String:Int] { values = data }
+    }
+
+    var body:some View {
+        VStack(spacing:10) {
+            HStack(alignment:.top,spacing:10) { card(0); card(1) }.id(1)
+            HStack(alignment:.top,spacing:10) {
+                card(2)
+                VStack(spacing:10) { card(3); card(4) }
+            }.id(2)
+        }.onAppear { refresh() }
+    }
+
+    @ViewBuilder private func card(_ index:Int) -> some View {
+        if pages.indices.contains(index), pages[index].count == 3,
+           let rows = pages[index][2] as? [[Any]] {
+            VStack(alignment:.leading,spacing:6) {
+                Label(pages[index][0] as? String ?? "",systemImage:pages[index][1] as? String ?? "gear")
+                    .font(.brandPixel(11,bold:true))
+                ForEach(rows.indices,id:\.self) { i in
+                    row(rows[i]).frame(minHeight:26)
+                }
+            }.padding(10).frame(maxWidth:.infinity,alignment:.leading).shelf(p)
+        }
+    }
+
+    @ViewBuilder private func row(_ data:[Any]) -> some View {
+        let key = data[0] as? String ?? ""
+        let title = data[1] as? String ?? ""
+        let current = values[key] ?? 0
+        if let address = links[key],let url = URL(string:address) {
+            Link(destination:url) { Label(title,systemImage:"arrow.up.right") }
+        } else if key == "info" {
+            Text(title).monospacedDigit().foregroundColor(p.secondary)
+        } else if key == "studio" {
+            Button(title) { model.detail = .editor }
+        } else if key == "touch" {
+            Menu(title) {
+                ForEach(InputPreset.allCases,id:\.rawValue) { mode in
+                    Button(oxText(mode.rawValue)) {
+                        if model.send("preset",["value":mode.rawValue]) { model.input = mode; refresh() }
+                    }
+                }
+            }
+        } else if key == "cool" || key == "resetHUD" {
+            Button(title) { refresh(key,1) }.padding(6).frame(maxWidth:.infinity).tile(p)
+        } else if data.count > 2,let options = data[2] as? [Int] {
+            let labels = data.count > 3 ? (data[3] as? [String] ?? []) : []
+            HStack {
+                Text(title)
+                Spacer()
+                Menu {
+                    ForEach(options,id:\.self) { n in
+                        Button(labels.indices.contains(n) ? labels[n] : String(n)) { refresh(key,n) }
+                    }
+                } label: {
+                    Text((labels.indices.contains(current) ? labels[current] : String(current))+" ▾")
+                        .monospacedDigit().padding(5).tile(p)
+                }
+            }
+        } else {
+            Toggle(title,isOn:Binding(get:{ current != 0 },set:{ refresh(key,$0 ? 1 : 0) }))
         }
     }
 }

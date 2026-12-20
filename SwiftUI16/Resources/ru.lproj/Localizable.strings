@@ -664,3 +664,7 @@
 "Interface language" = "Язык интерфейса";
 "Name · 3–16 (A–Z, 0–9, _)" = "Ник · 3–16 (A–Z, 0–9, _)";
 "Key mode" = "Клавиши";
+"Search online" = "Поиск в сети";
+"Sources unavailable" = "Источники недоступны";
+"Server plugin" = "Серверный плагин";
+"Repository" = "Репозиторий";

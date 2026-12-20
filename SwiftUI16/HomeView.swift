@@ -16,15 +16,17 @@ struct HomeView: View {
 
     var body: some View {
         GeometryReader { geo in
-            // GeometryReader receives the landscape safe area from the hosting controller.
-            let scale = min(max(0, geo.size.width - 16) / 746, max(0, geo.size.height - 8) / 342)
-            HStack(spacing: 12) {
-                sidebar.frame(width: 166, height: 342)
+            // The host proposes the safe rectangle. Expand only decorative layers under the cutout.
+            let scale = max(0.1,min(geo.size.width / 740,geo.size.height / 344))
+            let width = geo.size.width / scale
+            let height = geo.size.height / scale
+            let rail = min(180,166+(width-740)*0.15)
+            let right = min(210,182+(width-740)*0.25)
+            HStack(spacing: 8) {
+                sidebar.frame(width:rail,height:height)
                     .background(alignment:.trailing) {
-                        // Extend from the rail divider. Only the backdrop crosses the safe area.
-                        let inset = geo.safeAreaInsets
-                        p.rail.frame(width:(geo.size.width+inset.leading)/max(0.1,scale),
-                                     height:(geo.size.height+2*max(inset.top,inset.bottom))/max(0.1,scale))
+                        p.rail.frame(width:rail+geo.safeAreaInsets.leading/scale,
+                                     height:height+2*max(geo.safeAreaInsets.top,geo.safeAreaInsets.bottom)/scale)
                             .allowsHitTesting(false)
                     }
                 if model.route == .play {
@@ -32,19 +34,19 @@ struct HomeView: View {
                     banner
                     play
                     installed
-                }.frame(width: 362)
+                }.frame(maxWidth:.infinity)
                 VStack(spacing: 10) {
                     presets
                     HomeShortcuts(model: model, palette: p, streamer: streamer)
                     system
-                }.frame(width: 182)
+                }.frame(width:right)
                 } else {
                     CollectionPage(model: model, theme: theme)
-                        .frame(width: 556,height: 330)
+                        .frame(maxWidth:.infinity,maxHeight:.infinity).padding(.vertical,4)
                 }
             }
-            .padding(.horizontal, 6)
-            .frame(width: 746, height: 342)
+            .padding(.trailing,4)
+            .frame(width:width,height:height)
             .font(.system(size: 11, weight: .medium))
             .foregroundColor(p.text)
             .buttonStyle(.plain)
@@ -103,7 +105,7 @@ struct HomeView: View {
                 Button { route(item) } label: { row(item) }
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 6)
         .frame(maxHeight: .infinity)
         .background(p.rail)
         .overlay(alignment: .trailing) { Rectangle().fill(p.line).frame(width: 1) }

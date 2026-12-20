@@ -17,10 +17,11 @@ struct MainView: View {
             switch model.detail {
             case .editor: ControlsEditorView(model: model, p: p)
             case .library: ModsView(model: model, p: p)
-            case .preferences: SettingsView(model: model, theme: theme)
+            case .preferences: ThemeSettingsView(model: model, theme: theme)
             case nil: HomeView(model: model, theme: theme)
             }
         }
+        .frame(maxWidth:.infinity,maxHeight:.infinity)
         .id(languageCode)
         .environment(\.locale,languageCode.isEmpty ? Locale.autoupdatingCurrent : Locale(identifier:languageCode))
         .disabled(model.working || model.preparing)

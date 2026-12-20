@@ -44,7 +44,7 @@ def customize(edit):
     change(split, 'detailVc.toolbarHidden = NO;', 'detailVc.toolbarHidden = YES;')
     menu = "LauncherMenuViewController.m"
     change(menu, '#import "LauncherPreferencesViewController.h"', '#import "OXSettings.h"')
-    change(menu, 'vcClass:LauncherPreferencesViewController.class', 'vcClass:OXSettings.class')
+    change(menu, 'vcClass:LauncherPreferencesViewController.class', 'vcClass:OXSettingsRoute.class')
     change(menu, 'indexPathForRow:1 inSection:0', 'indexPathForRow:0 inSection:0')
     change(menu, 'self.lastSelectedIndex = 1;', 'self.lastSelectedIndex = 0;')
     replace_range(menu, '    UIImageView *titleView =', '    self.options =', '''

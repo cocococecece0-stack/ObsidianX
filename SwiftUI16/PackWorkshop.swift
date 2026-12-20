@@ -33,7 +33,7 @@ struct PackWorkshop:View {
     @State private var installer:URL?
     private var fresh:Bool { mode == .packs || mode == .migrate }
     private var target:PackTarget { PackTarget(game,loader) }
-    private var provider:ModrinthProvider { ModrinthProvider(target:fresh ? target.instance : model.current) }
+    private var provider:CombinedCatalog { CombinedCatalog(target:fresh ? target.instance : model.current) }
     private var fm:FileManager { .default }
     @MainActor private func run(_ operation:@escaping @MainActor () async throws -> Void) {
         running = true;message = ""
@@ -212,16 +212,28 @@ struct PackWorkshop:View {
                     TextField(oxText("Search mods & modpacks…"),text:$query).textFieldStyle(.plain).padding(8).tile(p)
                     Button(oxText("Search")) { run { results = []; results = try await provider.search(query,kind:packsQuery ? "modpack" : "mod");if results.isEmpty { message = oxText("No matches") } } }
                     if fresh && !packsQuery {
-                        Button(oxText("Build selection")) { run { try await build(results.prefix(weight.limit).map(\.id)) } }.disabled(results.isEmpty)
+                        Button(oxText("Build selection")) { run { try await build(results.filter { $0.compatible != nil }.prefix(weight.limit).map(\.id)) } }.disabled(!results.contains { $0.compatible != nil })
                     }
                 }
                 .padding(.top,7)
                 ForEach(results) { item in
+                    if let link = item.external {
+                        Link(destination:link) {
+                            HStack {
+                                Text(item.title)
+                                SourceBadge(hit:item)
+                                Spacer()
+                                Text(oxText(item.source == "Hangar" ? "Server plugin" : "Repository"))
+                                Image(systemName:"arrow.up.right")
+                            }.padding(10).tile(p)
+                        }
+                    } else {
                     Button {
                         if packsQuery { packHit = item }
                         else { run { try await build([item.id]) } }
                     } label: {
-                        HStack { Text(item.title);Spacer();Text(game+" · "+loader);Image(systemName:"plus.circle") }.padding(10).tile(p)
+                        HStack { Text(item.title);SourceBadge(hit:item);Spacer();Text(game+" · "+loader);Image(systemName:"plus.circle") }.padding(10).tile(p)
+                    }
                     }
                 }
             }

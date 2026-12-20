@@ -44,7 +44,20 @@ struct ProjectHit:Decodable,Identifiable {
     let project_id,title:String
     var versions:[String]?
     var compatible:PackVersion?
+    var slug,author:String?
+    var downloads:Int?
     var id:String { project_id }
+    var source:String {
+        if id.hasPrefix("cf:") { return "CurseForge" }
+        if id.hasPrefix("hg:") { return "Hangar" }
+        if id.hasPrefix("gh:") { return "GitHub" }
+        return "Modrinth"
+    }
+    var external:URL? {
+        guard id.hasPrefix("hg:") || id.hasPrefix("gh:") else { return nil }
+        let base = id.hasPrefix("hg:") ? "https://hangar.papermc.io/" : "https://github.com/"
+        return URL(string:base+id.dropFirst(3))
+    }
 }
 struct PackVersion:Decodable,Identifiable {
     struct Asset:Decodable {
@@ -52,7 +65,19 @@ struct PackVersion:Decodable,Identifiable {
         let primary:Bool
         let size:Int
         let hashes:[String:String]
+        var curseDigest:String? {
+            guard let link = URL(string:url),link.scheme == "https",
+                  link.host?.lowercased().hasSuffix(".forgecdn.net") == true,
+                  let digest = hashes["sha1"],digest.count == 40,digest.allSatisfy({$0.isHexDigit}) else { return nil }
+            return digest.lowercased()
+        }
         func bytes() async throws -> Data {
+            if hashes["sha512"] == nil,let expected = curseDigest,(1...67108864).contains(size) {
+                let data = try await PackHTTP.get(url,size:size)
+                let digest = Insecure.SHA1.hash(data:data).map{String(format:"%02x",$0)}.joined()
+                guard digest == expected else { throw PackError("Checksum mismatch") }
+                return data
+            }
             guard size > 0,size <= 64<<20,let sha = hashes["sha512"],sha.count == 128 else { throw StorageFailure.invalid }
             return try await PackHTTP.get(url,size:size,sha:sha)
         }
@@ -76,7 +101,8 @@ struct PackVersion:Decodable,Identifiable {
     }
     func supports(_ target:GameInstance,_ folder:String) -> Bool {
         guard game_versions.contains(target.release),let file,PackArchive.safe(file.filename),
-              !file.filename.contains("/"),file.size > 0,file.hashes["sha512"]?.count == 128 else { return false }
+              !file.filename.contains("/"),file.size > 0,
+              file.hashes["sha512"]?.count == 128 || (project_id.hasPrefix("cf:") && file.curseDigest != nil) else { return false }
         let loader = target.loader.lowercased()
         if folder == "modpacks" { return loaders.contains(loader) && file.filename.hasSuffix(".mrpack") && file.size <= 512<<20 }
         guard file.size <= 64<<20 else { return false }
@@ -88,8 +114,10 @@ struct PackVersion:Decodable,Identifiable {
         return folder == "resourcepacks" && loaders.contains("minecraft")
     }
 }
-protocol ModCatalogProvider {
+protocol CatalogSearchSource {
     func search(_ text:String,kind:String) async throws -> [ProjectHit]
+}
+protocol ModCatalogProvider:CatalogSearchSource {
     func version(_ project:String,pin:String?,folder:String) async throws -> PackVersion?
     func identify(_ file:URL) async throws -> String?
 }
@@ -114,7 +142,7 @@ struct ModrinthProvider:ModCatalogProvider {
             let group = try await withThrowingTaskGroup(of:ProjectHit?.self) { group in
                 for hit in hits.dropFirst(offset).prefix(3) {
                     group.addTask {
-                        guard let v = try await self.version(hit.id,folder:folder),v.project_id == hit.id else { return nil }
+                        guard let v = try? await self.version(hit.id,folder:folder),v.project_id == hit.id else { return nil }
                         var result = hit;result.compatible = v;return result
                     }
                 }
@@ -221,7 +249,9 @@ struct PackPlan {
     }
     func record(_ root:URL,game:GameInstance) {
         for (path,version) in entries where path.hasPrefix("mods/") {
-            guard let file = version.file,let hash = file.hashes["sha512"] else { continue }
+            guard let file = version.file else { continue }
+            let url = root.appendingPathComponent(path)
+            guard let hash = file.hashes["sha512"] ?? (try? Data(contentsOf:url,options:.mappedIfSafe)).map(PackHTTP.hash) else { continue }
             UserDefaults.standard.set([game.release,game.loader,version.version_number,hash],forKey:"ox.checked."+root.appendingPathComponent(path).path)
         }
     }

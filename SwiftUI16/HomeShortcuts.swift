@@ -60,15 +60,18 @@ struct HomeShortcuts: View {
                     .privacySensitive()
             }
             }.textFieldStyle(.roundedBorder)
-            if !streamer { ServerSummary(probe:probe,game:model.current.release) }
+            if !streamer && !probe.checking { ServerSummary(probe:probe,game:model.current.release).fixedSize(horizontal:false,vertical:true) }
             HStack {
             Button(oxText("Cancel"), role: .cancel) { address = "";connecting = false }
             if !streamer {
-                Button(oxText("Check server")) {
+                Button {
                     if let url = URLComponents(string:"tcp://"+address),let host = url.host,let port = UInt16(exactly:url.port ?? 25565) {
                         probe.test(host.trimmingCharacters(in:CharacterSet(charactersIn:"[]")),port:port,game:model.current.release,resolveSRV:url.port == nil)
                     }
-                }.disabled(!DirectServer.valid(address))
+                } label: {
+                    Text(oxText("Check server")).opacity(probe.checking ? 0 : 1)
+                        .overlay { if probe.checking { ProgressView().controlSize(.small).accessibilityLabel(oxText("Checking…")) } }
+                }.disabled(probe.checking || !DirectServer.valid(address))
             }
             if !streamer {
                 Button(oxText("Add favorite")) {
@@ -87,7 +90,7 @@ struct HomeShortcuts: View {
                     model.send("direct", ["address": target])
                 }
             }
-            }.buttonStyle(.bordered)
+            }.buttonStyle(.bordered).fixedSize(horizontal:false,vertical:true)
             Text(oxText("Minecraft 1.20–1.21.x · Enter a host or IP with optional port. Servers requiring online authentication need a compatible account."))
             }.padding().onChange(of:address){ _ in probe.stop();probe.reset() }
             }.preferredColorScheme(.dark)
@@ -138,11 +141,12 @@ final class ServerProbe:ObservableObject {
     @Published var server:JavaStatus?
     @Published var icon:UIImage?
     private var active:StatusClient?
+    var checking:Bool { active != nil }
     func stop() { active?.cancel();active = nil }
     func reset() { server = nil;icon = nil;status = "" }
     func test(_ host:String,port:UInt16,game:String,resolveSRV:Bool = true) {
-        stop();reset();status = oxText("Checking…")
-        let client = StatusClient();active = client
+        stop();reset()
+        let client = StatusClient();active = client;status = oxText("Checking…")
         client.start(host:host,port:port,game:game,resolveSRV:resolveSRV) { [weak self,weak client] result,ms in
             guard let self,let client,self.active === client else { return }
             self.active = nil;self.server = result

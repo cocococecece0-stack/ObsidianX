@@ -93,10 +93,10 @@ struct ModsView: View {
                 HStack {
                     Text(oxText("Mod Manager")).font(.headline)
                     Spacer()
-                    if tab > 0 { Button("Modrinth") { findPacks = true } }
+                    if tab > 0 { Button(oxText("Search online")) { findPacks = true } }
                     if tab == 0 && model.current.loader != "Vanilla" {
                         Button(oxText("Trial launch")) { model.send("launch",["trial":true]) }
-                        Button("Modrinth") { model.catalogQuery = query; model.send("catalog") }
+                        Button(oxText("Search online")) { model.catalogQuery = query; model.send("catalog") }
                     }
                 }
                 Picker(oxText("Files"), selection: $tab) {
@@ -192,7 +192,7 @@ struct ModMaintenance:View {
     @State private var working = false
     @State private var message = ""
     @State private var russian = false
-    private var provider:ModrinthProvider { ModrinthProvider(target:target) }
+    private var provider:CombinedCatalog { CombinedCatalog(target:target) }
     private func run(_ work:@escaping @MainActor () async throws -> Void) {
         working = true;message = ""
         Task { @MainActor in
@@ -251,7 +251,7 @@ struct ModMaintenance:View {
                         Button(oxText("Search")) { search(query) }
                     }
                     ForEach(results) { hit in
-                        HStack { Text(hit.title);Spacer();Button(oxText("Install")) { install(hit) } }
+                        HStack { Text(hit.title);SourceBadge(hit:hit);Spacer();Button(oxText("Install")) { install(hit) } }
                     }
                     Text(oxText("Missing ru_ru.json")).bold()
                     ForEach(untranslated,id:\.self) { name in
@@ -312,7 +312,7 @@ struct PackSearch:View {
     private func search() {
         hits = []
         run {
-            hits = try await ModrinthProvider(target:target).search(query,kind:shaders ? "shader" : "resourcepack")
+            hits = try await CombinedCatalog(target:target).search(query,kind:shaders ? "shader" : "resourcepack")
             if hits.isEmpty { message = oxText("No matches") }
         }
     }
@@ -340,7 +340,7 @@ struct PackSearch:View {
         VStack {
             HStack {
                 Button(oxText("Back")) { dismiss() }
-                Text("Modrinth · "+oxText(shaders ? "Shaders" : "Resource Packs")+" · "+target.release).bold()
+                Text(oxText(shaders ? "Shaders" : "Resource Packs")+" · "+target.release).bold()
                 Spacer()
                 if busy { ProgressView() }
             }
@@ -352,7 +352,7 @@ struct PackSearch:View {
             ScrollView {
                 ForEach(hits) { hit in
                     HStack {
-                        Text(hit.title)
+                        Text(hit.title);SourceBadge(hit:hit)
                         Spacer()
                         Text(hit.compatible?.version_number ?? "").font(.caption.monospacedDigit())
                         Button(oxText("Install")) { install(hit) }.buttonStyle(.bordered)
@@ -361,5 +361,14 @@ struct PackSearch:View {
             }
         }.padding().disabled(busy).interactiveDismissDisabled(busy).preferredColorScheme(.dark)
             .onAppear { query = initial;search() }
+    }
+}
+
+struct SourceBadge:View {
+    let hit:ProjectHit
+    var body:some View {
+        Text(hit.source).font(.caption2.bold()).lineLimit(1).fixedSize()
+            .padding(.horizontal,7).padding(.vertical,3)
+            .background(.purple.opacity(0.23),in:Capsule())
     }
 }

@@ -153,6 +153,7 @@ struct SkinStudioView:View {
             ScrollView {
                 VStack(spacing:10) {
                     Picker("",selection:$editingCape) { Text(oxText("Skin")).tag(false);Text(oxText("Cape")).tag(true) }.pickerStyle(.segmented)
+                    ScrollView(.horizontal,showsIndicators:false) {
                     HStack(spacing:5) {
                         Button { picking = true } label: { pill("Import","square.and.arrow.down") }
                         Menu {
@@ -163,14 +164,15 @@ struct SkinStudioView:View {
                             }
                         } label: { pill("Library","books.vertical") }
                         Button { bind() } label: { pill("Link to instance","link") }.disabled(activeSkin == nil)
-                    }.buttonStyle(.plain).menuIndicator(.hidden)
+                    }.buttonStyle(.plain).menuIndicator(.hidden).fixedSize(horizontal:true,vertical:false)
+                    }
                     Text(issue.isEmpty ? oxText("Local preview only · no account upload") : issue).font(.caption)
                     if let image {
-                        HStack {
-                            ColorPicker(oxText("Paint"),selection:$paint)
-                            Toggle(oxText("Eraser"),isOn:$erase)
-                            if editingCape { Button(oxText("Remove cape")) { cape = nil;rebuild() } }
-                        }
+                        HStack(spacing:12) {
+                            ColorPicker(oxText("Paint"),selection:$paint).fixedSize()
+                            Toggle(oxText("Eraser"),isOn:$erase).fixedSize()
+                        }.lineLimit(1).font(.subheadline)
+                        if editingCape { Button(oxText("Remove cape")) { cape = nil;rebuild() } }
                         GeometryReader { geo in
                             Image(uiImage:image).interpolation(.none).resizable().background(Color.secondary.opacity(0.15))
                                 .gesture(DragGesture(minimumDistance:0).onEnded { pixel($0.location,geo.size,image) })

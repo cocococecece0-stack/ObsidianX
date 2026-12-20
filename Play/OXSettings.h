@@ -1,6 +1,5 @@
-#import <UIKit/UIKit.h>
-@interface OXSettings : UIViewController
-- (instancetype)initWithPage:(NSInteger)page;
-- (NSString *)imageName;
+#import "LauncherNewsViewController.h"
+@interface OXSettingsRoute : LauncherNewsViewController
 @end
+NSDictionary *OXPreferences(NSDictionary *request);
 void OXChoose(UIViewController *vc);

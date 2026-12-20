@@ -17,6 +17,7 @@ struct CollectionPage: View {
             case .play: EmptyView()
             }
         }
+        .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
         .toggleStyle(CompactSwitch(p:p))
         .buttonStyle(.plain)
         .font(.system(size:11.5,weight:.medium))
@@ -276,7 +277,7 @@ struct PackShelf: View {
             ShelfTabs(labels:[oxText("Mods"),oxText("Resource Packs"),oxText("Shaders")],index:$tab,p:p)
             HStack {
                 TextField(oxText("Search"),text:$search).padding(8).tile(p).autocorrectionDisabled()
-                Button("Modrinth") {
+                Button(oxText("Search online")) {
                     if tab == 0 { model.catalogQuery = search; model.send("catalog") }
                     else { findPacks = true }
                 }.padding(8).tile(p).disabled(tab == 0 && model.current.loader == "Vanilla")

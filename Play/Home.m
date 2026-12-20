@@ -373,9 +373,16 @@ extern NSString *OXCommitProfile(NSDictionary *item);
             [nav enterModInstallerWithPath:path hitEnterAfterWindowShown:NO];
         } else OXPush(self,[OXInstances new]);
     }
-    else if ([action isEqual:@"advanced"]) OXPush(self,[OXSettings new]);
-    else if ([action isEqual:@"inputSettings"]) OXPush(self,[[OXSettings alloc] initWithPage:2]);
-    else if ([action isEqual:@"performance"]) OXPush(self,[[OXSettings alloc] initWithPage:1]);
+    else if ([action isEqual:@"advanced"]) {
+        if ([d[@"preferences"] boolValue]) {
+            NSDictionary *result=OXPreferences(d);
+            if (d[@"key"]) [self refresh];
+            return result;
+        }
+        [self.shell show:@"Settings"];
+    }
+    else if ([action isEqual:@"inputSettings"]) [self.shell show:@"InputOptions"];
+    else if ([action isEqual:@"performance"]) [self.shell show:@"PerformanceOptions"];
     else if ([action isEqual:@"catalog"]) {
         [self.shell show:[d[@"optimize"] boolValue] ? @"Optimize" : @"Catalog"];
     }
@@ -431,4 +438,9 @@ extern NSString *OXCommitProfile(NSDictionary *item);
     }
     return @{};
 }
+@end
+
+@implementation OXSettingsRoute
+- (void)viewDidLoad { [super viewDidLoad]; [self.shell show:@"Settings"]; }
+- (NSString *)imageName { return @"MenuSettings"; }
 @end

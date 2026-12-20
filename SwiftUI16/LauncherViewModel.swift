@@ -72,6 +72,7 @@ final class LauncherViewModel: ObservableObject {
         }
     }
     @Published var ready = false
+    @Published var settingsAnchor = -1
     @Published var input: InputPreset?
     @Published var fpsOverlay = false
     @Published var consoleLogs = false
@@ -301,6 +302,11 @@ final class LauncherViewModel: ObservableObject {
     }
     @objc func update(_ data: NSDictionary) { model.update(data) }
     @objc func show(_ route: String) {
+        if route == "InputOptions" || route == "PerformanceOptions" {
+            model.settingsAnchor = route == "InputOptions" ? 2 : 1
+            model.open(.settings)
+            return
+        }
         if route == "Workshop" { model.workshop = .packs; return }
         if route == "Catalog" || route == "Optimize" { model.workshop = route == "Optimize" ? .optimize : .browse; return }
         if route == "Studio" { model.detail = .editor; return }

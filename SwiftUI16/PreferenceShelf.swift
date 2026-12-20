@@ -39,7 +39,6 @@ struct PreferenceShelf:View {
             }
             Toggle(oxText("Check for Updates"),isOn:$checks)
             Toggle(oxText("Streamer Mode"),isOn:$theme.streamerMode)
-            Button(oxText("Legacy / Input")) { model.send("advanced") }.disabled(theme.streamerMode).padding(6).frame(maxWidth:.infinity).tile(p)
             Button(oxText("Tools")) { tools = true }.padding(6).frame(maxWidth:.infinity).tile(p)
         }
     }
@@ -126,12 +125,22 @@ struct PreferenceShelf:View {
             ShelfHeader(.settings) {
                 CurrentMenu(model:model,p:p)
             }
-            ScrollView {
+            ScrollViewReader { proxy in
+              ScrollView {
                 VStack(spacing:10) {
                     HStack(alignment:.top,spacing:10) { general; performance }
                     HStack(alignment:.top,spacing:10) { video; account }
+                    SettingsView(model:model,p:p)
                 }
-            }.scrollDismissesKeyboard(.interactively)
+              }.scrollDismissesKeyboard(.interactively)
+              .task(id:model.settingsAnchor) {
+                  let anchor = model.settingsAnchor
+                  guard anchor >= 0 else { return }
+                  await Task.yield()
+                  proxy.scrollTo(anchor,anchor:.top)
+                  model.settingsAnchor = -1
+              }
+            }
             HStack(spacing:10) {
                 Button(oxText("Storage Doctor")) { disk = true }.frame(maxWidth:.infinity).padding(7).tile(p)
                 Button(cleared ? oxText("Web Cache Cleared") : oxText("Clear Web Cache")) {
