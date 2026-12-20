@@ -30,6 +30,12 @@ jobs:
           git diff --exit-code -- app/src/main/res
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
       - run: ./gradlew testDebugUnitTest assembleDebug
+      - name: Build isolated JVM and GLFW probe
+        run: |
+          mkdir -p build/probe app/src/androidTest/assets
+          javac --release 17 -cp app/build/generated/pojav/assets/runtime/common/lwjgl-glfw-classes.jar -d build/probe qa/RuntimeProbe.java
+          jar cf app/src/androidTest/assets/probe.jar -C build/probe .
+          ./gradlew assembleDebugAndroidTest
       - uses: actions/upload-artifact@v7
         with:
           name: ObsidianX-Compose-debug
@@ -69,6 +75,17 @@ jobs:
           adb install app/build/outputs/apk/debug/app-debug.apk
           adb shell am start -W -n dev.obsidianx.play/.MainActivity
           sleep 10
+      - name: OpenJDK 17 and 21 with Android GLFW and GLES
+        run: |
+          set -euo pipefail
+          trap 'adb shell run-as dev.obsidianx.play cat files/bridge-test/logs/obsidian.log | tail -70 || true; adb logcat -d | grep -Ei "FATAL|JNI DETECTED|pojav|dlopen|Unsatisfied|art/runtime|SIGSEGV|AndroidRuntime" | tail -55 || true' EXIT
+          adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          timeout 220 adb shell am instrument -w dev.obsidianx.play.test/dev.obsidianx.play.BridgeTest | tee build/probe.log
+          grep -q OX-RUNTIME-PASS build/probe.log
+      - name: Exercise Compose screens
+        run: |
+          adb shell am start -W -n dev.obsidianx.play/.MainActivity
+          sleep 8
           python3 smoke_compose.py
       - uses: actions/upload-artifact@v7
         if: always()

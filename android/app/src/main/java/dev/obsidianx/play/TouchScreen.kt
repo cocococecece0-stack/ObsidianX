@@ -30,7 +30,7 @@ import android.view.InputDevice
     val vibration=LocalHapticFeedback.current
     var tab by remember { mutableIntStateOf(0) }
     val layouts=remember {listOf("")+vm.layouts.listFiles().orEmpty().filter{it.extension=="json"}.map{it.name}}
-    val pads=remember(c.layout,c.preset){loadPads(vm,c,c.layout)}
+    val pads=remember(c.layout,c.preset){loadPads(vm.layouts,c,c.layout)}
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
         Header(s("Controls & Layout")) {
             Choice(c.layout,layouts,Modifier.width(125.dp),title={it.ifEmpty{s("Link layout")}}){

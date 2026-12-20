@@ -24,8 +24,8 @@ import java.io.File
     var profile by remember{mutableStateOf(false)}
     var reset by remember{mutableStateOf(false)}
     val game=LocalGame.current
-    val system=remember { android.app.ActivityManager.MemoryInfo().also { vm.app.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) } }
-    val used=(system.totalMem-system.availMem) shr 20
+    val maxHeap=GameLauncherEngine.maxHeap(vm.ram)
+    val heap=(c.heap.takeIf{it>0} ?: (vm.ram*35/100).toInt()).coerceIn(384,maxHeap)
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
         Header(s("Settings")){Current()}
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -44,8 +44,8 @@ import java.io.File
                 }
                 Panel(Modifier.weight(1f).fillMaxHeight()){
                     Section("Performance","bolt")
-                    Row {Label("RAM");Spacer(Modifier.weight(1f));Label("${used} / "+vm.ram+" MiB",10,muted)}
-                    Meter(used.toFloat(),0f..vm.ram.toFloat(),pink)
+                    Row {Label("RAM");Spacer(Modifier.weight(1f));Label("$heap / "+vm.ram+" MiB",10,muted)}
+                    if(maxHeap>384)Meter(heap.toFloat(),384f..maxHeap.toFloat(),pink){vm.set("heap" to it.toInt())}
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Label(s("Java Runtime"));Spacer(Modifier.weight(1f))
                         val java=runCatching{vm.app.engine.plan(vm.root,c,game,vm.ram,null).java}.getOrNull()
@@ -90,7 +90,7 @@ import java.io.File
     if(profile) Modal({profile=false}){ Player();Action(s("Close")){profile=false} }
     if(reset) Confirm(s("Reset launcher preferences?"),{reset=false}){
         vm.power(Power.BALANCED)
-        vm.set("lang" to "en","preset" to 1,"cache" to false,"wifi" to false,"radius" to 16,"glow" to 60,"palette" to 0,"haptics" to true,"sensitivity" to 100,"opacity" to 100)
+        vm.set("heap" to 0,"lang" to "en","preset" to 1,"cache" to false,"wifi" to false,"radius" to 16,"glow" to 60,"palette" to 0,"haptics" to true,"sensitivity" to 100,"opacity" to 100)
     }
 }
 

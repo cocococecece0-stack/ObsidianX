@@ -169,7 +169,15 @@ private val paths=mapOf(
                 }
             }
         }
-        if(busy) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+        val transfer by vm.app.engine.progress.collectAsStateWithLifecycle()
+        if(busy) {
+            val t=transfer
+            if(t==null) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+            else Column(Modifier.align(Alignment.TopCenter).width(230.dp).glass().padding(6.dp)){
+                Label(t.phase+"   "+t.done+" / "+t.total)
+                LinearProgressIndicator(progress={t.done.toFloat()/t.total},modifier=Modifier.fillMaxWidth())
+            }
+        }
         SnackbarHost(toast,Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing))
     }
 }

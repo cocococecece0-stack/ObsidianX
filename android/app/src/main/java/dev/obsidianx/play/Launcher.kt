@@ -13,13 +13,13 @@ import java.io.File
 import java.util.UUID
 
 private val Context.store by preferencesDataStore("obsidian")
-class LauncherApp:Application() { val engine = GameLauncherEngine() }
+class LauncherApp:Application() { val engine = GameLauncherEngine(this) }
 data class Config(val player:String="Player",val accounts:List<String> = listOf("Player"),
     val selected:String="",val language:String="en",val power:Power=Power.BALANCED,
     val fps:Int=60,val scale:Int=85,val renderer:Renderer=Renderer.LTW,val cache:Boolean=false,
     val wifi:Boolean=false,val layout:String="",val key:String="",val recent:List<String> = emptyList(),
     val palette:Int=0,val radius:Int=16,val glow:Int=60,val preset:Int=1,val privacy:Boolean=false,
-    val alpha:Int=100,val sensitivity:Int=100,val haptics:Boolean=true)
+    val alpha:Int=100,val sensitivity:Int=100,val haptics:Boolean=true,val heap:Int=0)
 
 class Launcher(application:Application):AndroidViewModel(application) {
     val app=application as LauncherApp
@@ -39,7 +39,7 @@ class Launcher(application:Application):AndroidViewModel(application) {
             v("layout."+v("selected")),v("key"),v("recent").split(',').filter{it.isNotEmpty()},
             v("palette","0").toInt(),v("radius","16").toInt(),v("glow","60").toInt(),
             v("preset","1").toInt(),v("privacy").toBoolean(),
-            v("opacity","100").toInt(),v("sensitivity","100").toInt(),v("haptics","true").toBoolean())
+            v("opacity","100").toInt(),v("sensitivity","100").toInt(),v("haptics","true").toBoolean(),v("heap","0").toInt())
     }
     val config = app.store.data.map(::decode).stateIn(viewModelScope,SharingStarted.Eagerly,Config())
     val alerts = MutableSharedFlow<String>(extraBufferCapacity=8)
@@ -53,7 +53,7 @@ class Launcher(application:Application):AndroidViewModel(application) {
             finally { busy.value=false }
         }
     }
-    private val errors = setOf("Operation failed","Checksum mismatch","Runtime missing","Cache only","Wi-Fi downloads",
+    private val errors = setOf("Operation failed","Checksum mismatch","Renderer unavailable","Unsupported version","Unsupported ABI","Cache only","Wi-Fi downloads",
         "Name already in use","Unsupported or oversized download","No compatible mods found","Use 3–16 Latin letters, digits or underscores.")
     private suspend fun write(vararg items:Pair<String,Any>) {
         app.store.edit { p-> items.forEach { (k,v)->p[stringPreferencesKey(k)] = v.toString() } }
@@ -99,7 +99,7 @@ class Launcher(application:Application):AndroidViewModel(application) {
     fun launch(g:Instance,address:String?=null)=job {
         val cfg=config.value
         check(cfg.selected==g.id)
-        app.engine.launch(app.engine.plan(root,cfg,g,ram,address))
+        app.engine.launch(app.engine.plan(root,cfg,g,ram,address),cfg)
     }
     init { job {
         layouts.mkdirs();skins.mkdirs();instances.mkdirs()

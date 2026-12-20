@@ -9,10 +9,17 @@ android {
         applicationId = "dev.obsidianx.play"
         minSdk = 26
         targetSdk = 37
+        testInstrumentationRunner = "dev.obsidianx.play.BridgeTest"
         versionCode = 1504
         versionName = "1.1504-pre"
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    sourceSets.named("main") {
+        assets.srcDir("build/generated/pojav/assets")
+        jniLibs.srcDir("build/generated/pojav/jni")
+    }
+    packaging.jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/*.so" }
+    androidResources.noCompress += "oxjre"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -35,3 +42,11 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
 }
+
+val prepareRuntime by tasks.registering(Exec::class) {
+    workingDir(rootDir)
+    inputs.files(rootProject.files("prepare_runtime.py","RUNTIME.md","Pojav-LICENSE"))
+    outputs.dir(layout.buildDirectory.dir("generated/pojav"))
+    commandLine(if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3", "prepare_runtime.py")
+}
+tasks.named("preBuild") { dependsOn(prepareRuntime) }

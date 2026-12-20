@@ -72,7 +72,12 @@ class Strings(val context:android.content.Context, val language:String) {
     private val extra=mapOf(
         "New layout" to ("Новая раскладка" to "Нова розкладка"),
         "No worlds" to ("В этой сборке пока нет миров" to "У цій збірці ще немає світів"),
-        "Runtime missing" to ("Среда JVM не подключена. Запуск игры недоступен." to "Середовище JVM не підключене. Запуск гри недоступний."),
+        "Renderer unavailable" to ("Нет библиотек рендерера" to "Немає бібліотек рендерера"),
+        "Unsupported version" to ("Поддерживаются Vanilla и Fabric для Java 17/21" to "Підтримуються Vanilla та Fabric для Java 17/21"),
+        "Unsupported ABI" to ("Требуется ARM64 или x86_64" to "Потрібно ARM64 або x86_64"),
+        "Return" to ("В лаунчер" to "До лаунчера"),
+        "Exit game?" to ("Выйти из игры? Сначала сохраните мир." to "Вийти з гри? Спочатку збережіть світ."),
+        "Mouse" to ("Мышь" to "Миша"),
         "Operation failed" to ("Операция не выполнена" to "Операцію не виконано"),
         "Archive" to ("В архив" to "До архіву"),
         "Archive instance?" to ("Убрать сборку в архив?" to "Перемістити збірку до архіву?"),
@@ -87,7 +92,7 @@ class Strings(val context:android.content.Context, val language:String) {
     fun get(k:String):String {
         extra[k]?.let { return when(language) {
             "ru"->it.first;"uk"->it.second
-            else->if(k=="Runtime missing") "JVM runtime not connected. Game launch unavailable." else k
+            else->k
         } }
         val id=ids.getOrPut(k) {
             val code=MessageDigest.getInstance("SHA-256").digest(k.toByteArray()).take(8).joinToString(""){"%02x".format(it)}

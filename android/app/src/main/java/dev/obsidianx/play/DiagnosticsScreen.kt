@@ -123,6 +123,7 @@ private fun samples(file:File):List<Map<String,Float>> {
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         Stack(Modifier.weight(1.3f)) {
             Line { Action(s("Import CSV")){pick.launch(arrayOf("text/*","application/csv"))};DiagnosticsShare() }
+            if(!LocalConfig.current.privacy) LogTail(File(vm.dir(g),"logs/obsidian.log"),10)
             if(data.isEmpty()) Label(s("No telemetry"),12,muted)
             for(k in listOf("fps","temperature","thermal","ram_mb")) {
                 val points=data.mapNotNull{it[k]}
@@ -163,4 +164,30 @@ private fun samples(file:File):List<Map<String,Float>> {
             }
         }
     }
+}
+
+@Composable fun LogTail(file:File,limit:Int) {
+    val output by produceState("",file,limit) {
+        var previous=-1L
+        while(isActive){
+            val n=file.length()
+            if(n!=previous){
+                previous=n
+                value=withContext(Dispatchers.IO){
+                    runCatching {
+                        java.io.RandomAccessFile(file,"r").use{r->
+                            val size=minOf(n,16384L).toInt()
+                            r.seek(n-size)
+                            val bytes=ByteArray(size)
+                            r.readFully(bytes)
+                            String(bytes,Charsets.UTF_8).trimEnd().lines().takeLast(limit).joinToString("\n")
+                        }
+                    }.getOrDefault("")
+                }
+            }
+            delay(1000)
+        }
+    }
+    if(output.isNotEmpty())Text(output,Modifier.widthIn(max=400.dp).glass().padding(6.dp),color=muted,
+        fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=10.sp,lineHeight=12.sp,maxLines=limit)
 }

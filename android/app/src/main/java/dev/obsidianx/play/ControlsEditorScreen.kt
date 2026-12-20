@@ -42,8 +42,8 @@ data class Pad(val x:Float=.45f,val y:Float=.45f,val keys:String="32",val chat:S
     fun json()=JSONObject().put("x",x.toDouble()).put("y",y.toDouble()).put("keys",keys)
         .put("chat",chat).put("side",side.toDouble()).put("alpha",alpha.toDouble())
 }
-internal fun loadPads(vm:Launcher,cfg:Config,filename:String)=mutableStateListOf<Pad>().apply {
-    val file=File(vm.layouts,filename)
+internal fun loadPads(layouts:File,cfg:Config,filename:String)=mutableStateListOf<Pad>().apply {
+    val file=File(layouts,filename)
     if(file.isFile) runCatching {
         addAll(JSONArray(file.readText()).objects().map {
             Pad(it.getDouble("x").toFloat(),it.getDouble("y").toFloat(),it.getString("keys"),
@@ -67,7 +67,7 @@ internal fun loadPads(vm:Launcher,cfg:Config,filename:String)=mutableStateListOf
     val g=LocalGame.current
     val cfg=LocalConfig.current
     var filename by remember{mutableStateOf(cfg.layout.ifEmpty{"OX-"+UUID.randomUUID().toString()+".json"})}
-    val pads=remember {loadPads(vm,cfg,filename)}
+    val pads=remember {loadPads(vm.layouts,cfg,filename)}
     var selected by remember{mutableIntStateOf(0)}
     val space=s("Space")
     val b=pads[selected]
