@@ -45,6 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sudo chmod 666 /dev/kvm
           sdkmanager "system-images;android-35;default;x86_64" >/dev/null
           export ANDROID_AVD_HOME="$HOME/.android/avd"
@@ -70,7 +71,7 @@ jobs:
           adb shell wm size 800x1700
           adb shell wm density 320
           adb shell settings put system screen_off_timeout 900000
-          sleep 25
+          sleep 12
           adb shell settings put secure immersive_mode_confirmations confirmed
           adb install app/build/outputs/apk/debug/app-debug.apk
           adb shell am start -W -n dev.obsidianx.play/.MainActivity
@@ -80,6 +81,7 @@ jobs:
           set -euo pipefail
           trap 'adb shell run-as dev.obsidianx.play cat files/bridge-test/logs/obsidian.log | tail -70 || true; adb logcat -d | grep -Ei "FATAL|JNI DETECTED|pojav|dlopen|Unsatisfied|art/runtime|SIGSEGV|AndroidRuntime" | tail -55 || true' EXIT
           adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb logcat -c
           timeout 220 adb shell am instrument -w dev.obsidianx.play.test/dev.obsidianx.play.BridgeTest | tee build/probe.log
           grep -q OX-RUNTIME-PASS build/probe.log
       - name: Exercise Compose screens
