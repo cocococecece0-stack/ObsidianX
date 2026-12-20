@@ -148,7 +148,9 @@ val LocalStrings=staticCompositionLocalOf<Strings>{error("No language")}
     val vm=LocalVM.current
     val t by vm.app.engine.progress.collectAsState()
     val p=t?.let{(it.done.toDouble()*100/it.total.toDouble().coerceAtLeast(1.0)).toInt()}
-    TransferAction(s(if(p==null) (if(address!=null)"Join" else if(large)"PLAY" else "Play") else if(p==0)"Launching…" else "Stop"),
+    var showStop by remember(t!=null){mutableStateOf(false)}
+    LaunchedEffect(t!=null){if(t!=null){kotlinx.coroutines.delay(600);showStop=true}}
+    TransferAction(s(if(p==null) (if(address!=null)"Join" else if(large)"PLAY" else "Play") else if(!showStop)"Launching…" else "Stop"),
         p,if(large) Modifier.fillMaxWidth().height(52.dp) else Modifier.height(29.dp),large){
         if(t!=null) vm.stopLaunch() else vm.launch(g,address)
     }

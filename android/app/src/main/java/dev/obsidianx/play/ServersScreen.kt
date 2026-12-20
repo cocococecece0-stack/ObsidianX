@@ -72,7 +72,8 @@ private val defaults=listOf(
                 val result=results[e.host]
                 Panel(Modifier.fillMaxWidth()){
                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        Glyph("bolt",21,palette.accent)
+                        val badge=result?.icon
+                        if(badge!=null && !c.privacy) Image(badge.asImageBitmap(),null,Modifier.size(32.dp)) else Glyph("bolt",21,palette.accent)
                         Column(Modifier.weight(1f)){
                             Label(if(c.privacy)s("Servers") else e.title,13,bold=true)
                             Label(if(result!=null) (if(c.privacy)"" else result.version.take(32))+" · "+result.online+"/"+result.max+" · "+result.ping+" ms"

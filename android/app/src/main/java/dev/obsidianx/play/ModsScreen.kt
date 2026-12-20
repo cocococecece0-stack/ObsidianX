@@ -46,9 +46,17 @@ import java.util.UUID
     var incoming by remember{mutableStateOf<Incoming?>(null)}
     var problem by remember{mutableStateOf("")}
     val installer=remember(net,g){Installer(vm,g,net)}
-    val installed=remember(changes,kind) {
+    val installed=remember(changes,kind,g.id) {
         val folder=File(vm.dir(g),kind.dir)
         if(kind.dir.isEmpty()) emptyList() else folder.listFiles().orEmpty().filter{it.isFile && !it.isHidden}.sortedBy{it.name}
+    }
+    val packs by produceState<Set<String>>(emptySet(),changes,kind,g.id) {
+        value=if(kind!=Kind.PACK) emptySet() else withContext(Dispatchers.IO){
+            vm.games.value.mapNotNull{game->
+                val marker=File(vm.dir(game),".source-digest")
+                runCatching{if(marker.length() in 40L..128L)marker.readText() else null}.getOrNull()
+            }.toSet()
+        }
     }
     fun search() {
         if(loading) return
@@ -131,7 +139,7 @@ import java.util.UUID
                         }
                         if(h.verified) {
                             val p=transfer?.takeIf{it.first==h.digest}?.second
-                            val done=installed.any{it.name==h.artifact && it.length()==h.size}
+                            val done=h.digest in packs || installed.any{it.name==h.artifact && it.length()==h.size}
                             TransferAction(s(when{p!=null->"Downloading…";done->"Installed";kind==Kind.PACK->"Install";else->"+ Add to instance"}),p){
                                 if(!busy && !done) review=h
                             }

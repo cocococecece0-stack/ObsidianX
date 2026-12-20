@@ -150,7 +150,7 @@ private val paths=mapOf(
             CompositionLocalProvider(LocalDensity provides Density(density.density*factor,density.fontScale)) {
                 if(railVisible) {Sidebar(page,railWidth,games.size,go);Spacer(Modifier.width(8.dp))}
                 Box(Modifier.weight(1f).fillMaxHeight().padding(end=4.dp,top=4.dp,bottom=4.dp)) {
-                    key(LocalGame.current.id,page) {
+                    key(if(page==Page.MODS || page==Page.WORKSHOP) LocalGame.current.game+":"+LocalGame.current.loader else LocalGame.current.id,page) {
                         when(page) {
                             Page.HOME->HomeScreen(games,minOf(210f,182f+(designWidth-740f)*.25f).dp,go)
                             Page.COLLECTION->CollectionScreen(games)

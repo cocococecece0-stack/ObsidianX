@@ -15,7 +15,7 @@ import java.net.*
 import kotlin.random.Random
 
 data class Address(val name:String,val port:Int,val srv:Boolean=false)
-data class Status(val version:String,val online:Int,val max:Int,val ping:Long)
+data class Status(val version:String,val online:Int,val max:Int,val ping:Long,val icon:android.graphics.Bitmap?=null)
 object ServerStatus {
     fun parse(input:String):Address {
         val uri=URI("tcp://"+input.trim())
@@ -93,6 +93,17 @@ object ServerStatus {
         }
         error("Bad VarInt")
     }
+    private fun favicon(value:String):android.graphics.Bitmap? {
+        val prefix="data:image/png;base64,"
+        if(!value.startsWith(prefix) || value.length>65536) return null
+        return runCatching {
+            val bytes=android.util.Base64.decode(value.substring(prefix.length),android.util.Base64.DEFAULT)
+            val bounds=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true}
+            android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
+            if(bounds.outWidth==64 && bounds.outHeight==64 && bounds.outMimeType=="image/png")
+                android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size) else null
+        }.getOrNull()
+    }
     fun ping(net:Network,address:String):Status {
         net.guard()
         val a=parse(address)
@@ -116,7 +127,7 @@ object ServerStatus {
             require(input.vint()==9 && input.vint()==1 && input.readLong()==start)
             val players=info.optJSONObject("players")
             Status(info.getJSONObject("version").getString("name"),players?.optInt("online") ?: 0,
-                players?.optInt("max") ?: 0,(System.nanoTime()-start)/1000000)
+                players?.optInt("max") ?: 0,(System.nanoTime()-start)/1000000,favicon(info.optString("favicon")))
         }
     }
 }

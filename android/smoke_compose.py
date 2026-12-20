@@ -70,6 +70,7 @@ try:
     capture("home")
     for page, content, title in [
         ("Instances & Versions", "options.txt", "collection"),
+        ("Servers", "Server modes", "servers"),
         ("Mods & Packs", "Texture packs", "mods"),
         ("Build workshop", "Modpacks", "workshop"),
         ("Controls & Layout", "Onscreen Touch", "touch"),
@@ -79,6 +80,8 @@ try:
         ("Custom Theme", "Color Presets", "theme"),
         ("Skin studio", "3D", "skins"),
         ("3D", "2D", "skin3d"),
+        ("Cosmetics", "Crystal", "accessories"),
+        ("Crown", "Wings", "crown"),
         ("Direct Connect", "Server address", "direct"),
         ("Settings", "RU", "settings"),
         ("Storage Doctor", "Import CSV", "diagnostics"),
@@ -88,7 +91,7 @@ try:
         if title == "mods" and seeded:
             find("check.jar")
         capture(title)
-        if title in {"workshop", "chat", "skin3d", "direct", "diagnostics"}:
+        if title in {"workshop", "chat", "crown", "direct", "diagnostics"}:
             tap("Back")
     tap("RU")
     find("Настройки")

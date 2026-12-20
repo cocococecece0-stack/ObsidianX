@@ -106,7 +106,7 @@ class Installer(val vm:Launcher,val g:Instance,val net:Network) {
                 val input=download(item.file,item.artifact,item.digest,item.size)
                 files.add(input.file)
                 require(kind in input.kinds)
-                if(kind==Kind.PACK) { unpack(input.file);return }
+                if(kind==Kind.PACK) { unpack(input.file,hit.digest);return }
                 if(kind==Kind.MOD) for(dep in item.deps) {
                     if(queue.size>100) error("Build limit exceeded")
                     queue.add(if(item.source=="CurseForge") sources.curseFile(dep.toInt(),kind)
@@ -120,7 +120,7 @@ class Installer(val vm:Launcher,val g:Instance,val net:Network) {
         require(kind in incoming.kinds)
         if(kind==Kind.PACK) unpack(incoming.file) else commit(listOf(incoming.file),kind)
     }
-    private suspend fun unpack(file:File) {
+    private suspend fun unpack(file:File,digest:String?=null) {
         ZipFile(file).use { zip->
             val entry=zip.getEntry("modrinth.index.json")
             val index=entry?.let{
@@ -140,6 +140,7 @@ class Installer(val vm:Launcher,val g:Instance,val net:Network) {
             val game=deps?.getString("minecraft") ?: g.game
             val name=(index?.optString("name") ?: file.nameWithoutExtension).take(50)+" "+UUID.randomUUID().toString().take(5)
             vm.create(name,game,loader) { dir->
+                if(digest!=null) File(dir,".source-digest").writeText(digest)
                 var total=0L
                 fun dest(path:String,size:Long):File {
                     require(path.split('/').all(::safe) && path.substringBefore('/') in listOf("mods","config","resourcepacks","shaderpacks"))
