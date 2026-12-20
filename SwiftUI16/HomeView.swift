@@ -60,7 +60,7 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for:Notification.Name("OXSkinPreview"))) { skins = ($0.object as? String) == "open" }
         #endif
         .sheet(isPresented:$skins) {
-            if let root = model.directory(model.selectedID) { SkinStudioView(root:root,gameRoot:(model.call("instances",["root":true])["path"] as? String).map { URL(fileURLWithPath:$0) },release:model.current.release) }
+            if let root = model.directory(model.selectedID) { SkinStudioView(root:root,gameRoot:(model.call("instances",["root":true])["path"] as? String).map { URL(fileURLWithPath:$0) },release:model.current.release,profile:model.username) }
         }
         .preferredColorScheme(.dark)
     }
@@ -71,7 +71,7 @@ struct HomeView: View {
     }
 
     // TODO: connect to Amethyst/Obj-C launcher core — publish download activity here.
-    private func launch() { model.send("launch") }
+    private func launch() { model.send("launch",["stop":model.busy]) }
 
     private var sidebar: some View {
         VStack(spacing: 0) {
@@ -121,7 +121,7 @@ struct HomeView: View {
             if item == .instances {
                 Text(String(model.instances.count)).font(.system(size:9,design:.monospaced)).fixedSize().padding(3).background(p.line,in:Capsule())
             }
-        }.padding(.horizontal, item == .instances ? 5 : 7).frame(height: 29)
+        }.padding(.horizontal, item == .instances ? 5 : 7).frame(height: 25)
             .background {
                 RoundedRectangle(cornerRadius: 6).fill(p.action).opacity(item == model.route ? 0.57 : 0)
             }
@@ -165,17 +165,18 @@ struct HomeView: View {
     private var play: some View {
         Button(action: launch) {
             VStack(spacing: 1) {
-                Text(model.busy ? oxText("DETAILS") : oxText("PLAY")).font(model.busy ? .uiText(20,bold:true) : .brandPixel(20,bold:true))
+                Text(model.busy ? oxText(model.launching ? "Launching…" : "Stop")+" · "+String(Int(model.fraction*100))+"%" : oxText("PLAY")).font(model.busy ? .uiText(20,bold:true) : .brandPixel(20,bold:true))
                 Text(streamer ? (model.busy ? oxText("Launching…") : "ObsidianX") : model.status)
                     .font(.system(size: 10))
             }
             .frame(maxWidth: .infinity).frame(height: model.compact ? 42 : 52)
+            .background { TransferFill(value:model.busy ? model.fraction : 0) }
             .background(p.action)
             .overlay(LinearGradient(colors: [p.text.opacity(0.16), p.ink.opacity(0.16)],
                                     startPoint: .top, endPoint: .bottom))
             .clipShape(RoundedRectangle(cornerRadius: 9))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.text.opacity(0.32)).padding(2))
-        }.disabled(!model.ready && !model.busy)
+        }.buttonStyle(OXPress()).animation(.easeOut(duration:0.18),value:model.busy).disabled(!model.ready && !model.busy)
     }
 
     private var installed: some View {

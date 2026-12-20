@@ -5,6 +5,7 @@ enum LauncherRoute: String, Identifiable, CaseIterable {
     case play = "Play"
     case instances = "Instances & Versions"
     case mods = "Mods & Packs"
+    case servers = "Servers"
     case controls = "Controls & Layout"
     case worlds = "Saves & Worlds"
     case theme = "Custom Theme"
@@ -15,6 +16,7 @@ enum LauncherRoute: String, Identifiable, CaseIterable {
         case .play: return "play.fill"
         case .instances: return "square.3.layers.3d"
         case .mods: return "puzzlepiece.fill"
+        case .servers: return "network"
         case .controls: return "gamecontroller.fill"
         case .worlds: return "folder.fill"
         case .theme: return "paintbrush.fill"
@@ -61,6 +63,8 @@ struct DirectServer: Identifiable, Codable, Equatable {
     let id: UUID
     var name: String
     let address: String
+    var modes: [String]?
+    var offline: Bool?
     var favorite: Bool
     var lastPlayed: Date?
 

@@ -13,7 +13,19 @@ struct PackError:LocalizedError {
     init(_ key:String) { self.key = key }
     var errorDescription:String? { oxText(key) }
 }
+private final class DownloadMeter:NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private var observation:NSKeyValueObservation?
+    let report:@Sendable (Double)->Void
+    init(_ report:@escaping @Sendable (Double)->Void) { self.report = report }
+    func urlSession(_ session:URLSession,didCreateTask task:URLSessionTask) {
+        observation = task.progress.observe(\.fractionCompleted,options:.new) { [report] value,_ in
+            guard value.totalUnitCount > 0 else { return }
+            report(min(0.99,max(0,value.fractionCompleted)))
+        }
+    }
+}
 enum PackHTTP {
+    @TaskLocal static var report:(@Sendable (Double)->Void)?
     static func hash(_ data:Data) -> String { SHA512.hash(data:data).map{String(format:"%02x",$0)}.joined() }
     static func get(_ path:String, size:Int? = nil, sha:String? = nil, max:Int = 64<<20) async throws -> Data {
         guard !UserDefaults.standard.bool(forKey:"ox.cacheOnly"),
@@ -21,7 +33,7 @@ enum PackHTTP {
         var request = URLRequest(url:url,timeoutInterval:30)
         request.allowsCellularAccess = !UserDefaults.standard.bool(forKey:"ox.wifi")
         request.setValue("cocococecece0-stack/ObsidianX/Play",forHTTPHeaderField:"User-Agent")
-        let (file,response) = try await URLSession.shared.download(for:request)
+        let (file,response) = try await URLSession.shared.download(for:request,delegate:size == nil ? nil : report.map(DownloadMeter.init))
         defer { try? FileManager.default.removeItem(at:file) }
         guard let http = response as? HTTPURLResponse,http.url?.scheme == "https" else { throw URLError(.badServerResponse) }
         if http.statusCode == 404 { throw URLError(.fileDoesNotExist) }
@@ -43,6 +55,8 @@ enum PackHTTP {
 struct ProjectHit:Decodable,Identifiable {
     let project_id,title:String
     var versions:[String]?
+    var client_side,server_side:String?
+    var both:Bool { [client_side,server_side].allSatisfy { ["required","optional"].contains($0 ?? "") } }
     var compatible:PackVersion?
     var slug,author:String?
     var downloads:Int?

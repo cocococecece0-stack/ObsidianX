@@ -306,6 +306,9 @@ struct PackSearch:View {
     @State private var hits = [ProjectHit]()
     @State private var message = ""
     @State private var busy = false
+    @State private var active:String?
+    @State private var completed = Set<String>()
+    @StateObject private var meter = TransferMeter()
     private var shaders:Bool { folder == "shaderpacks" }
     private func run(_ action:@escaping @MainActor () async throws -> Void) {
         busy = true;message = ""
@@ -324,7 +327,9 @@ struct PackSearch:View {
     private func install(_ hit:ProjectHit) {
         run {
             guard let version = hit.compatible,version.supports(target,folder),let file = version.file else { throw StorageFailure.invalid }
-            let data = try await file.bytes()
+            active = hit.id
+            defer { active = nil }
+            let data = try await meter.track { try await file.bytes() }
             let dir = try ShelfStorage.child(root,folder)
             let dest = try ShelfStorage.child(dir,file.filename)
             try await Task.detached {
@@ -338,7 +343,7 @@ struct PackSearch:View {
                 try PackHTTP.save(data,dest)
             }.value
             message = oxText("Installation complete")+" · "+file.filename
-            hits.removeAll{$0.id == hit.id}
+            completed.insert(hit.id)
         }
     }
     var body:some View {
@@ -360,7 +365,7 @@ struct PackSearch:View {
                         Text(hit.title);SourceBadge(hit:hit)
                         Spacer()
                         Text(hit.compatible?.version_number ?? "").font(.caption.monospacedDigit())
-                        Button(oxText("Install")) { install(hit) }.buttonStyle(.bordered)
+                        TransferButton(title:"+ Add to instance",value:active == hit.id ? meter.fraction : nil,done:completed.contains(hit.id)) { install(hit) }
                     }.padding(8).background(.thinMaterial,in:RoundedRectangle(cornerRadius:10))
                 }
             }
@@ -375,5 +380,47 @@ struct SourceBadge:View {
         Text(hit.source).font(.caption2.bold()).lineLimit(1).fixedSize()
             .padding(.horizontal,7).padding(.vertical,3)
             .background(.purple.opacity(0.23),in:Capsule())
+    }
+}
+
+struct OXPress:ButtonStyle {
+    func makeBody(configuration:Configuration)->some View {
+        configuration.label.scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(response:0.24,dampingFraction:0.8),value:configuration.isPressed)
+    }
+}
+struct TransferFill:View {
+    let value:Double
+    var body:some View {
+        GeometryReader { geo in
+            Color.white.opacity(0.21).frame(width:geo.size.width*CGFloat(value))
+                .animation(.easeOut(duration:0.16),value:value)
+        }.allowsHitTesting(false)
+    }
+}
+struct TransferButton:View {
+    let title:String
+    var value:Double?
+    var done = false
+    let action:()->Void
+    var body:some View {
+        Button(action:action) {
+            Text(done ? oxText("Installed") : value.map { oxText("Downloading…")+" "+String(Int($0*100))+"%" } ?? oxText(title))
+                .font(.caption.bold()).monospacedDigit().padding(8)
+                .background { TransferFill(value:value ?? 0) }
+                .background(Color.accentColor.opacity(done ? 0.28 : 0.78),in:Capsule()).clipShape(Capsule())
+        }.buttonStyle(OXPress()).disabled(done || value != nil).animation(.easeOut(duration:0.2),value:done)
+    }
+}
+@MainActor final class TransferMeter:ObservableObject {
+    @Published private(set) var fraction = 0.0
+    private var token:UUID?
+    func track<T>(_ operation:@MainActor () async throws -> T) async rethrows -> T {
+        let id = UUID()
+        token = id;fraction = 0
+        defer { token = nil;fraction = 0 }
+        return try await PackHTTP.$report.withValue({ [weak self] value in
+            Task { @MainActor in if self?.token == id { self?.fraction = value } }
+        }) { try await operation() }
     }
 }

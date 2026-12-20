@@ -87,6 +87,15 @@ def customize(edit):
     }
 }
 - (BOOL)oxIsBusy { return self.task != nil; }
+- (void)oxCancelDownload {
+    MinecraftResourceDownloadTask *task = self.task;
+    if (!task.handleError || !task.progress || task.progress.cancelled || task.progress.finished) return;
+    [task.progress cancel];
+    [task oxStopTransfers];
+    [self setInteractionEnabled:YES forDownloading:YES];
+    self.task = nil;
+    self.progressVC = nil;
+}
 - (BOOL)oxReady { return self.buttonInstall ? self.buttonInstall.enabled : self.buttonInstallItem.enabled; }
 
 ''')
@@ -119,6 +128,11 @@ def customize(edit):
 - (void)loginWithCallback:''')
 
     download = "MinecraftResourceDownloadTask.m"
+    change("MinecraftResourceDownloadTask.h", "- (void)finishDownloadWithErrorString:", "- (void)oxStopTransfers;\n- (void)finishDownloadWithErrorString:")
+    change(download, "- (void)finishDownloadWithErrorString:", """- (void)oxStopTransfers {
+    [self.manager invalidateSessionCancelingTasks:YES resetSession:NO];
+}
+- (void)finishDownloadWithErrorString:""")
     change(download, '#include <CommonCrypto/CommonDigest.h>', '#import "OXLocal.h"')
     change(download, '@property AFURLSessionManager* manager;', '''@property AFURLSessionManager* manager;
 @property(nonatomic, strong) NSProgress *oxVerified;''')

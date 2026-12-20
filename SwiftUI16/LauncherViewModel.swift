@@ -20,6 +20,7 @@ final class LauncherViewModel: ObservableObject {
     @Published var hideStats = false
     @Published var status = ""
     @Published var busy = false
+    @Published var fraction = 0.0
     @Published private(set) var preparing = false
     @Published private(set) var launching = false
     private var splashTask: Task<Void,Never>?
@@ -128,10 +129,11 @@ final class LauncherViewModel: ObservableObject {
         }
     }
 
-    @discardableResult func addServer(name: String, address: String) -> Bool {
-        guard let server = DirectServer(name: String(name.prefix(48)), address: address),
+    @discardableResult func addServer(name: String, address: String, mode:String? = nil, offline:Bool = false) -> Bool {
+        guard var server = DirectServer(name: String(name.prefix(48)), address: address),
               servers.count < 64, !servers.contains(where: { $0.address.caseInsensitiveCompare(server.address) == .orderedSame })
         else { error = oxText("Check address, port and favorites."); return false }
+        server.modes = mode.map { [$0] };server.offline = offline
         servers.append(server)
         persistServers()
         return true
@@ -223,6 +225,7 @@ final class LauncherViewModel: ObservableObject {
         if let action = d["previewAction"] as? String { previewAction = action }
         if #available(iOS 16.2, *), storage != nil { DownloadDisplay.shared.refresh(d) }
         if let text = d["status"] as? String, status != text { status = text }
+        if let n = d["progress"] as? NSNumber { fraction = max(0,min(1,n.doubleValue)) }
         if let flag = d["busy"] as? Bool, busy != flag { busy = flag }
         if let flag = d["ready"] as? Bool, ready != flag { ready = flag }
         defer { handleWidget() }
@@ -259,7 +262,7 @@ final class LauncherViewModel: ObservableObject {
                 return false
             }
         }
-        if storage != nil && !busy && (command == "launch" || command == "direct") {
+        if storage != nil && !busy && data["stop"] as? Bool != true && (command == "launch" || command == "direct") {
             start(command, data)
             return true
         }

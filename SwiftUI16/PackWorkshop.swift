@@ -25,6 +25,9 @@ struct PackWorkshop:View {
         if scope != "auto" { return scope }
         return (mode == .packs || PackQuery.term(query) != query.split(whereSeparator:\.isWhitespace).joined(separator:" ")) ? "modpack" : "mod"
     }
+    @StateObject private var meter = TransferMeter()
+    @State private var active:String?
+    @State private var completed = Set<String>()
     @State private var running = false
     @State private var weight = BuildWeight.light
     @State private var message = ""
@@ -43,7 +46,7 @@ struct PackWorkshop:View {
         running = true;message = ""
         Task {
             defer { running = false;NotificationCenter.default.post(name:.init("OXModStage"),object:-1) }
-            do { try await operation() }
+            do { try await meter.track(operation) }
             catch { message = error.localizedDescription }
         }
     }
@@ -72,11 +75,13 @@ struct PackWorkshop:View {
         try await plan.stage(stage)
         try await Task.detached { try InstanceFiles.mergeMods(stage,root) }.value
         plan.record(root,game:model.current)
+        if let active { completed.insert(active) };active = nil
         model.reloadMods();self.plan = nil;message = oxText("Installation complete")
     }
     private func create(archive:URL? = nil,remote:Bool = false,catalog:PackVersion.Asset? = nil) async throws {
         let result = try await Self.createInstance(model:model,target:prepared ?? target,archive:archive,
             remote:remote ? link : nil,digest:digest,catalog:catalog,plan:plan,includeLayout:includeLayout)
+        if let active { completed.insert(active) };active = nil
         self.plan = nil;prepared = nil;installer = result.1
         message = oxText("Installation complete")+" · "+result.0
     }
@@ -255,12 +260,15 @@ struct PackWorkshop:View {
                             }.padding(10).tile(p)
                         }
                     } else {
-                    Button {
-                        if packsQuery { packHit = item }
-                        else { run { try await build([item.id]) } }
-                    } label: {
-                        HStack { Text(item.title);SourceBadge(hit:item);Spacer();Text(game+" · "+loader);Image(systemName:"plus.circle") }.padding(10).tile(p)
-                    }
+                    HStack {
+                        Text(item.title);SourceBadge(hit:item);Spacer()
+                        if packsQuery && item.both { Text(oxText("Client and server")).font(.caption).padding(4).tile(p) }
+                        Text(game+" · "+loader)
+                        TransferButton(title:packsQuery ? "Install" : "+ Add to instance",value:running && active == item.id ? meter.fraction : nil,done:completed.contains(item.id)) {
+                            if packsQuery { packHit = item }
+                            else { active = item.id;run { try await build([item.id]) } }
+                        }
+                    }.padding(10).tile(p)
                     }
                 }
             }
@@ -271,8 +279,8 @@ struct PackWorkshop:View {
             Text(oxText("Compatible")+" · "+game+" · "+loader).bold()
             Spacer()
             Text(ByteCountFormatter.string(fromByteCount:Int64(value.bytes),countStyle:.file))
-            Button(oxText("Cancel")) { plan = nil; prepared = nil }
-            Button(oxText(fresh ? "New Instance" : "Install")) { run { if fresh { try await create() } else { try await install(value) } } }
+            Button(oxText("Cancel")) { active = nil;plan = nil; prepared = nil }
+            TransferButton(title:fresh ? "New Instance" : "+ Add to instance",value:running ? meter.fraction : nil) { run { if fresh { try await create() } else { try await install(value) } } }
                 .buttonStyle(.borderedProminent).disabled(value.entries.isEmpty)
         }
         if !value.missing.isEmpty { Text(oxText("Not migrated or skipped")+"\n"+value.missing.joined(separator:"\n")).foregroundColor(p.secondary) }
@@ -327,7 +335,7 @@ struct PackWorkshop:View {
             guard game.isEmpty else { return }
             game = model.current.release
             if !fresh { loader = model.current.loader }
-            if mode == .browse {
+            if mode == .browse || mode == .packs {
                 query = model.catalogQuery
                 model.catalogQuery = ""
                 if !query.isEmpty { run { results = try await provider.search(query,kind:queryKind);if results.isEmpty { message = oxText("No matches") } } }
@@ -336,6 +344,7 @@ struct PackWorkshop:View {
         .confirmationDialog(oxText("Install modpack in a new instance?"),isPresented:Binding(get:{packHit != nil},set:{if !$0 { packHit = nil }}),titleVisibility:.visible,presenting:packHit) { hit in
             Button(oxText("New Instance")) { run {
                 guard let version = hit.compatible,version.supports(provider.target,"modpacks"),let asset = version.file else { throw StorageFailure.invalid }
+                active = hit.id;defer { active = nil }
                 try await create(catalog:asset)
             } }
         } message: { hit in Text(hit.title+" · "+game+" · "+loader) }
@@ -344,7 +353,7 @@ struct PackWorkshop:View {
         }
         .onChange(of:scope) { _ in results = [] }
         .onChange(of:query) { _ in results = [] }
-        .onChange(of:game) { _ in results = [] }.onChange(of:loader) { _ in results = [];scope = "auto" }
+        .onChange(of:game) { _ in results = [];completed = [] }.onChange(of:loader) { _ in results = [];completed = [];scope = "auto" }
         .fileImporter(isPresented:$picking,allowedContentTypes:[.data]) { result in
             if case .success(let url) = result { run { try await create(archive:url) } }
         }

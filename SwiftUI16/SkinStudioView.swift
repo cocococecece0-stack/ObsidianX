@@ -7,6 +7,9 @@ struct SkinStudioView:View {
     let root:URL
     let gameRoot:URL?
     let release:String
+    var profile = ""
+    @State private var fitting = false
+    @State private var accessory = "None"
     @State private var defaults = [Bool:UIImage]()
     @Environment(\.dismiss) private var dismiss
     @State private var loaded = Set<Bool>()
@@ -152,7 +155,22 @@ struct SkinStudioView:View {
             }
             ScrollView {
                 VStack(spacing:10) {
-                    Picker("",selection:$editingCape) { Text(oxText("Skin")).tag(false);Text(oxText("Cape")).tag(true) }.pickerStyle(.segmented)
+                    Picker("",selection:Binding(get:{ fitting ? 2 : (editingCape ? 1 : 0) },set:{ index in
+                        fitting = index == 2;editingCape = index == 1
+                        if fitting { preview3D = true;rebuild() }
+                    })) {
+                        Text(oxText("Skin")).tag(0);Text(oxText("Cape")).tag(1);Text(oxText("Cosmetics")).tag(2)
+                    }.pickerStyle(.segmented)
+                    if fitting {
+                        ForEach(["None","Cap","Crown","Wings","Crystal"],id:\.self) { item in
+                            Button {
+                                accessory = item
+                                UserDefaults.standard.set(item,forKey:"ox.cosmetic."+profile)
+                                preview3D = true;rebuild()
+                            } label: { pill(item,accessory == item ? "checkmark.circle.fill" : "circle") }
+                        }
+                        Text(oxText("Local preview only · no account upload")).font(.caption)
+                    } else {
                     ScrollView(.horizontal,showsIndicators:false) {
                     HStack(spacing:5) {
                         Button { picking = true } label: { pill("Import","square.and.arrow.down") }
@@ -178,6 +196,7 @@ struct SkinStudioView:View {
                                 .gesture(DragGesture(minimumDistance:0).onEnded { pixel($0.location,geo.size,image) })
                         }.aspectRatio(image.size.width/image.size.height,contentMode:.fit)
                     }
+                    }
                 }
             }.frame(maxWidth:400)
         }.padding().onAppear {
@@ -185,6 +204,7 @@ struct SkinStudioView:View {
             skin = try? decode(local.appendingPathComponent("skin.png"),cape:false)
             cape = try? decode(local.appendingPathComponent("cape.png"),cape:true)
             slim = (try? InstanceFiles.contents(local.appendingPathComponent("model.txt"))) == Data("Alex".utf8)
+            accessory = UserDefaults.standard.string(forKey:"ox.cosmetic."+profile) ?? "None"
             refresh();rebuild()
         }.task(id:release) {
             guard let gameRoot else { return }
@@ -240,6 +260,29 @@ struct SkinStudioView:View {
             box(-2,-10,0,4,12,4,0,32,skin,0.4);box(2,-10,0,4,12,4,0,48,skin,0.4)
         }
         if let cape { box(0,0,-3,10,16,1,0,0,cape) }
+        func piece(_ x:Float,_ y:Float,_ z:Float,_ w:CGFloat,_ h:CGFloat,_ d:CGFloat,_ color:UIColor) {
+            let cube = SCNBox(width:w,height:h,length:d,chamferRadius:0.1)
+            let material = SCNMaterial();material.diffuse.contents = color;material.lightingModel = .constant
+            cube.materials = [material]
+            let part = SCNNode(geometry:cube);part.position = SCNVector3(x,y,z);body.addChildNode(part)
+        }
+        switch accessory {
+        case "Cap":
+            piece(0,16.5,0,10,3,10,.systemPurple);piece(0,15.5,6,8,1,4,.systemPink)
+        case "Crown":
+            piece(0,16,0,10,2,10,.systemYellow)
+            for x:Float in [-4,0,4] { piece(x,18,4,2,2,2,.systemOrange) }
+        case "Wings":
+            for i in 0..<4 {
+                for sign:Float in [-1,1] {
+                    piece(sign*Float(5+2*i),Float(2*i),-4,2,CGFloat(12-2*i),2,i%2 == 0 ? .systemPurple : .systemPink)
+                }
+            }
+        case "Crystal":
+            camera.camera?.orthographicScale = 25
+            piece(0,21,0,4,3,4,.systemCyan);piece(0,19,0,2,1,2,.systemPurple)
+        default: break
+        }
         scene = world
     }
 }

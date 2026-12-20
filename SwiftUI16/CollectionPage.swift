@@ -9,6 +9,7 @@ struct CollectionPage: View {
         Group {
             switch model.route {
             case .instances: BuildShelf(model:model,p:p)
+            case .servers: ServersView(model:model,p:p)
             case .mods: PackShelf(model:model,p:p)
             case .controls: TouchShelf(model:model,p:p)
             case .worlds: WorldShelf(model:model,p:p)
@@ -210,7 +211,7 @@ struct BuildShelf: View {
                     guard active || model.send("select",["name":item.id]) else { return }
                     model.open(.play)
                     model.send("launch")
-                }.disabled(!model.ready)
+                }.buttonStyle(OXPress()).disabled(!model.ready)
             }
         }.padding(13).frame(height:117).shelf(p,active)
         .task(id:item.id) {
@@ -239,9 +240,10 @@ struct PackShelf: View {
     @State private var maintenance = false
     @State var metadata = [String:String]()
     @State var incoming:URL?
-    var category:String { ["mods","resourcepacks","shaderpacks"][tab] }
+    var category:String { tab < 0 ? "modpacks" : ["mods","resourcepacks","shaderpacks"][tab] }
 
     func reload() {
+        guard tab >= 0 else { files = [:];return }
         let result = model.call("list",["kind":category])
         files = result["files"] as? [String:Bool] ?? [:]
         metadata = [:]
@@ -275,12 +277,13 @@ struct PackShelf: View {
     var body:some View {
         VStack(spacing:9) {
             ShelfHeader(.mods) { ShelfButton(name:oxText("Updates and translations"),icon:"arrow.triangle.2.circlepath",p:p) { maintenance = true }; CurrentMenu(model:model,p:p) }
-            ShelfTabs(labels:[oxText("Mods"),oxText("Resource Packs"),oxText("Shaders")],index:$tab,p:p)
+            ShelfTabs(labels:[oxText("Modpacks"),oxText("Mods"),oxText("Texture packs"),oxText("Shaders")],index:Binding(get:{ tab+1 },set:{ tab = $0-1 }),p:p)
             HStack {
                 TextField(oxText("Search"),text:$search).padding(8).tile(p).autocorrectionDisabled()
                 Button(oxText("Browser")) { browser = ImportPage() }.padding(8).tile(p)
                 Button(oxText("Search online")) {
-                    if tab == 0 { model.catalogQuery = search; model.send("catalog") }
+                    if tab < 0 { model.catalogQuery = search; model.workshop = .packs }
+                    else if tab == 0 { model.catalogQuery = search; model.send("catalog") }
                     else { findPacks = true }
                 }.padding(8).tile(p).disabled(tab == 0 && model.current.loader == "Vanilla")
             }
@@ -288,7 +291,11 @@ struct PackShelf: View {
                 ScrollView {
                     LazyVStack(spacing:6) {
                         let names = files.keys.sorted().filter { search.isEmpty || $0.localizedCaseInsensitiveContains(search) }
-                        if names.isEmpty {
+                        if tab < 0 {
+                            ForEach(model.instances.filter { search.isEmpty || $0.displayName.localizedCaseInsensitiveContains(search) }) { game in
+                                Button { model.select(game.id) } label: { HStack { Text(game.displayName);Spacer();Text(game.release+" · "+game.loader);Text(oxText("Installed")) }.padding(10).tile(p) }.buttonStyle(OXPress())
+                            }
+                        } else if names.isEmpty {
                             Text(oxText("No matching files in %@/", String(category))).foregroundColor(p.secondary).padding(.top,44)
                         }
                         ForEach(names,id:\.self) { file in pack(file) }
@@ -298,7 +305,7 @@ struct PackShelf: View {
                 HStack {
                     if tab == 0 { Button(oxText("Trial launch")) { model.send("launch",["trial":true]) }.padding(6).tile(p) }
                     ShelfButton(name:oxText("Diff & QR"),icon:"square.on.square",p:p) { model.detail = .library }
-                    ShelfButton(name:tab == 0 ? oxText("Import (.jar)") : oxText("Import (.zip)"),icon:"plus",p:p,primary:true) { picking = true }
+                    if tab < 0 { Button(oxText("Build workshop")) { model.workshop = .packs } } else { ShelfButton(name:tab == 0 ? oxText("Import (.jar)") : oxText("Import (.zip)"),icon:"plus",p:p,primary:true) { picking = true } }
                 }
             }
         }
@@ -313,7 +320,7 @@ struct PackShelf: View {
         }
         .onChange(of:model.workshop) { _ in reload() }.onAppear { reload() }
         .onChange(of:model.selectedID) { _ in reload() }
-        .onChange(of:tab) { _ in search = ""; reload() }
+        .onChange(of:tab) { _ in reload() }
         .fileImporter(isPresented:$picking,allowedContentTypes:[.data]) { result in
             if case .success(let file) = result { incoming = file }
         }

@@ -19,6 +19,7 @@
 - (void)performInstallOrShowDetails:(id)sender;
 - (void)reloadProfileList;
 - (BOOL)oxIsBusy;
+- (void)oxCancelDownload;
 - (BOOL)oxReady;
 - (void)oxLaunchServer:(NSString *)address;
 @end
@@ -339,6 +340,7 @@ extern NSString *OXCommitProfile(NSDictionary *item);
         return [self status];
     }
     if ([action isEqual:@"launch"]) {
+        if ([d[@"stop"] boolValue]) { [nav oxCancelDownload];return [self status]; }
         if (![nav oxIsBusy] && ![nav oxReady]) return @{@"error":OXText(@"Please wait for the version list.")};
         if (!BaseAuthenticator.current) OXChoose(self);
         else [nav performInstallOrShowDetails:self.host.view];
