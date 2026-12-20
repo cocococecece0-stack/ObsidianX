@@ -82,7 +82,7 @@ import java.util.zip.DeflaterOutputStream
                     }
                     Row(verticalAlignment=Alignment.CenterVertically){
                         Label(s("Mods")+" · "+count,10,muted);Spacer(Modifier.weight(1f))
-                        Action(s(if(current)"Play" else "Select"),current){if(current)vm.launch(item) else vm.select(item)}
+                        if(current) PlayAction(item) else Action(s("Select")){vm.select(item)}
                     }
                 }
             }

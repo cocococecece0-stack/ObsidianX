@@ -26,7 +26,7 @@ import android.net.Uri
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.UUID
 
-@Composable fun ModsScreen(workshop:()->Unit) = BrowserCatalog(listOf(Kind.MOD,Kind.RESOURCE,Kind.SHADER),workshop)
+@Composable fun ModsScreen(workshop:()->Unit) = BrowserCatalog(listOf(Kind.PACK,Kind.MOD,Kind.RESOURCE,Kind.SHADER),workshop)
 @Composable fun PackWorkshopScreen(back:()->Unit) = BrowserCatalog(listOf(Kind.PACK,Kind.PLUGIN),back)
 
 @Composable private fun BrowserCatalog(kinds:List<Kind>,navigate:()->Unit) {
@@ -37,7 +37,7 @@ import java.util.UUID
     val scope=rememberCoroutineScope()
     val changes by vm.changes.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
-    var kind by rememberSaveable{mutableStateOf(kinds.first())}
+    var kind by rememberSaveable{mutableStateOf(if(Kind.MOD in kinds)Kind.MOD else kinds.first())}
     var query by rememberSaveable{mutableStateOf("")}
     var browser by remember{mutableStateOf<String?>(null)}
     var hits by remember{mutableStateOf<List<Hit>?>(null)}
@@ -62,8 +62,8 @@ import java.util.UUID
     }
     if(browser!=null) {
         WebImportScreen(browser!!,net,{browser=null}) { item-> incoming=item;browser=null }
-    } else Column(Modifier.padding(horizontal=if(Kind.PACK in kinds)40.dp else 0.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        val workshop=Kind.PACK in kinds
+    } else Column(Modifier.padding(horizontal=if(Kind.PLUGIN in kinds)40.dp else 0.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        val workshop=Kind.PLUGIN in kinds
         if(workshop) {
             var url by remember {mutableStateOf("")}
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -104,7 +104,7 @@ import java.util.UUID
             Action(s("Build workshop"),click=navigate)
             Current()
         }
-        Tabs(kinds.map{s(it.title)},kinds.indexOf(kind)){i->
+        Tabs(kinds.map{s(if(it==Kind.RESOURCE)"Texture packs" else it.title)},kinds.indexOf(kind)){i->
             if(!loading){kind=kinds[i];hits=null;problem=""}
         }
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -114,6 +114,7 @@ import java.util.UUID
             if(hits!=null) Action(s("Installed")){hits=null}
         }
         if(problem.isNotEmpty()) Label(s(problem))
+        val transfer by vm.installing.collectAsStateWithLifecycle()
         val rows=hits
         val local=installed.filter{it.name.contains(query,true)}
         if(rows?.isEmpty()==true || (rows==null && local.isEmpty())) Label(s("No matches"),12,muted)
@@ -125,10 +126,16 @@ import java.util.UUID
                             Label(h.name,13,bold=true)
                             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                                 Box(Modifier.clip(shape).background(palette.highlight(.45f)).padding(horizontal=6.dp,vertical=2.dp)){Label(h.source,9,bold=true)}
-                                Label(h.version+"  ·  "+s(if(h.verified)"Compatible" else "Unverified"),10,muted)
+                                Label(listOfNotNull(h.version,if(h.verified)g.loader else s("Unverified"),if(h.both && kind==Kind.PACK)s("Client and server") else null).joinToString(" · "),10,muted)
                             }
                         }
-                        if(h.verified) Action(s("Install"),true){review=h}
+                        if(h.verified) {
+                            val p=transfer?.takeIf{it.first==h.digest}?.second
+                            val done=installed.any{it.name==h.artifact && it.length()==h.size}
+                            TransferAction(s(when{p!=null->"Downloading…";done->"Installed";kind==Kind.PACK->"Install";else->"+ Add to instance"}),p){
+                                if(!busy && !done) review=h
+                            }
+                        }
                         else Action(s("Browser")){browser=h.link}
                     }
                 }

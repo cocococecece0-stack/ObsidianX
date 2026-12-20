@@ -29,16 +29,16 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.*
 
-private data class Face(val depth:Float,val points:FloatArray,val x:Int,val y:Int,val w:Int,val h:Int)
-private fun drawSkin(canvas:SurfaceCanvas,bitmap:Bitmap,width:Float,height:Float,angle:Float,slim:Boolean,tilt:Float) {
+private data class Face(val depth:Float,val points:FloatArray,val x:Int,val y:Int,val w:Int,val h:Int,val tint:Int?)
+private fun drawSkin(canvas:SurfaceCanvas,bitmap:Bitmap,width:Float,height:Float,angle:Float,slim:Boolean,tilt:Float,cosmetic:String="None") {
     val faces=mutableListOf<Face>()
-    val scale=min(width/24,height/36)
+    val scale=min(width/30,height/48)
     val co=cos(angle);val si=sin(angle)
-    fun box(x:Int,y:Int,w:Int,h:Int,d:Int,u:Int,v:Int) {
+    fun box(x:Int,y:Int,w:Int,h:Int,d:Int,u:Int,v:Int,offset:Int=0,tint:Int?=null) {
         val corners=Array(8){ i->
             val a=x+(if(i%4 in 1..2)w else 0)
             val b=y+(if(i%4>=2)h else 0)-16
-            val z=if(i<4) d*.5f else -d*.5f
+            val z=offset+(if(i<4) d*.5f else -d*.5f)
             val depth=z*co-a*si
             floatArrayOf(width/2+scale*(a*co+z*si),height/2+scale*(b+depth*tilt),depth)
         }
@@ -46,7 +46,7 @@ private fun drawSkin(canvas:SurfaceCanvas,bitmap:Bitmap,width:Float,height:Float
             val p=ids.map{corners[it]}
             val xy=p.flatMap{listOf(it[0],it[1])}.toFloatArray()
             if((xy[2]-xy[0])*(xy[5]-xy[1])-(xy[3]-xy[1])*(xy[4]-xy[0])>0.01f)
-                faces.add(Face(p.sumOf{it[2].toDouble()}.toFloat(),xy,sx,sy,sw,sh))
+                faces.add(Face(p.sumOf{it[2].toDouble()}.toFloat(),xy,sx,sy,sw,sh,tint))
         }
         face(listOf(0,1,2,3),u+d,v+d,w,h)
         face(listOf(5,4,7,6),u+2*d+w,v+d,w,h)
@@ -55,6 +55,7 @@ private fun drawSkin(canvas:SurfaceCanvas,bitmap:Bitmap,width:Float,height:Float
         face(listOf(4,5,1,0),u+d,v,w,d)
         face(listOf(3,2,6,7),u+d+w,v,w,d)
     }
+    accessory(cosmetic){x,y,w,h,d,z,t->box(x,y,w,h,d,0,0,z,t)}
     val a=if(slim)3 else 4
     box(-4,0,8,8,8,0,0);box(-4,8,8,12,4,16,16)
     box(-4-a,8,a,12,4,40,16);box(4,8,a,12,4,32,48)
@@ -65,7 +66,7 @@ private fun drawSkin(canvas:SurfaceCanvas,bitmap:Bitmap,width:Float,height:Float
         val m=Transform()
         if(!m.setPolyToPoly(floatArrayOf(0f,0f,w,0f,w,h,0f,h),0,f.points,0,4)) continue
         canvas.save();canvas.concat(m);canvas.clipRect(0f,0f,w,h)
-        canvas.drawBitmap(bitmap,-f.x.toFloat(),-f.y.toFloat(),paint);canvas.restore()
+        if(f.tint!=null) canvas.drawRect(0f,0f,w,h,paint.apply{color=f.tint}) else canvas.drawBitmap(bitmap,-f.x.toFloat(),-f.y.toFloat(),paint);canvas.restore()
     }
 }
 private fun baseSkin(slim:Boolean):Bitmap {
@@ -87,6 +88,8 @@ private fun baseSkin(slim:Boolean):Bitmap {
     val root=vm.dir(LocalGame.current)
     var slim by remember{mutableStateOf(File(root,"model").takeIf{it.exists()}?.readText()=="Alex")}
     var three by remember{mutableStateOf(false)}
+    val config=LocalConfig.current
+    var fitting by remember{mutableStateOf(false)}
     var yaw by remember{mutableFloatStateOf(.42f)}
     var chosen by remember{mutableStateOf(File(root,"skin.png").takeIf{it.exists()})}
     val rev by vm.changes.collectAsStateWithLifecycle()
@@ -112,7 +115,7 @@ private fun baseSkin(slim:Boolean):Bitmap {
             if(three) detectDragGestures{change,delta->change.consume();yaw+=delta.x*.015f}
         }) {
             drawIntoCanvas{cv->
-                if(three) drawSkin(cv.nativeCanvas,image,size.width,size.height,yaw,slim,.22f)
+                if(three) drawSkin(cv.nativeCanvas,image,size.width,size.height,yaw,slim,.22f,config.cosmetic)
                 else {
                     drawSkin(cv.nativeCanvas,image,size.width/2,size.height,0f,slim,0f)
                     cv.nativeCanvas.save();cv.nativeCanvas.translate(size.width/2,0f)
@@ -123,7 +126,14 @@ private fun baseSkin(slim:Boolean):Bitmap {
         Tabs(listOf("Steve","Alex"),if(slim)1 else 0){slim=it==1}
         }
         Stack(Modifier.weight(1f)) {
-            Tabs(listOf("2D","3D"),if(three)1 else 0){three=it==1}
+            Tabs(listOf("2D","3D",s("Cosmetics")),if(fitting)2 else if(three)1 else 0){three=it!=0;fitting=it==2}
+            if(fitting){
+                accessories.forEach{item->Action(s(item),config.cosmetic==item,Modifier.fillMaxWidth()){
+                    vm.set("cosmetic."+config.player to item)
+                }}
+                Label(s("Local preview only · no account upload"),10,muted)
+                return@Stack
+            }
             var library by remember{mutableStateOf(false)}
             Line {
                 Action(s("Import")){picker.launch(arrayOf("image/png"))}

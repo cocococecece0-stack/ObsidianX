@@ -19,7 +19,7 @@ data class Config(val player:String="Player",val accounts:List<String> = listOf(
     val fps:Int=60,val scale:Int=85,val renderer:Renderer=Power.BALANCED.renderer,val cache:Boolean=false,
     val wifi:Boolean=false,val layout:String="",val key:String="",val recent:List<String> = emptyList(),
     val palette:Int=0,val radius:Int=16,val glow:Int=60,val preset:Int=1,val privacy:Boolean=false,
-    val alpha:Int=100,val sensitivity:Int=100,val haptics:Boolean=true,val heap:Int=0)
+    val alpha:Int=100,val sensitivity:Int=100,val haptics:Boolean=true,val heap:Int=0,val servers:String="[]",val cosmetic:String="None")
 
 class Launcher(application:Application):AndroidViewModel(application) {
     val app=application as LauncherApp
@@ -39,19 +39,26 @@ class Launcher(application:Application):AndroidViewModel(application) {
             v("layout."+v("selected")),v("key"),v("recent").split(',').filter{it.isNotEmpty()},
             v("palette","0").toInt(),v("radius","16").toInt(),v("glow","60").toInt(),
             v("preset","1").toInt(),v("privacy").toBoolean(),
-            v("opacity","100").toInt(),v("sensitivity","100").toInt(),v("haptics","true").toBoolean(),v("heap","0").toInt())
+            v("opacity","100").toInt(),v("sensitivity","100").toInt(),v("haptics","true").toBoolean(),v("heap","0").toInt(),
+            v("servers","[]"),v("cosmetic."+v("player","Player"),"None"))
     }
     val config = app.store.data.map(::decode).stateIn(viewModelScope,SharingStarted.Eagerly,Config())
     val alerts = MutableSharedFlow<String>(extraBufferCapacity=8)
     val busy = MutableStateFlow(false)
-    fun job(block:suspend ()->Unit) {
+    val installing=MutableStateFlow<Pair<String,Int>?>(null)
+    private var preparation:Job?=null
+    fun stopLaunch(){ preparation?.cancel() }
+    fun job(block:suspend ()->Unit)=runTask(false,block)
+    private fun runTask(game:Boolean,block:suspend ()->Unit) {
         if(!busy.compareAndSet(false,true)) return
-        viewModelScope.launch(Dispatchers.IO) {
+        val task=viewModelScope.launch(Dispatchers.IO,start=CoroutineStart.LAZY) {
             try { block();changes.update { it+1 } }
             catch(e:CancellationException) { throw e }
             catch(e:Exception) { alerts.emit(e.message?.takeIf { it in errors } ?: "Operation failed") }
-            finally { busy.value=false }
-        }
+            }
+        if(game) preparation=task
+        task.invokeOnCompletion { busy.value=false }
+        task.start()
     }
     private val errors = setOf("Operation failed","Checksum mismatch","Renderer unavailable","Unsupported version","Unsupported ABI","Cache only","Wi-Fi downloads",
         "Name already in use","Unsupported or oversized download","No compatible mods found","Use 3–16 Latin letters, digits or underscores.")
@@ -96,7 +103,7 @@ class Launcher(application:Application):AndroidViewModel(application) {
         games.value=read()
         if(g.id==config.value.selected) activate(games.value.first())
     }
-    fun launch(g:Instance,address:String?=null)=job {
+    fun launch(g:Instance,address:String?=null)=runTask(true) {
         val cfg=config.value
         check(cfg.selected==g.id)
         app.engine.launch(app.engine.plan(root,cfg,g,ram,address),cfg)

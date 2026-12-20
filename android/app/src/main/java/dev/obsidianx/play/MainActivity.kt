@@ -51,7 +51,7 @@ class MainActivity:ComponentActivity() {
 }
 enum class Page(val label:String,val icon:String="") {
     HOME("Play","play"), COLLECTION("Instances & Versions","layers"), MODS("Mods & Packs","puzzle"),
-    TOUCH("Controls & Layout","pad"), WORLDS("Saves & Worlds","folder"), STYLE("Custom Theme","brush"),
+    SERVERS("Servers","bolt"), TOUCH("Controls & Layout","pad"), WORLDS("Saves & Worlds","folder"), STYLE("Custom Theme","brush"),
     SETTINGS("Settings","settings"), WORKSHOP("Build workshop"), SKIN("Skin studio"),
     SERVER("Direct Connect"), STATS("Diagnostics"), EDIT("Control Studio")
 }
@@ -103,10 +103,10 @@ private val paths=mapOf(
             val skin=s("Skin studio")
             Box(Modifier.glass().semantics{contentDescription=skin}.tap{go(Page.SKIN)}.padding(6.dp)){Glyph("shirt",14)}
         }
-        Page.entries.take(7).forEach { item->
+        Page.entries.take(8).forEach { item->
             val active=item==page
             val compact=item==Page.COLLECTION
-            Row(Modifier.fillMaxWidth().height(29.dp).clip(RoundedCornerShape(6.dp))
+            Row(Modifier.fillMaxWidth().height(25.dp).clip(RoundedCornerShape(6.dp))
                 .background(look.action(if(active).57f else 0f)).tap{go(item)}.padding(horizontal=if(compact)5.dp else 7.dp),
                 verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(compact)3.dp else 6.dp)) {
                 Glyph(item.icon,15,if(active)pink else muted)
@@ -133,7 +133,7 @@ private val paths=mapOf(
     LaunchedEffect(lang) { vm.alerts.collect { toast.showSnackbar(lang.get(it)) } }
     BackHandler(page!=Page.HOME,back)
     val look=palette
-    val railVisible=page.ordinal<7
+    val railVisible=page.ordinal<8
     BoxWithConstraints(Modifier.fillMaxSize().drawBehind {
         drawRect(Brush.radialGradient(listOf(Color(0xff1a102e),base),Offset(size.width,0f),size.width*.67f))
     }) {
@@ -159,7 +159,8 @@ private val paths=mapOf(
                             Page.TOUCH->TouchScreen{go(Page.EDIT)}
                             Page.EDIT->ControlsEditorScreen(back)
                             Page.SKIN->SkinStudioScreen(back)
-                            Page.SERVER->Detail(s("Direct Connect"),back){DirectScreen()}
+                            Page.SERVERS->ServersScreen()
+                    Page.SERVER->Detail(s("Direct Connect"),back){DirectScreen()}
                             Page.STATS->Detail(s("Diagnostics"),back){DiagnosticsScreen()}
                             Page.SETTINGS->SettingsScreen(go)
                             Page.WORLDS->WorldsScreen()

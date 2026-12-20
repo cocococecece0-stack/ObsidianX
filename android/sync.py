@@ -11,7 +11,7 @@ for code in ['en', 'ru', 'uk']:
     src = base.parent / f'SwiftUI16/Resources/{code}.lproj/Localizable.strings'
     pairs = re.findall(r'^("(?:[^"\\]|\\.)*")\s*=\s*("(?:[^"\\]|\\.)*");', src.read_text('utf8'), re.M)
     values = {json.loads(k): json.loads(v) for k, v in pairs}
-    assert len(pairs) == len(values) == 676
+    assert len(pairs) == len(values) == 702
     if reference is None:
         reference = values.keys()
     assert reference == values.keys()

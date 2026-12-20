@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.Crossfade
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
@@ -121,7 +126,33 @@ val LocalStrings=staticCompositionLocalOf<Strings>{error("No language")}
 @Composable fun Title(text:String,size:Int=11) {
     Text(text,fontFamily=pixel,fontSize=size.sp,lineHeight=(size+3).sp,color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
 }
-@Composable fun Modifier.tap(action:()->Unit):Modifier=clickable(remember{MutableInteractionSource()},indication=null,onClick=action)
+@Composable fun Modifier.tap(action:()->Unit):Modifier {
+    val source=remember{MutableInteractionSource()}
+    val down by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if(down).96f else 1f,spring(.8f,540f),label="press")
+    return graphicsLayer{scaleX=scale;scaleY=scale}.clickable(source,indication=null,onClick=action)
+}
+@Composable fun TransferAction(title:String,percent:Int?,mod:Modifier=Modifier.height(30.dp),large:Boolean=false,click:()->Unit) {
+    val fraction by animateFloatAsState((percent?:0).coerceIn(0,100)/100f,label="bytes")
+    Box(mod.glass().background(palette.action()).tap(click),contentAlignment=Alignment.Center){
+        Box(Modifier.matchParentSize()){
+            Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(Color.White.copy(alpha=.22f)))
+        }
+        Column(Modifier.padding(horizontal=9.dp),horizontalAlignment=Alignment.CenterHorizontally){
+            Crossfade(title,label="action"){Label(it+if(percent==null) "" else " $percent%",if(large)18 else 10,bold=true)}
+            if(large) Label(LocalGame.current.loader+" · "+LocalConfig.current.renderer.name+" · "+s("Preview build"),10)
+        }
+    }
+}
+@Composable fun PlayAction(g:Instance,large:Boolean=false,address:String?=null) {
+    val vm=LocalVM.current
+    val t by vm.app.engine.progress.collectAsState()
+    val p=t?.let{(it.done.toDouble()*100/it.total.toDouble().coerceAtLeast(1.0)).toInt()}
+    TransferAction(s(if(p==null) (if(address!=null)"Join" else if(large)"PLAY" else "Play") else if(p==0)"Launching…" else "Stop"),
+        p,if(large) Modifier.fillMaxWidth().height(52.dp) else Modifier.height(29.dp),large){
+        if(t!=null) vm.stopLaunch() else vm.launch(g,address)
+    }
+}
 @Composable fun Modifier.glass(active:Boolean=false,shelf:Boolean=false):Modifier {
     val c=LocalConfig.current
     val tint=palette.accent

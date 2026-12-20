@@ -59,14 +59,7 @@ fun blockIcon(g:Instance)=when(g.loader){
                     Box(Modifier.tap{go(Page.COLLECTION)}){Label(s("Snapshots  /  Modded  /  Other Versions"),10,muted)}
                 }
             }
-            Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(9.dp)).background(look.action())
-                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha=.16f),ink.copy(alpha=.16f)))).tap{vm.launch(g)}.padding(2.dp)
-                .border(1.dp,Color.White.copy(alpha=.32f),shape),contentAlignment=Alignment.Center) {
-                Column(horizontalAlignment=Alignment.CenterHorizontally){
-                    Title(s("PLAY"),20)
-                    Label(if(c.privacy)"ObsidianX" else g.loader+" · "+c.renderer.name+" · "+s("Preview build"),10)
-                }
-            }
+            PlayAction(g,true)
             Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Title(s("Instances"));Spacer(Modifier.weight(1f))

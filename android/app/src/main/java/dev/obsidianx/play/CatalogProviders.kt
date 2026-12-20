@@ -21,7 +21,7 @@ enum class Kind(val title:String,val dir:String,val type:String) {
 }
 data class Hit(val source:String,val name:String,val slug:String,val link:String,val version:String="",
     val verified:Boolean=false,val file:String="",val digest:String="",val size:Long=0,
-    val date:Long=0,val downloads:Long=0,val artifact:String="",val deps:List<String> = emptyList())
+    val date:Long=0,val downloads:Long=0,val artifact:String="",val deps:List<String> = emptyList(),val both:Boolean=false)
 
 object Catalog {
     private fun norm(s:String)=s.lowercase().replace(Regex("""[\s_(-]+(fabric|quilt|forge|neoforge)\)?$"""),"").filter{it.isLetterOrDigit()}
@@ -149,7 +149,7 @@ class CatalogProviders(private val net:Network,private val g:Instance) {
         if(k==Kind.MOD || k==Kind.PACK) facets.put(JSONArray(listOf("categories:"+loader)))
         val hits=JSONObject(net.get(mr+"search","query" to text,"facets" to facets.toString(),"limit" to "10")).getJSONArray("hits").objects()
         return gather(hits.map { o-> suspend {
-            permits.withPermit { release(o.getString("project_id"),k).copy(name=o.getString("title"),slug=o.getString("slug"),downloads=o.optLong("downloads")) }
+            permits.withPermit { release(o.getString("project_id"),k).copy(both=listOf("client_side","server_side").all{ o.optString(it) in setOf("required","optional") },name=o.getString("title"),slug=o.getString("slug"),downloads=o.optLong("downloads")) }
         } })
     }
     fun curseFile(id:Int,k:Kind):Hit {

@@ -26,6 +26,9 @@ class Installer(val vm:Launcher,val g:Instance,val net:Network) {
                 val n=input.read(buf)
                 if(n<0) break
                 count+=n
+                if(expected>0) vm.installing.value?.let{ (id,_) ->
+                    vm.installing.value=id to (100*count/expected).toInt().coerceAtMost(99)
+                }
                 require(count<=limit) { "Unsupported or oversized download" }
                 out.write(buf,0,n);md.update(buf,0,n)
             }
@@ -91,6 +94,7 @@ class Installer(val vm:Launcher,val g:Instance,val net:Network) {
         require(hit.verified && hit.version==g.game)
         val queue=ArrayDeque<Hit>()
         queue.add(hit)
+        vm.installing.value=hit.digest to 0
         val seen=mutableSetOf<String>()
         val files=mutableListOf<File>()
         try {
@@ -110,7 +114,7 @@ class Installer(val vm:Launcher,val g:Instance,val net:Network) {
                 }
             }
             commit(files,kind)
-        } finally { files.forEach{it.parentFile!!.deleteRecursively()} }
+        } finally { vm.installing.value=null;files.forEach{it.parentFile!!.deleteRecursively()} }
     }
     suspend fun accept(incoming:Incoming,kind:Kind) {
         require(kind in incoming.kinds)

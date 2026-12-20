@@ -70,7 +70,7 @@ try:
     capture("home")
     for page, content, title in [
         ("Instances & Versions", "options.txt", "collection"),
-        ("Mods & Packs", "Resource Packs", "mods"),
+        ("Mods & Packs", "Texture packs", "mods"),
         ("Build workshop", "Modpacks", "workshop"),
         ("Controls & Layout", "Onscreen Touch", "touch"),
         ("Edit Layout", "Control Studio", "controls"),
