@@ -28,10 +28,39 @@ jobs:
         run: |
           python3 sync.py
           git diff --exit-code -- app/src/main/res
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
       - run: ./gradlew testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v7
         with:
           name: ObsidianX-Compose-debug
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Boot landscape phone and check dashboard
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sudo chmod 666 /dev/kvm
+          sdkmanager "system-images;android-35;google_apis;x86_64" >/dev/null
+          echo no | avdmanager create avd --name ox --package 'system-images;android-35;google_apis;x86_64' --device pixel_5
+          emulator -avd ox -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader_indirect -no-metrics > /tmp/emu.log 2>&1 &
+          trap 'tail -15 /tmp/emu.log; timeout 10 adb logcat -d -s AndroidRuntime:E | tail -40 || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in {1..120}; do
+            if [[ $(adb shell getprop sys.boot_completed) == 1 ]]; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb install app/build/outputs/apk/debug/app-debug.apk
+          adb shell am start -W -n dev.obsidianx.play/.MainActivity
+          sleep 10
+          adb shell pidof dev.obsidianx.play
+          adb exec-out screencap -p > home.png
+          adb shell uiautomator dump /sdcard/ox.xml
+          adb shell cat /sdcard/ox.xml | grep -F 'Minecraft: Java Edition' >/dev/null
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Android-dashboard
+          path: android/home.png
+          if-no-files-found: ignore
