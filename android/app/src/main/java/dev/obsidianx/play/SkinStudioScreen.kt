@@ -124,8 +124,10 @@ private fun baseSkin(slim:Boolean):Bitmap {
         }
         Stack(Modifier.weight(1f)) {
             Tabs(listOf("2D","3D"),if(three)1 else 0){three=it==1}
+            var library by remember{mutableStateOf(false)}
             Line {
                 Action(s("Import")){picker.launch(arrayOf("image/png"))}
+                Action(s("Library"),library){library=!library}
                 Action(s("Apply to instance"),true){vm.job{
                     File(root,"skin.png").outputStream().use{image.compress(Bitmap.CompressFormat.PNG,100,it)}
                     File(root,"model").atomic(if(slim)"Alex" else "Steve")
@@ -133,7 +135,7 @@ private fun baseSkin(slim:Boolean):Bitmap {
                 }}
             }
             Text(s("Local preview only · no account upload"),color=muted,fontSize=12.sp)
-            Image(image.asImageBitmap(),null,Modifier.fillMaxWidth().height(145.dp).glass(),contentScale=androidx.compose.ui.layout.ContentScale.Crop,filterQuality=FilterQuality.None)
+            if(!library) Image(image.asImageBitmap(),null,Modifier.fillMaxWidth().height(145.dp).glass(),contentScale=androidx.compose.ui.layout.ContentScale.Fit,filterQuality=FilterQuality.None)
             Line {Title(s("Library"));Action(s("Reset")){chosen=null}}
             list.forEach { file->Action(file.name.take(8),chosen==file,Modifier.fillMaxWidth()){chosen=file} }
         }

@@ -53,7 +53,7 @@ enum class Page(val label:String,val icon:String="") {
     HOME("Play","play"), COLLECTION("Instances & Versions","layers"), MODS("Mods & Packs","puzzle"),
     TOUCH("Controls & Layout","pad"), WORLDS("Saves & Worlds","folder"), STYLE("Custom Theme","brush"),
     SETTINGS("Settings","settings"), WORKSHOP("Build workshop"), SKIN("Skin studio"),
-    SERVER("Direct Connect"), STATS("Diagnostics")
+    SERVER("Direct Connect"), STATS("Diagnostics"), EDIT("Control Studio")
 }
 
 private val paths=mapOf(
@@ -126,13 +126,14 @@ private val paths=mapOf(
     val go:(Page)->Unit={page=it}
     val back:()->Unit={page=when(page){
         Page.WORKSHOP->Page.MODS
+        Page.EDIT->Page.TOUCH
         Page.STATS->Page.SETTINGS
         else->Page.HOME
     }}
     LaunchedEffect(lang) { vm.alerts.collect { toast.showSnackbar(lang.get(it)) } }
     BackHandler(page!=Page.HOME,back)
     val look=palette
-    val railVisible=page.ordinal<7 && page!=Page.TOUCH
+    val railVisible=page.ordinal<7
     BoxWithConstraints(Modifier.fillMaxSize().drawBehind {
         drawRect(Brush.radialGradient(listOf(Color(0xff1a102e),base),Offset(size.width,0f),size.width*.67f))
     }) {
@@ -155,7 +156,8 @@ private val paths=mapOf(
                             Page.COLLECTION->CollectionScreen(games)
                             Page.MODS->ModsScreen{go(Page.WORKSHOP)}
                             Page.WORKSHOP->PackWorkshopScreen(back)
-                            Page.TOUCH->ControlsEditorScreen(back)
+                            Page.TOUCH->TouchScreen{go(Page.EDIT)}
+                            Page.EDIT->ControlsEditorScreen(back)
                             Page.SKIN->SkinStudioScreen(back)
                             Page.SERVER->Detail(s("Direct Connect"),back){DirectScreen()}
                             Page.STATS->Detail(s("Diagnostics"),back){DiagnosticsScreen()}

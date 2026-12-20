@@ -62,10 +62,46 @@ import java.util.UUID
     }
     if(browser!=null) {
         WebImportScreen(browser!!,net,{browser=null}) { item-> incoming=item;browser=null }
-    } else Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
+    } else Column(Modifier.padding(horizontal=if(Kind.PACK in kinds)40.dp else 0.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         val workshop=Kind.PACK in kinds
-        Header(s(if(workshop)"Build workshop" else "Mods & Packs")){
-            Action(s(if(workshop)"Back" else "Build workshop"),click=navigate)
+        if(workshop) {
+            var url by remember {mutableStateOf("")}
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Action(s("Back"),click=navigate)
+                Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Title(s("Build workshop"),14)}
+                Current()
+            }
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.glass().padding(horizontal=16.dp,vertical=7.dp)){Label(g.game)}
+                Box(Modifier.glass(active=true).padding(horizontal=18.dp,vertical=7.dp)){Label(g.loader)}
+                Label(s("Install only trusted archives and JAR files."),10,muted)
+            }
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                Field(url,"https://",Modifier.weight(1f)){url=it.trim()}
+                Action(s("Import")){
+                    val address=url.toHttpUrlOrNull()
+                    if(address!=null && address.isHttps && address.username.isEmpty() && address.password.isEmpty()){
+                        val name=address.pathSegments.last()
+                        if(name.substringAfterLast('.').lowercase() in setOf("zip","mrpack","jar")){
+                            if(!loading) {
+                                loading=true
+                                scope.launch{
+                                    var tmp:Incoming?=null
+                                    try {
+                                        withContext(Dispatchers.IO){tmp=installer.download(address.toString(),name)}
+                                        incoming=tmp
+                                        tmp=null
+                                    } catch(e:CancellationException){throw e}
+                                    catch(_:Exception){vm.alerts.emit("Unsupported or oversized download")}
+                                    finally {tmp?.file?.parentFile?.deleteRecursively();loading=false}
+                                }
+                            }
+                        } else browser=address.toString()
+                    } else vm.alerts.tryEmit("Unsupported or oversized download")
+                }
+            }
+        } else Header(s("Mods & Packs")){
+            Action(s("Build workshop"),click=navigate)
             Current()
         }
         Tabs(kinds.map{s(it.title)},kinds.indexOf(kind)){i->

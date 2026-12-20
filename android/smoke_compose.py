@@ -1,6 +1,10 @@
 """Exercise the installed debug APK, not a preview composition."""
 from pathlib import Path
 import re
+import os
+import shlex
+import json
+import uuid
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -31,16 +35,44 @@ def tap(label):
     adb("shell", "input", "tap", str((x+r)//2), str((y+b)//2))
     time.sleep(2)
 
+def seed_debug_emulator():
+    # Disposable data for visual regression only. Never write to a physical device.
+    if os.environ.get("GITHUB_ACTIONS") != "true" or adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
+        return
+    package = "dev.obsidianx.play"
+
+    def shell(*args):
+        return adb("shell", "run-as", package, *args)
+
+    root = "files/instances/"
+    instance = str(uuid.UUID(shell("ls", root).decode().strip()))
+    base = root + instance
+    for name in ["Creative", "Survival"]:
+        folder = root + str(uuid.uuid4())
+        meta = dict(name=name, game="1.20.5", loader="Vanilla")
+        shell("mkdir", "-p", folder + "/mods")
+        shell("sh", "-c", shlex.quote("echo " + shlex.quote(json.dumps(meta)) + " > " + folder + "/instance.json"))
+    for name in ["Creative", "Hardcore", "Survival"]:
+        shell("mkdir", "-p", base + "/saves/" + name)
+        shell("touch", base + "/saves/" + name + "/level.dat")
+    shell("touch", base + "/mods/check.jar.disabled")
+    adb("shell", "am", "force-stop", package)
+    adb("shell", "am", "start", "-W", "-n", package + "/.MainActivity")
+    time.sleep(4)
+    return True
+
 try:
+    seeded = seed_debug_emulator()
     find("Minecraft: Java Edition")
     capture("home")
     for page, content, title in [
         ("Instances & Versions", "options.txt", "collection"),
         ("Mods & Packs", "Resource Packs", "mods"),
         ("Build workshop", "Modpacks", "workshop"),
-        ("Controls & Layout", "Control Studio", "controls"),
+        ("Controls & Layout", "Onscreen Touch", "touch"),
+        ("Edit Layout", "Control Studio", "controls"),
         ("Chat command", "/", "chat"),
-        ("Saves & Worlds", "saves/", "worlds"),
+        ("Saves & Worlds", "Backup" if seeded else "saves/", "worlds"),
         ("Custom Theme", "Color Presets", "theme"),
         ("Skin studio", "3D", "skins"),
         ("3D", "2D", "skin3d"),
@@ -50,6 +82,8 @@ try:
     ]:
         tap(page)
         find(content)
+        if title == "mods" and seeded:
+            find("check.jar")
         capture(title)
         if title in {"workshop", "chat", "skin3d", "direct", "diagnostics"}:
             tap("Back")

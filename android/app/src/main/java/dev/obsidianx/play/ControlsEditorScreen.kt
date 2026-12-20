@@ -42,30 +42,32 @@ data class Pad(val x:Float=.45f,val y:Float=.45f,val keys:String="32",val chat:S
     fun json()=JSONObject().put("x",x.toDouble()).put("y",y.toDouble()).put("keys",keys)
         .put("chat",chat).put("side",side.toDouble()).put("alpha",alpha.toDouble())
 }
+internal fun loadPads(vm:Launcher,cfg:Config,filename:String)=mutableStateListOf<Pad>().apply {
+    val file=File(vm.layouts,filename)
+    if(file.isFile) runCatching {
+        addAll(JSONArray(file.readText()).objects().map {
+            Pad(it.getDouble("x").toFloat(),it.getDouble("y").toFloat(),it.getString("keys"),
+                if(it.has("chat")) it.getString("chat") else null,it.getDouble("side").toFloat(),it.getDouble("alpha").toFloat())
+        })
+    }
+    if(isEmpty()) {
+        val side=listOf(33f,42f,52f)[cfg.preset]
+        add(Pad(.90f,.75f,"32",side=side*1.32f))
+        add(Pad(.12f,.49f,"87",side=side))
+        add(Pad(.04f,.70f,"65",side=side))
+        add(Pad(.12f,.70f,"83",side=side))
+        add(Pad(.20f,.70f,"68",side=side))
+        add(Pad(.90f,.05f,"256",side=side))
+        add(Pad(.79f,.05f,"84",side=side))
+    }
+}
+
 @Composable fun ControlsEditorScreen(back:()->Unit) {
     val vm=LocalVM.current
     val g=LocalGame.current
     val cfg=LocalConfig.current
     var filename by remember{mutableStateOf(cfg.layout.ifEmpty{"OX-"+UUID.randomUUID().toString()+".json"})}
-    val pads=remember { mutableStateListOf<Pad>().apply {
-        val file=File(vm.layouts,filename)
-        if(file.isFile) runCatching {
-            addAll(JSONArray(file.readText()).objects().map {
-                Pad(it.getDouble("x").toFloat(),it.getDouble("y").toFloat(),it.getString("keys"),
-                    if(it.has("chat")) it.getString("chat") else null,it.getDouble("side").toFloat(),it.getDouble("alpha").toFloat())
-            })
-        }
-        if(isEmpty()) {
-            val side=listOf(33f,42f,52f)[cfg.preset]
-            add(Pad(.90f,.75f,"32",side=side*1.32f))
-            add(Pad(.12f,.49f,"87",side=side))
-            add(Pad(.04f,.70f,"65",side=side))
-            add(Pad(.12f,.70f,"83",side=side))
-            add(Pad(.20f,.70f,"68",side=side))
-            add(Pad(.90f,.05f,"256",side=side))
-            add(Pad(.79f,.05f,"84",side=side))
-        }
-    }}
+    val pads=remember {loadPads(vm,cfg,filename)}
     var selected by remember{mutableIntStateOf(0)}
     val space=s("Space")
     val b=pads[selected]
@@ -86,7 +88,7 @@ data class Pad(val x:Float=.45f,val y:Float=.45f,val keys:String="32",val chat:S
         Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             BoxWithConstraints(Modifier.fillMaxHeight().weight(1f).clip(shape)) {
                 Image(painterResource(R.drawable.fortress),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
-                Box(Modifier.matchParentSize().background(ink.copy(alpha=.36f)))
+                Box(Modifier.matchParentSize().background(ink.copy(alpha=.57f)))
                 Canvas(Modifier.matchParentSize()){
                     val spacing=14.dp.toPx()
                     for(i in 0..(size.width/spacing).toInt()) drawLine(Color.White.copy(alpha=.09f),androidx.compose.ui.geometry.Offset(i*spacing,0f),androidx.compose.ui.geometry.Offset(i*spacing,size.height),1f)
@@ -99,14 +101,14 @@ data class Pad(val x:Float=.45f,val y:Float=.45f,val keys:String="32",val chat:S
                     val dy=with(LocalDensity.current){ (maxHeight-side).toPx().coerceAtLeast(1f) }
                     Box(Modifier.offset{IntOffset((pad.x*dx).toInt(),(pad.y*dy).toInt())}.size(side)
                         .clip(shape).background((if(selected==i) tint else ink).copy(alpha=pad.alpha))
-                        .border(1.dp,accent,shape).tap{selected=i}.pointerInput(i,dx,dy) {
+                        .border(1.dp,accent,shape).tap{selected=i}.pointerInput(i,dx,dy,cfg.sensitivity) {
                             detectDragGestures(onDragStart={selected=i}){change,move->
                                 change.consume()
                                 val old=pads[i]
-                                pads[i]=old.copy(x=(old.x+move.x/dx).coerceIn(0f,1f),y=(old.y+move.y/dy).coerceIn(0f,1f))
+                                pads[i]=old.copy(x=(old.x+move.x/dx*cfg.sensitivity/100).coerceIn(0f,1f),y=(old.y+move.y/dy*cfg.sensitivity/100).coerceIn(0f,1f))
                             }
                         },contentAlignment=Alignment.Center) {
-                        Label(pad.chat ?: Keys.names(pad.keys,space),10)
+                        Label(pad.chat ?: when(pad.keys){"32"->s("Jump");"87"->"↑";"65"->"←";"83"->"↓";"68"->"→";else->Keys.names(pad.keys,space)},10)
                     }
                 }
             }
@@ -132,7 +134,7 @@ data class Pad(val x:Float=.45f,val y:Float=.45f,val keys:String="32",val chat:S
         }
         Line {
             listOf("32","87","65","83","68","340","341","69","84","256","292").forEach{code->
-                Action("+ "+Keys.names(code,space)){if(pads.size<64){pads.add(Pad(keys=code));selected=pads.lastIndex}}
+                Action("+ "+when(code){"32"->s("Jump");"340"->s("Sneak");"341"->s("Sprint");"69"->s("Inventory");"84"->s("Chat");else->Keys.names(code,space)}){if(pads.size<64){pads.add(Pad(keys=code));selected=pads.lastIndex}}
             }
         }
     }

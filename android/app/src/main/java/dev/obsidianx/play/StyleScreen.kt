@@ -41,10 +41,14 @@ import androidx.compose.ui.layout.ContentScale
         Panel {
             Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f)) {
+                    Row {Label(s("Accent Color"));Spacer(Modifier.weight(1f));Label("#%06X".format(palette.accent.toArgb() and 0xffffff),11,accent)}
+                    Spacer(Modifier.height(10.dp))
                     Label(s("Glow Intensity")+"   "+c.glow+"%")
                     Meter(c.glow.toFloat(),0f..100f){vm.set("glow" to it.toInt())}
                 }
                 Column(Modifier.weight(1f)) {
+                    Box(Modifier.fillMaxWidth().height(13.dp).clip(shape).background(palette.action()))
+                    Spacer(Modifier.height(10.dp))
                     Label(s("Corner Radius")+"   "+c.radius)
                     Meter(c.radius.toFloat(),0f..24f){vm.set("radius" to it.toInt())}
                 }

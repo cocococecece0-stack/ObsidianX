@@ -18,7 +18,8 @@ data class Config(val player:String="Player",val accounts:List<String> = listOf(
     val selected:String="",val language:String="en",val power:Power=Power.BALANCED,
     val fps:Int=60,val scale:Int=85,val renderer:Renderer=Renderer.LTW,val cache:Boolean=false,
     val wifi:Boolean=false,val layout:String="",val key:String="",val recent:List<String> = emptyList(),
-    val palette:Int=0,val radius:Int=16,val glow:Int=60,val preset:Int=1,val privacy:Boolean=false)
+    val palette:Int=0,val radius:Int=16,val glow:Int=60,val preset:Int=1,val privacy:Boolean=false,
+    val alpha:Int=100,val sensitivity:Int=100,val haptics:Boolean=true)
 
 class Launcher(application:Application):AndroidViewModel(application) {
     val app=application as LauncherApp
@@ -37,7 +38,8 @@ class Launcher(application:Application):AndroidViewModel(application) {
             Renderer.valueOf(v("renderer",mode.renderer.name)),v("cache").toBoolean(),v("wifi").toBoolean(),
             v("layout."+v("selected")),v("key"),v("recent").split(',').filter{it.isNotEmpty()},
             v("palette","0").toInt(),v("radius","16").toInt(),v("glow","60").toInt(),
-            v("preset","1").toInt(),v("privacy").toBoolean())
+            v("preset","1").toInt(),v("privacy").toBoolean(),
+            v("opacity","100").toInt(),v("sensitivity","100").toInt(),v("haptics","true").toBoolean())
     }
     val config = app.store.data.map(::decode).stateIn(viewModelScope,SharingStarted.Eagerly,Config())
     val alerts = MutableSharedFlow<String>(extraBufferCapacity=8)

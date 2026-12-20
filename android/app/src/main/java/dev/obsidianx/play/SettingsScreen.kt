@@ -31,7 +31,7 @@ import java.io.File
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(Modifier.height(IntrinsicSize.Max),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                 Panel(Modifier.weight(1f).fillMaxHeight()){
-                    Title(s("General"))
+                    Section("General","settings")
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)){Label(s("Interface language"),10)}
                         val langs=listOf("en","ru","uk")
@@ -40,10 +40,10 @@ import java.io.File
                     OXToggle(c.cache,s("Cache only")){vm.set("cache" to it)}
                     OXToggle(c.wifi,s("Wi-Fi downloads")){vm.set("wifi" to it)}
                     OXToggle(c.privacy,s("Streamer Mode")){vm.set("privacy" to it)}
-                    Action(s("Control Studio"),mod=Modifier.fillMaxWidth()){go(Page.TOUCH)}
+                    Action(s("Control Studio"),mod=Modifier.fillMaxWidth()){go(Page.EDIT)}
                 }
                 Panel(Modifier.weight(1f).fillMaxHeight()){
-                    Title(s("Performance"))
+                    Section("Performance","bolt")
                     Row {Label("RAM");Spacer(Modifier.weight(1f));Label("${used} / "+vm.ram+" MiB",10,muted)}
                     Meter(used.toFloat(),0f..vm.ram.toFloat(),pink)
                     Row(verticalAlignment=Alignment.CenterVertically) {
@@ -57,7 +57,7 @@ import java.io.File
             }
             Row(Modifier.height(IntrinsicSize.Max),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                 Panel(Modifier.weight(1f).fillMaxHeight()){
-                    Title(s("Video & Audio"))
+                    Section("Video & Audio","layers")
                     Row(verticalAlignment=Alignment.CenterVertically){
                         Label(s("Renderer"));Spacer(Modifier.weight(1f))
                         Choice(c.renderer.name,Renderer.entries.map{it.name},Modifier.width(115.dp)){vm.set("renderer" to it)}
@@ -70,7 +70,7 @@ import java.io.File
                     Meter(c.scale.toFloat(),50f..100f){vm.set("scale" to it.toInt())}
                 }
                 Panel(Modifier.weight(1f).fillMaxHeight()){
-                    Title(s("Diagnostics & Account"))
+                    Section("Diagnostics & Account","shirt")
                     Row(Modifier.fillMaxWidth().tap{if(!c.privacy)profile=true}.padding(4.dp),horizontalArrangement=Arrangement.spacedBy(7.dp)){
                         Avatar()
                         Column {Label(if(c.privacy)s("Player") else c.player,11,bold=true);Label(s("Local profile"),10,muted)}
@@ -90,6 +90,13 @@ import java.io.File
     if(profile) Modal({profile=false}){ Player();Action(s("Close")){profile=false} }
     if(reset) Confirm(s("Reset launcher preferences?"),{reset=false}){
         vm.power(Power.BALANCED)
-        vm.set("lang" to "en","preset" to 1,"cache" to false,"wifi" to false,"radius" to 16,"glow" to 60,"palette" to 0)
+        vm.set("lang" to "en","preset" to 1,"cache" to false,"wifi" to false,"radius" to 16,"glow" to 60,"palette" to 0,"haptics" to true,"sensitivity" to 100,"opacity" to 100)
+    }
+}
+
+@Composable private fun Section(name:String,icon:String) {
+    Row(horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
+        Glyph(icon,12,muted)
+        Title(s(name))
     }
 }
