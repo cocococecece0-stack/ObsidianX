@@ -161,11 +161,22 @@ struct HomeView: View {
         }.tile(p)
     }
 
+    private var launchTitle:String {
+        guard model.busy else { return oxText("PLAY") }
+        return oxText(model.launching ? "Launching…" : "Stop")
+    }
+
+    private var launchCaption:String {
+        guard model.busy else { return streamer ? "ObsidianX" : model.status }
+        let percentage = Int(model.fraction * 100.0)
+        return "\(oxText("Downloading…")) \(percentage)%"
+    }
+
     private var play: some View {
         Button(action: launch) {
             VStack(spacing: 1) {
-                Text(model.busy ? oxText(model.launching ? "Launching…" : "Stop") : oxText("PLAY")).font(model.busy ? .uiText(20,bold:true) : .brandPixel(20,bold:true))
-                Text(model.busy ? oxText("Downloading…")+" "+String(Int(model.fraction*100))+"%" : (streamer ? "ObsidianX" : model.status))
+                Text(launchTitle).font(model.busy ? .uiText(20,bold:true) : .brandPixel(20,bold:true))
+                Text(launchCaption)
                     .font(.system(size: 10))
             }
             .frame(maxWidth: .infinity).frame(height: model.compact ? 42 : 52)
