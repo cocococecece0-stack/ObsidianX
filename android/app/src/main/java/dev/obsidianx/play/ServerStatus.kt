@@ -41,8 +41,29 @@ object ServerStatus {
         if(!a.srv) return a
         val cm=app.getSystemService(ConnectivityManager::class.java)
         val link=cm.getLinkProperties(cm.activeNetwork) ?: return a
-        if(android.os.Build.VERSION.SDK_INT>=28 && link.isPrivateDnsActive) return a
         val q=query(a.name)
+        // Let Android handle Private DNS, VPNs and DNS caching where raw queries are available.
+        if(android.os.Build.VERSION.SDK_INT>=29) {
+            val answer=java.util.concurrent.CompletableFuture<Address?>()
+            val cancel=android.os.CancellationSignal()
+            val resolver=android.net.DnsResolver.getInstance()
+            return try {
+                resolver.rawQuery(cm.activeNetwork,q.toWire(),0,java.util.concurrent.Executor { it.run() },cancel,
+                    object:android.net.DnsResolver.Callback<ByteArray> {
+                        override fun onAnswer(data:ByteArray,rcode:Int) {
+                            answer.complete(runCatching {
+                                // Android may replace the transaction ID for a cached response.
+                                val reply=Message(data)
+                                reply.header.id=q.header.id
+                                resolve(q,reply)
+                            }.getOrNull())
+                        }
+                        override fun onError(error:android.net.DnsResolver.DnsException) { answer.complete(null) }
+                    })
+                answer.get(3,java.util.concurrent.TimeUnit.SECONDS) ?: a
+            } catch(_:Exception) { a } finally { cancel.cancel() }
+        }
+        if(android.os.Build.VERSION.SDK_INT>=28 && link.isPrivateDnsActive) return a
         for(dns in link.dnsServers.take(2)) {
             val result=runCatching {
                 DatagramSocket().use { s->
