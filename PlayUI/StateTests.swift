@@ -243,9 +243,9 @@ private func checkPhoneFixes() -> Bool {
     let first = ProjectHit(project_id:"mod",title:"Example (Fabric)",compatible:candidate("one.jar","1.20.5"),downloads:2)
     let newer = ProjectHit(project_id:"cf:1",title:"Example",compatible:candidate("two.jar","1.20.5"),downloads:9)
     let wrong = ProjectHit(project_id:"bad",title:"Example",compatible:candidate("bad.jar","1.21"),downloads:100)
-    let link = ProjectHit(project_id:"gh:team/example",title:"example",downloads:999)
-    let other = ProjectHit(project_id:"hg:team/distinct",title:"Distinct")
-    let merged = CombinedCatalog.merge([link,first,wrong,newer,other],target:target,folder:"mods")
+    let link = ProjectHit(project_id:"gh:team/example",title:"example",author:"team",downloads:999)
+    let distinct = ProjectHit(project_id:"hg:team/distinct",title:"Distinct",author:"team")
+    let merged = CombinedCatalog.merge([link,first,wrong,newer,distinct],target:target,folder:"mods")
     guard merged.map(\.id) == ["cf:1","hg:team/distinct"] else { return false }
     return !candidate("meg-client-mod-fabric-1.21-1.0-SNAPSHOT.jar","1.20.5").supports(target,"mods")
         && !candidate("mod.jar","1.21").supports(target,"mods")
