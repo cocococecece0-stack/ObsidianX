@@ -42,7 +42,7 @@ data class Pad(val x:Float=.45f,val y:Float=.45f,val keys:String="32",val chat:S
     fun json()=JSONObject().put("x",x.toDouble()).put("y",y.toDouble()).put("keys",keys)
         .put("chat",chat).put("side",side.toDouble()).put("alpha",alpha.toDouble())
 }
-@Composable fun ControlsEditorScreen() {
+@Composable fun ControlsEditorScreen(back:()->Unit) {
     val vm=LocalVM.current
     val g=LocalGame.current
     val cfg=LocalConfig.current
@@ -55,16 +55,26 @@ data class Pad(val x:Float=.45f,val y:Float=.45f,val keys:String="32",val chat:S
                     if(it.has("chat")) it.getString("chat") else null,it.getDouble("side").toFloat(),it.getDouble("alpha").toFloat())
             })
         }
-        if(isEmpty()) add(Pad())
+        if(isEmpty()) {
+            val side=listOf(33f,42f,52f)[cfg.preset]
+            add(Pad(.90f,.75f,"32",side=side*1.32f))
+            add(Pad(.12f,.49f,"87",side=side))
+            add(Pad(.04f,.70f,"65",side=side))
+            add(Pad(.12f,.70f,"83",side=side))
+            add(Pad(.20f,.70f,"68",side=side))
+            add(Pad(.90f,.05f,"256",side=side))
+            add(Pad(.79f,.05f,"84",side=side))
+        }
     }}
     var selected by remember{mutableIntStateOf(0)}
     val space=s("Space")
     val b=pads[selected]
     val valid=pads.all{it.chat?.let{cmd->cmd.startsWith("/") && cmd.length in 2..256 && cmd.none(Char::isISOControl)} ?: Keys.valid(it.keys)}
-    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-            Line {
-                Label(s("Control Studio"),14,bold=true)
+    Column(Modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth().glass().padding(5.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
+                Action(s("Back"),click=back)
+                Title(s("Control Studio"),12)
+                Spacer(Modifier.weight(1f))
                 Action("+"){if(pads.size<64){pads.add(Pad());selected=pads.lastIndex}}
                 if(valid) Action(s("Save"),true){
                     val file=File(vm.layouts,filename)
@@ -73,16 +83,23 @@ data class Pad(val x:Float=.45f,val y:Float=.45f,val keys:String="32",val chat:S
                 }
                 Action(s("New layout")){filename="OX-"+UUID.randomUUID().toString()+".json";selected=0;pads.clear();pads.add(Pad())}
             }
-            BoxWithConstraints(Modifier.fillMaxSize().clip(shape)) {
-                Image(painterResource(R.drawable.world),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
+        Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            BoxWithConstraints(Modifier.fillMaxHeight().weight(1f).clip(shape)) {
+                Image(painterResource(R.drawable.fortress),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
                 Box(Modifier.matchParentSize().background(ink.copy(alpha=.36f)))
+                Canvas(Modifier.matchParentSize()){
+                    val spacing=14.dp.toPx()
+                    for(i in 0..(size.width/spacing).toInt()) drawLine(Color.White.copy(alpha=.09f),androidx.compose.ui.geometry.Offset(i*spacing,0f),androidx.compose.ui.geometry.Offset(i*spacing,size.height),1f)
+                    for(i in 0..(size.height/spacing).toInt()) drawLine(Color.White.copy(alpha=.09f),androidx.compose.ui.geometry.Offset(0f,i*spacing),androidx.compose.ui.geometry.Offset(size.width,i*spacing),1f)
+                }
+                val tint=palette.accent
                 pads.forEachIndexed { i,pad->
                     val side=minOf(pad.side.dp,maxWidth,maxHeight)
                     val dx=with(LocalDensity.current){ (maxWidth-side).toPx().coerceAtLeast(1f) }
                     val dy=with(LocalDensity.current){ (maxHeight-side).toPx().coerceAtLeast(1f) }
                     Box(Modifier.offset{IntOffset((pad.x*dx).toInt(),(pad.y*dy).toInt())}.size(side)
-                        .clip(shape).background((if(selected==i) violet else ink).copy(alpha=pad.alpha))
-                        .border(1.dp,accent,shape).clickable{selected=i}.pointerInput(i,dx,dy) {
+                        .clip(shape).background((if(selected==i) tint else ink).copy(alpha=pad.alpha))
+                        .border(1.dp,accent,shape).tap{selected=i}.pointerInput(i,dx,dy) {
                             detectDragGestures(onDragStart={selected=i}){change,move->
                                 change.consume()
                                 val old=pads[i]
@@ -93,23 +110,30 @@ data class Pad(val x:Float=.45f,val y:Float=.45f,val keys:String="32",val chat:S
                     }
                 }
             }
+            Stack(Modifier.width(212.dp).glass().padding(8.dp)) {
+                Title(s("Button action"))
+                Tabs(listOf(s("Keys"),s("Chat command")),if(b.chat==null)0 else 1){i->
+                    if(i==1)pads[selected]=b.copy(keys="",chat=b.chat ?: "/")
+                    else if(b.chat!=null)pads[selected]=b.copy(chat=null,keys="32")
+                }
+                if(b.chat!=null) Field(b.chat,"/home"){pads[selected]=b.copy(chat=it.take(256),keys="")}
+                else {
+                    Field(b.keys,s("Keys")){pads[selected]=b.copy(keys=it.take(32))}
+                    Label(Keys.names(b.keys,space),12,accent)
+                }
+                if(!valid) Label(s(if(b.chat==null)"Keys" else "Chat command")+" !",12,ruby)
+                Label(s("Button size")+" · "+b.side.toInt())
+                Meter(b.side,32f..160f){pads[selected]=pads[selected].copy(side=it)}
+                Label(s("Button Opacity")+" · "+(b.alpha*100).toInt()+"%")
+                Meter(b.alpha,.15f..1f){pads[selected]=pads[selected].copy(alpha=it)}
+                Action(s("Mirror for left hand"),mod=Modifier.fillMaxWidth()){pads.indices.forEach{i->pads[i]=pads[i].copy(x=1f-pads[i].x)}}
+                if(pads.size>1) Action(s("Delete")){pads.removeAt(selected);selected=0}
+            }
         }
-        Stack(Modifier.width(217.dp)) {
-            Line {
-                Action(s("Keys"),b.chat==null){if(b.chat!=null) pads[selected]=b.copy(chat=null,keys="32")}
-                Action(s("Chat command"),b.chat!=null){pads[selected]=b.copy(keys="",chat=b.chat ?: "/")}
+        Line {
+            listOf("32","87","65","83","68","340","341","69","84","256","292").forEach{code->
+                Action("+ "+Keys.names(code,space)){if(pads.size<64){pads.add(Pad(keys=code));selected=pads.lastIndex}}
             }
-            if(b.chat!=null) Field(b.chat,"/home"){pads[selected]=b.copy(chat=it.take(256),keys="")}
-            else {
-                Field(b.keys,s("Keys")){pads[selected]=b.copy(keys=it.take(32))}
-                Label(Keys.names(b.keys,space),12,accent)
-            }
-            if(!valid) Label(s(if(b.chat==null)"Keys" else "Chat command")+" !",12,ruby)
-            Label(s("Button size")+" · "+b.side.toInt())
-            Slider(b.side,{pads[selected]=b.copy(side=it)},valueRange=32f..160f)
-            Label(s("Button Opacity")+" · "+(b.alpha*100).toInt()+"%")
-            Slider(b.alpha,{pads[selected]=b.copy(alpha=it)},valueRange=.15f..1f)
-            if(pads.size>1) Action(s("Delete")){pads.removeAt(selected);selected=0}
         }
     }
 }

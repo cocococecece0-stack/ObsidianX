@@ -26,10 +26,10 @@ import android.net.Uri
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.UUID
 
-@Composable fun ModsScreen() = BrowserCatalog(listOf(Kind.MOD,Kind.RESOURCE,Kind.SHADER))
-@Composable fun PackWorkshopScreen() = BrowserCatalog(listOf(Kind.PACK,Kind.PLUGIN))
+@Composable fun ModsScreen(workshop:()->Unit) = BrowserCatalog(listOf(Kind.MOD,Kind.RESOURCE,Kind.SHADER),workshop)
+@Composable fun PackWorkshopScreen(back:()->Unit) = BrowserCatalog(listOf(Kind.PACK,Kind.PLUGIN),back)
 
-@Composable private fun BrowserCatalog(kinds:List<Kind>) {
+@Composable private fun BrowserCatalog(kinds:List<Kind>,navigate:()->Unit) {
     val vm=LocalVM.current
     val g=LocalGame.current
     val c=LocalConfig.current
@@ -63,17 +63,20 @@ import java.util.UUID
     if(browser!=null) {
         WebImportScreen(browser!!,net,{browser=null}) { item-> incoming=item;browser=null }
     } else Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        Line {
-            kinds.forEach { tab->Action(s(tab.title),tab==kind){if(!loading){kind=tab;hits=null;problem=""}} }
-            Action(s("Browser")){browser="https://www.planetminecraft.com/"}
+        val workshop=Kind.PACK in kinds
+        Header(s(if(workshop)"Build workshop" else "Mods & Packs")){
+            Action(s(if(workshop)"Back" else "Build workshop"),click=navigate)
+            Current()
+        }
+        Tabs(kinds.map{s(it.title)},kinds.indexOf(kind)){i->
+            if(!loading){kind=kinds[i];hits=null;problem=""}
         }
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            Field(query,s("Search"),Modifier.weight(1f)){if(!loading){query=it;hits=null}}
+            Field(query,"⌕   "+s("Search"),Modifier.weight(1f)){if(!loading){query=it;hits=null}}
             if(loading) CircularProgressIndicator(Modifier.size(22.dp))
-            else Action(s("Search online"),true){search()}
+            else Action(s("Search online")){search()}
             if(hits!=null) Action(s("Installed")){hits=null}
         }
-        Label(g.name+"  ·  "+g.game+"  ·  "+g.loader,11,accent)
         if(problem.isNotEmpty()) Label(s(problem))
         val rows=hits
         val local=installed.filter{it.name.contains(query,true)}
@@ -84,21 +87,32 @@ import java.util.UUID
                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
                         Column(Modifier.weight(1f)) {
                             Label(h.name,13,bold=true)
-                            Label(h.source+"   ·   "+h.version+"   "+(if(h.verified) s("Compatible") else s("Unverified")),11,accent)
+                            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                Box(Modifier.clip(shape).background(palette.highlight(.45f)).padding(horizontal=6.dp,vertical=2.dp)){Label(h.source,9,bold=true)}
+                                Label(h.version+"  ·  "+s(if(h.verified)"Compatible" else "Unverified"),10,muted)
+                            }
                         }
                         if(h.verified) Action(s("Install"),true){review=h}
                         else Action(s("Browser")){browser=h.link}
                     }
                 }
             } else items(local,key={it.path}) { file->
-                Row(Modifier.fillMaxWidth().background(tile,shape).padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)){Label(file.name.removeSuffix(".disabled"))}
-                    Switch(!file.name.endsWith(".disabled"),{on->vm.job{
+                Row(Modifier.fillMaxWidth().height(48.dp).glass(shelf=true).padding(horizontal=13.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Box(Modifier.size(30.dp).background(palette.accent,shape),contentAlignment=Alignment.Center){Glyph("puzzle")}
+                    Column(Modifier.weight(1f).padding(horizontal=10.dp)){
+                        Label(file.name.removeSuffix(".disabled"))
+                        Label((file.length()/1024).toString()+" KB  ·  "+g.game,10,muted)
+                    }
+                    OXToggle(!file.name.endsWith(".disabled"),change={on->vm.job{
                         val next=File(file.parentFile,if(on) file.name.removeSuffix(".disabled") else file.name+".disabled")
                         check(!next.exists() && file.renameTo(next))
                     }})
                 }
             }
+        }
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)){Label(g.game+"  ·  "+g.loader,10,muted)}
+            Action(s("Browser"),true){browser="https://www.planetminecraft.com/"}
         }
     }
     review?.let { hit->
@@ -110,10 +124,11 @@ import java.util.UUID
     }
     incoming?.let{ item->
         fun discard(){item.file.parentFile!!.deleteRecursively();incoming=null}
-        AlertDialog(onDismissRequest={discard()},title={Text(s("Install only trusted archives and JAR files."))},text={
+        Modal({discard()}) {
+            Label(s("Install only trusted archives and JAR files."),12,bold=true)
             Text(item.host+"\n"+item.file.name+"\n"+g.name+" · "+g.game+
                 if(Kind.PLUGIN in item.kinds) "\n"+s("Server only · saved in plugins/") else "")
-        },dismissButton={Action(s("Cancel")){discard()}},confirmButton={
+            Action(s("Cancel")){discard()}
             if(!busy) Line { item.kinds.forEach{ dest->
                 Action(s(if(dest==Kind.PACK)"New Instance" else dest.title),true) {
                     incoming=null
@@ -123,7 +138,7 @@ import java.util.UUID
                     }
                 }
             } }
-        })
+        }
     }
 }
 

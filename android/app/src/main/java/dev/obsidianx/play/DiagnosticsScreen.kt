@@ -35,7 +35,6 @@ import android.app.ActivityManager
     var loading by remember{mutableStateOf(false)}
     var failed by remember{mutableStateOf(false)}
     Stack {
-        Label(s("Direct Connect"),17,bold=true)
         Label(s("Server address"),12,muted)
         Panel(Modifier.fillMaxWidth()){
             Field(input,"play.example.org:25565",Modifier.fillMaxWidth()){if(!loading){input=it;failed=false;ping=null}}
@@ -127,27 +126,39 @@ private fun samples(file:File):List<Map<String,Float>> {
             if(data.isEmpty()) Label(s("No telemetry"),12,muted)
             for(k in listOf("fps","temperature","thermal","ram_mb")) {
                 val points=data.mapNotNull{it[k]}
-                if(points.isEmpty()) continue
+                if(points.isEmpty() && (k=="thermal" || (k=="temperature" && data.any{"thermal" in it}))) continue
+                val color=when(k){"fps"->accent;"ram_mb"->Color(0xff58c6cf);else->pink}
                 Panel(Modifier.fillMaxWidth()){
-                    Label(k.uppercase()+"   "+points.last())
-                    Canvas(Modifier.fillMaxWidth().height(59.dp)){
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Title(when(k){"ram_mb"->"RAM";"temperature"->"°C";else->k.uppercase()})
+                        Spacer(Modifier.weight(1f))
+                        Label(points.lastOrNull()?.let{it.toString()+if(k=="ram_mb")" MiB" else ""} ?: "—",12,color,true)
+                    }
+                    Canvas(Modifier.fillMaxWidth().height(41.dp)){
+                        for(i in 0..3) drawLine(edge,Offset(0f,i*size.height/3),Offset(size.width,i*size.height/3),1.dp.toPx())
+                        if(points.isEmpty()) return@Canvas
                         val peak=points.max().coerceAtLeast(1f)
                         fun pos(i:Int)=Offset(size.width*i/(points.size-1).coerceAtLeast(1),size.height*(1-points[i]/peak))
-                        for(i in 1..points.lastIndex) drawLine(accent,pos(i-1),pos(i),3f)
-                        drawCircle(ruby,4f,pos(points.lastIndex))
+                        for(i in 1..points.lastIndex) drawLine(color,pos(i-1),pos(i),1.5.dp.toPx())
+                        drawCircle(color,2.dp.toPx(),pos(points.lastIndex))
                     }
                 }
             }
         }
         Stack(Modifier.weight(1f)) {
             Panel(Modifier.fillMaxWidth()) {
-                Label("Android",14,bold=true)
+                Title("Android",13)
+                Meter((info.totalMem-info.availMem).toFloat()/info.totalMem,0f..1f,accent)
                 if(battery!=null && battery>=0) Label(s("Battery")+"   "+battery/10f+" °C")
                 Label("RAM   "+((info.totalMem-info.availMem) shr 20)+" / "+vm.ram+" MiB")
             }
             Panel(Modifier.fillMaxWidth()) {
-                Label(s("Storage Doctor"),14,bold=true)
-                disk.forEach{(name,n)->Label(s(if(name=="Cache")"Browser" else name)+"   "+n/1048576+" MiB")}
+                Title(s("Storage Doctor"),13)
+                disk.forEach{(name,n)->Row {
+                    Label(s(if(name=="Cache")"Browser" else name))
+                    Spacer(Modifier.weight(1f))
+                    Label((n/1048576).toString()+" MiB",11,muted)
+                }}
                 Action(s("Clear Web Cache")) {vm.job{ File(vm.app.cacheDir,"web").deleteRecursively();vm.alerts.emit("Web Cache Cleared") }}
             }
         }

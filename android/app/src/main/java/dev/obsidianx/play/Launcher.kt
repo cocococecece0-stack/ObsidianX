@@ -17,7 +17,8 @@ class LauncherApp:Application() { val engine = GameLauncherEngine() }
 data class Config(val player:String="Player",val accounts:List<String> = listOf("Player"),
     val selected:String="",val language:String="en",val power:Power=Power.BALANCED,
     val fps:Int=60,val scale:Int=85,val renderer:Renderer=Renderer.LTW,val cache:Boolean=false,
-    val wifi:Boolean=false,val layout:String="",val key:String="",val recent:List<String> = emptyList())
+    val wifi:Boolean=false,val layout:String="",val key:String="",val recent:List<String> = emptyList(),
+    val palette:Int=0,val radius:Int=16,val glow:Int=60,val preset:Int=1,val privacy:Boolean=false)
 
 class Launcher(application:Application):AndroidViewModel(application) {
     val app=application as LauncherApp
@@ -34,7 +35,9 @@ class Launcher(application:Application):AndroidViewModel(application) {
         return Config(v("player","Player"),v("accounts","Player").split(','),v("selected"),v("lang","en"),mode,
             v("fps",mode.fps.toString()).toInt(),v("scale",mode.scale.toString()).toInt(),
             Renderer.valueOf(v("renderer",mode.renderer.name)),v("cache").toBoolean(),v("wifi").toBoolean(),
-            v("layout."+v("selected")),v("key"),v("recent").split(',').filter{it.isNotEmpty()})
+            v("layout."+v("selected")),v("key"),v("recent").split(',').filter{it.isNotEmpty()},
+            v("palette","0").toInt(),v("radius","16").toInt(),v("glow","60").toInt(),
+            v("preset","1").toInt(),v("privacy").toBoolean())
     }
     val config = app.store.data.map(::decode).stateIn(viewModelScope,SharingStarted.Eagerly,Config())
     val alerts = MutableSharedFlow<String>(extraBufferCapacity=8)

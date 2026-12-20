@@ -38,15 +38,21 @@ try:
         ("Instances & Versions", "options.txt", "collection"),
         ("Mods & Packs", "Resource Packs", "mods"),
         ("Build workshop", "Modpacks", "workshop"),
-        ("Controls", "Control Studio", "controls"),
+        ("Controls & Layout", "Control Studio", "controls"),
+        ("Chat command", "/", "chat"),
+        ("Saves & Worlds", "saves/", "worlds"),
+        ("Custom Theme", "Color Presets", "theme"),
         ("Skin studio", "3D", "skins"),
+        ("3D", "2D", "skin3d"),
         ("Direct Connect", "Server address", "direct"),
-        ("Diagnostics", "Storage Doctor", "diagnostics"),
-        ("Settings", "RU", "settings")
+        ("Settings", "RU", "settings"),
+        ("Storage Doctor", "Import CSV", "diagnostics"),
     ]:
         tap(page)
         find(content)
         capture(title)
+        if title in {"workshop", "chat", "skin3d", "direct", "diagnostics"}:
+            tap("Back")
     tap("RU")
     find("Настройки")
     capture("ru")

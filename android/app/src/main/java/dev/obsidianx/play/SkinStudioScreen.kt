@@ -82,11 +82,11 @@ private fun baseSkin(slim:Boolean):Bitmap {
     rect(0,16,16,16,0xff453989);rect(16,48,16,16,0xff453989)
     return b
 }
-@Composable fun SkinStudioScreen() {
+@Composable fun SkinStudioScreen(back:()->Unit) {
     val vm=LocalVM.current
     val root=vm.dir(LocalGame.current)
     var slim by remember{mutableStateOf(File(root,"model").takeIf{it.exists()}?.readText()=="Alex")}
-    var three by remember{mutableStateOf(true)}
+    var three by remember{mutableStateOf(false)}
     var yaw by remember{mutableFloatStateOf(.42f)}
     var chosen by remember{mutableStateOf(File(root,"skin.png").takeIf{it.exists()})}
     val rev by vm.changes.collectAsStateWithLifecycle()
@@ -105,8 +105,10 @@ private fun baseSkin(slim:Boolean):Bitmap {
             withContext(Dispatchers.Main){chosen=file}
         }
     }
-    Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-        Canvas(Modifier.weight(1f).fillMaxHeight().background(tile,shape).pointerInput(three) {
+    Row(Modifier.fillMaxSize().padding(horizontal=20.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        Line {Action(s("Back"),click=back);Title(s("Skin studio"),14)}
+        Canvas(Modifier.weight(1f).fillMaxWidth().background(tile,shape).pointerInput(three) {
             if(three) detectDragGestures{change,delta->change.consume();yaw+=delta.x*.015f}
         }) {
             drawIntoCanvas{cv->
@@ -118,12 +120,10 @@ private fun baseSkin(slim:Boolean):Bitmap {
                 }
             }
         }
+        Tabs(listOf("Steve","Alex"),if(slim)1 else 0){slim=it==1}
+        }
         Stack(Modifier.weight(1f)) {
-            Label(s("Skin studio"),17,bold=true)
-            Line {
-                Action("Steve",!slim){slim=false};Action("Alex",slim){slim=true}
-                Action("2D",!three){three=false};Action("3D",three){three=true}
-            }
+            Tabs(listOf("2D","3D"),if(three)1 else 0){three=it==1}
             Line {
                 Action(s("Import")){picker.launch(arrayOf("image/png"))}
                 Action(s("Apply to instance"),true){vm.job{
@@ -133,8 +133,8 @@ private fun baseSkin(slim:Boolean):Bitmap {
                 }}
             }
             Text(s("Local preview only · no account upload"),color=muted,fontSize=12.sp)
-            Label(s("Library"))
-            Action(s("Reset")){chosen=null}
+            Image(image.asImageBitmap(),null,Modifier.fillMaxWidth().height(145.dp).glass(),contentScale=androidx.compose.ui.layout.ContentScale.Crop,filterQuality=FilterQuality.None)
+            Line {Title(s("Library"));Action(s("Reset")){chosen=null}}
             list.forEach { file->Action(file.name.take(8),chosen==file,Modifier.fillMaxWidth()){chosen=file} }
         }
     }
