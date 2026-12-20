@@ -16,7 +16,7 @@ private val Context.store by preferencesDataStore("obsidian")
 class LauncherApp:Application() { val engine = GameLauncherEngine(this) }
 data class Config(val player:String="Player",val accounts:List<String> = listOf("Player"),
     val selected:String="",val language:String="en",val power:Power=Power.BALANCED,
-    val fps:Int=60,val scale:Int=85,val renderer:Renderer=Renderer.LTW,val cache:Boolean=false,
+    val fps:Int=60,val scale:Int=85,val renderer:Renderer=Power.BALANCED.renderer,val cache:Boolean=false,
     val wifi:Boolean=false,val layout:String="",val key:String="",val recent:List<String> = emptyList(),
     val palette:Int=0,val radius:Int=16,val glow:Int=60,val preset:Int=1,val privacy:Boolean=false,
     val alpha:Int=100,val sensitivity:Int=100,val haptics:Boolean=true,val heap:Int=0)

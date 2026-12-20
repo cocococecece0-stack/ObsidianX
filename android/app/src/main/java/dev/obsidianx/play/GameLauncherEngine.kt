@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class Renderer { GL4ES, LTW, ANGLE, Zink }
 enum class Power(val label:String,val fps:Int,val scale:Int,val cores:Int,val renderer:Renderer) {
-    COOL("Cool",45,75,2,Renderer.GL4ES), BALANCED("Balanced",60,85,3,Renderer.LTW),
+    COOL("Cool",45,75,2,Renderer.GL4ES), BALANCED("Balanced",60,85,3,Renderer.GL4ES),
     MAX("Maximum",60,100,6,Renderer.Zink)
 }
 data class Instance(val id:String,val name:String,val game:String,val loader:String) {

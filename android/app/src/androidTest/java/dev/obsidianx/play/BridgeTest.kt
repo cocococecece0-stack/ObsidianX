@@ -14,7 +14,7 @@ class BridgeTest:Instrumentation() {
     }
 
     private fun testFabric(app:LauncherApp,dir:File){
-        val cfg=Config(renderer=Renderer.GL4ES,heap=1152,scale=70)
+        val cfg=Config(heap=1152)
         val spec=Instance("test","test","1.20.5","Fabric")
         val plan=app.engine.plan(app.filesDir,cfg,spec,4096,null).copy(directory=dir)
         val latest=File(dir,"logs/latest.log")
@@ -34,8 +34,17 @@ class BridgeTest:Instrumentation() {
             if(latest.exists()){
                 val log=latest.readText()
                 if("Loading Minecraft 1.20.5 with Fabric Loader" in log && "textures/atlas/gui.png-atlas" in log){
-                    Thread.sleep(10000)
+                    Thread.sleep(15000)
                     check(!File(dir,"crash-reports").exists())
+                    val am=app.getSystemService(android.app.ActivityManager::class.java)
+                    check(am.runningAppProcesses.orEmpty().any{it.processName==app.packageName+":game"}){"Client exited after loading"}
+                    val frame=checkNotNull(uiAutomation.takeScreenshot())
+                    try {
+                        val colors=mutableSetOf<Int>()
+                        for(y in frame.height/4 until 3*frame.height/4 step 5)
+                            for(x in frame.width/4 until 3*frame.width/4 step 5) colors+=frame.getPixel(x,y)
+                        check(colors.size>32){"No rendered client image"}
+                    } finally {frame.recycle()}
                     return
                 }
             }

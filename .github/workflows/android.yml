@@ -97,7 +97,6 @@ jobs:
           adb logcat -c
           timeout 900 adb shell am instrument -w -e client yes dev.obsidianx.play.test/dev.obsidianx.play.BridgeTest | tee build/game.log
           grep -q OX-FABRIC-PASS build/game.log
-          adb shell pidof dev.obsidianx.play:game
       - name: Exercise Compose screens
         if: always() && !cancelled()
         run: |
