@@ -66,6 +66,8 @@ def prepare():
         for abi, arch, machine in [("arm64-v8a", "arm64", 183), ("x86_64", "x86_64", 62)]:
             for n in apk.namelist():
                 if n.startswith("lib/" + abi + "/") and n.endswith(".so"):
+                    if Path(n).name in {"libexithook.so", "libbytehook.so"}:
+                        continue
                     data = apk.read(n)
                     check_elf(data, machine)
                     put(OUT / "jni" / abi / Path(n).name, data)

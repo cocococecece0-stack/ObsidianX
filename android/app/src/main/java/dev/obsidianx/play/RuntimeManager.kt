@@ -107,7 +107,7 @@ class RuntimeManager(private val ctx:Context) {
             "AWTSTUB_WIDTH" to w.toString(),"AWTSTUB_HEIGHT" to h.toString())
         env.forEach{(k,v)->Os.setenv(k,v,true)}
         CallbackBridge.app=ctx.applicationContext
-        System.loadLibrary("exithook")
+        // :game exits independently. No process-exit interception or ByteHook is needed.
         System.loadLibrary("pojavexec")
         System.loadLibrary("pojavexec_awt")
         JREUtils.setLdLibraryPath(paths)
